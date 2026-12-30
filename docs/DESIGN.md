@@ -62,6 +62,8 @@ All of this can be seen in the tryout in `tryouts/parachute`. The user hasn't ju
 - **One jumper needs the camera close, a class needs it far away.** They are two different films. Only the start and the way down can be shared.
 - **The name belongs at the bottom of the screen, very large.** A name over a chair can't be read from the back row. The small ones only help at the end.
 - **The landscape and the school look like the real ones,** as the user decided on 2026-12-30: the school from the street, long lakes with bridges and chestnut trees, rows of small gabled houses, tiled roofs, copper spires and old neon signs. The school is modelled on photographs. The distances and the city are drawn freely, because no map was at hand. The files show it without naming it.
+- **Real bodies, real bricks and one evening sky made the difference.** Figures of simple shapes looked like dolls whatever they did. A free model of a person with a skeleton, photographs of bricks and tiles, and light taken from the same sky as the picture did more than any amount of detail.
+- **The last picture is the seating plan.** The class cheers in front of the board, the camera rises, and the room becomes the drawing that the app shows.
 - **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
 
 ## What makes an app like this feel cheap

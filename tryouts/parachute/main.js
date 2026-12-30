@@ -288,5 +288,7 @@ if (settings.has("t")) {
   show.drawAt(Number(settings.get("t")));
   await picturesAreHere();
   show.drawAt(Number(settings.get("t")));
+  // For making a film of it, one picture at a time.
+  globalThis.drawAt = show.drawAt;
   document.title = "ready";
 }

@@ -153,7 +153,9 @@ Sources: [Node.js schedule](https://github.com/nodejs/Release), [SvelteKit page 
 
 The parachute jump, from the tryout in `tryouts/parachute`:
 
-- **Everything alike is drawn in one go** (three.js calls it instancing): all helmets, all arms, all houses. A whole class then takes about as many drawing calls as one jumper.
+- **Everything alike is drawn in one go** (three.js calls it instancing): all houses, all chairs, all helmets. Only the bodies are drawn one by one, because each bends in its own way. With 24 jumpers that is about 50 drawing calls and 400,000 triangles at the lowest level, and 300 calls and 1.2 million at the middle one, which also has shadows and glow.
+- **Watch the trees.** Leaves were three quarters of everything there was to draw, until they were made simpler. Nobody could see the difference.
+- **Models and pictures are free to use** (CC0), less than 1 MB together, and listed in `tryouts/parachute/assets`. A new one is only added when its licence is just as clear.
 - **Every moment is worked out from the time alone,** not from the moment before. A slow computer skips pictures but never falls behind, and any second can be looked at by itself.
 - **Not measured yet: the classroom's computer.** The tryout has a button that does it and three levels of detail to choose from. How to do it is in its [README](../tryouts/parachute/README.md).
 
