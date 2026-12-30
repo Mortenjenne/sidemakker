@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Plays through everything that happens on the server, in containers on this machine, also what
+# must go wrong. Needs a finished build (pnpm build), Docker and an administrator's rights.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export NAME=sidemakker-rehearsal
+work=$(mktemp -d)
+export SIDEMAKKER_SETTINGS=$work/settings
+RANGE=172.30.78
+OUTSIDE=1.1.1
+A=$(printf 'a%.0s' {1..40})
+B=$(printf 'b%.0s' {1..40})
+BROKEN=$(printf 'c%.0s' {1..40})
+BAD_CHANGE=$(printf 'd%.0s' {1..40})
+
+program=
+clean_up() {
+  [ -z "$program" ] || kill "$program" 2>/dev/null || true
+  docker rm --force "$NAME" "$NAME-previous" "$NAME-db" "$NAME-other" >/dev/null 2>&1 || true
+  iptables -D INPUT -i "br-${NAME:0:12}" -m conntrack --ctstate NEW -j DROP 2>/dev/null || true
+  docker network rm "$NAME" >/dev/null 2>&1 || true
+  for version in $A $B $BROKEN $BAD_CHANGE; do docker image rm --force "$NAME:$version" >/dev/null 2>&1 || true; done
+  rm -rf "$work"
+}
+trap clean_up EXIT
+clean_up
+mkdir -p "$work"
+
+step() { printf '\n== %s\n' "$*"; }
+fail() { printf 'REHEARSAL FAILED: %s\n' "$*" >&2; exit 1; }
+must_fail() { if "$@"; then fail "this should have failed: $*"; fi; }
+running() { curl --silent --max-time 3 "http://$RANGE.10:3000/health"; }
+in_db() { docker exec -i "$NAME-db" psql -U postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
+
+step "A server with a database, another app and another program"
+password=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
+head -c 48 /dev/urandom | base64 >"$work/backup-key"
+db=$NAME-db:5432/sidemakker
+cat >"$work/app" <<APP
+DATABASE_URL=postgres://owner:${password}@${db}
+STUDENT_DATABASE_URL=postgres://sidemakker_student:${password}@${db}
+TEACHER_PASSWORD=$password
+APP
+echo "DATABASE_URL=postgres://owner:${password}@${db}" >"$work/migrate"
+cat >"$SIDEMAKKER_SETTINGS" <<SETTINGS
+NAME=$NAME
+IMAGE=$NAME
+PULL=no
+NETWORK=$NAME
+SUBNET=$RANGE.0/24
+ADDRESS=$RANGE.10
+APP_SETTINGS=$work/app
+MIGRATE_SETTINGS=$work/migrate
+BACKUP_FOLDER=$work/backups
+BACKUP_KEY=$work/backup-key
+BACKUPS_TO_KEEP=3
+PATIENCE=12
+DUMP="docker exec $NAME-db pg_dump -U postgres -Fc sidemakker"
+UNREACHABLE="$RANGE.1:5998 $RANGE.1:5999 $OUTSIDE.1:443"
+SETTINGS
+server/network.sh
+docker run --detach --name "$NAME-db" --network "$NAME" -e "POSTGRES_PASSWORD=$password" postgres:17 >/dev/null
+for _ in $(seq 60); do in_db -h 127.0.0.1 -c 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+# The app's own user may not make users, so an administrator makes them first.
+in_db <<SQL
+create role owner login password '$password';
+create role sidemakker_student login password '$password';
+alter role sidemakker_student set default_transaction_read_only = on;
+alter role sidemakker_student set statement_timeout = '3s';
+create database sidemakker owner owner;
+SQL
+docker build --quiet --build-arg "APP_VERSION=$A" --tag "$NAME:$A" . >/dev/null
+docker build --quiet --build-arg "APP_VERSION=$B" --tag "$NAME:$B" . >/dev/null
+docker run --detach --name "$NAME-other" --publish 5999:5999 "$NAME:$A" \
+  node -e 'require("node:http").createServer((_, r) => r.end("secret")).listen(5999)' >/dev/null
+# And an ordinary program on the server itself. Docker doesn't shut the app out from those.
+node -e 'require("node:http").createServer((_, r) => r.end("secret")).listen(5998, "0.0.0.0")' &
+program=$!
+
+sleep 1
+for port in 5998 5999; do
+  [ "$(curl --silent --max-time 3 "http://127.0.0.1:$port")" = secret ] || fail "nothing to keep the app away from on port $port"
+done
+
+step "The image holds no settings, and the app isn't an administrator"
+[ "$(docker run --rm "$NAME:$A" sh -c 'find / -name ".env*" -not -path "/proc/*" 2>/dev/null; id -u')" = 1000 ] || fail "settings or an administrator in the image"
+
+step "A broken first version leaves nothing behind"
+printf 'FROM %s\nENV APP_VERSION=%s\nCMD ["node", "-e", "setInterval(() => {}, 1000)"]\n' "$NAME:$A" "$BROKEN" |
+  docker build --quiet --tag "$NAME:$BROKEN" - >/dev/null
+must_fail server/deploy.sh "$BROKEN"
+must_fail docker container inspect "$NAME" >/dev/null 2>&1
+
+step "The first good version goes live, and only GitHub's one command can do it"
+for asked in "" "deploy" "deploy $A; id" "deploy ../../$A" "sh" "deploy $A$A"; do
+  must_fail env SSH_ORIGINAL_COMMAND="$asked" server/key-command.sh 2>/dev/null
+done
+SSH_ORIGINAL_COMMAND="deploy $A" server/key-command.sh
+[[ $(running) == *"$A"* ]] || fail "version A isn't live"
+
+step "A version that doesn't answer is replaced by the one before"
+must_fail server/deploy.sh "$BROKEN"
+[[ $(running) == *"$A"* ]] || fail "version A didn't come back"
+
+step "A change to the database that fails stops everything, and the running version isn't touched"
+started=$(docker inspect --format '{{.State.StartedAt}}' "$NAME")
+printf 'FROM %s\nUSER root\nRUN echo "select * from missing;" > db/migrations/999-bad.sql\nUSER node\n' "$NAME:$B" |
+  docker build --quiet --tag "$NAME:$BAD_CHANGE" - >/dev/null
+must_fail server/deploy.sh "$BAD_CHANGE"
+[ "$(docker inspect --format '{{.State.StartedAt}}' "$NAME")" = "$started" ] || fail "the running version was restarted"
+
+step "The next good version goes live"
+server/deploy.sh "$B"
+[[ $(running) == *"$B"* ]] || fail "version B isn't live"
+node scripts/measure.mjs "http://$RANGE.10:3000"
+
+step "The check notices if the app can reach something else"
+docker network connect bridge "$NAME"
+must_fail server/check.sh "$B"
+docker network disconnect bridge "$NAME"
+closed=(INPUT -i "br-${NAME:0:12}" -m conntrack --ctstate NEW -j DROP)
+iptables -D "${closed[@]}"
+must_fail server/check.sh "$B"
+server/network.sh
+server/check.sh "$B"
+
+step "The app comes back when it has crashed"
+docker exec "$NAME" node -e "process.kill(1)"
+sleep 1
+[ "$(docker inspect --format '{{.RestartCount}}' "$NAME")" -ge 1 ] || fail "it never crashed"
+server/check.sh "$B"
+
+step "The newest backup can be opened again, and is unreadable without the key"
+count() { in_db -d "$1" -c 'select (select count(*) from students), (select count(*) from rules), (select count(*) from migrations)'; }
+server/backup.sh
+in_db -c 'create database restored' >/dev/null
+server/open-backup.sh | docker exec -i "$NAME-db" pg_restore -U postgres -d restored
+[ "$(count restored)" = "$(count sidemakker)" ] || fail "the backup isn't the same as the database"
+[ "$(find "$work/backups" -name '*.gpg' | wc -l)" = 3 ] || fail "old backups aren't removed"
+if grep -rqa Alma "$work/backups"; then fail "a name can be read in a backup"; fi
+
+step "A backup that can't be made stops the new version"
+sed -i 's/pg_dump/false/' "$SIDEMAKKER_SETTINGS"
+must_fail server/deploy.sh "$A"
+[[ $(running) == *"$B"* ]] || fail "version B isn't running any more"
+
+printf '\nThe rehearsal went well.\n'

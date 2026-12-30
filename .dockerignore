@@ -1,0 +1,4 @@
+# Only the finished app goes into the container.
+*
+!.next/standalone
+**/.env*

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Asks the running app if it is well. With a version, it must also be that one.
+source "$(dirname "$0")/lib.sh"
+
+version=${1:-}
+url=http://$ADDRESS:3000
+bad() { say "Check failed: $*"; exit 1; }
+status() { curl --silent --output /dev/null --max-time 5 --write-out '%{http_code}' "$url$1" || true; }
+
+for _ in $(seq "${PATIENCE:-40}"); do
+  health=$(curl --silent --max-time 3 "$url/health" || true)
+  [[ $health == *'"database":"ok"'* ]] && break
+  sleep 0.5
+done
+[[ $health == *'"database":"ok"'* ]] || bad "it doesn't answer, or can't reach the database"
+[ -z "$version" ] || [[ $health == *"\"version\":\"$version\""* ]] || bad "another version is running"
+
+curl --silent --max-time 5 "$url/" | grep -q 'name="code"' || bad "the start page has no box for a code"
+[ "$(status /plan/AAAAAAAA)" = 404 ] || bad "a wrong code doesn't give the page for a wrong code"
+[ "$(status /laerer)" = 401 ] || bad "the teacher's page doesn't ask for a password"
+
+# From inside the container, to be sure that a break-in there leads nowhere.
+for target in $UNREACHABLE; do
+  answer=$(docker exec "$NAME" node -e '
+    const [host, port] = process.argv[1].split(":");
+    const socket = require("node:net").connect({ host, port: Number(port) });
+    const tell = (answer) => { console.log(answer); process.exit(); };
+    socket.on("connect", () => tell("open"));
+    socket.on("error", ({ code }) => tell(code));
+    setTimeout(() => tell("silence"), 1500);
+  ' "$target")
+  case $answer in
+    silence | ENETUNREACH | EHOSTUNREACH) ;;
+    *) bad "the app can reach $target ($answer)" ;;
+  esac
+done
+say "It answers as it should"
