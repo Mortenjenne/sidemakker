@@ -1,1 +1,9 @@
 pnpm-lock.yaml
+.claude/skills/test-driven-development
+.claude/skills/incremental-implementation
+.claude/skills/frontend-ui-engineering
+.claude/skills/code-review-and-quality
+.claude/skills/security-and-hardening
+.claude/skills/performance-optimization
+.claude/skills/debugging-and-error-recovery
+.claude/agents

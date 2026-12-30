@@ -21,17 +21,19 @@ Source spec: [SPEC.md](../SPEC.md)
 
 The numbers are the tickets on GitHub. The tickets hold the full text, so it is only written in one place.
 
-| Ticket                                                                                                   | Waits for                       |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| [5. Open the app and type a class code](https://github.com/Mortenjenne/sidemakker/issues/5)              | Nothing                         |
-| [6. See my seat on a drawing of the room](https://github.com/Mortenjenne/sidemakker/issues/6)            | 5                               |
-| [7. Seat a class at random with one press](https://github.com/Mortenjenne/sidemakker/issues/7)           | 5                               |
-| [8. Find my plan again after closing the page](https://github.com/Mortenjenne/sidemakker/issues/8)       | 7                               |
-| [9. Publish a plan and open it with a code](https://github.com/Mortenjenne/sidemakker/issues/9)          | 6 and 8                         |
-| [10. Get every approved change live by itself](https://github.com/Mortenjenne/sidemakker/issues/10)      | 5, and that the server is ready |
-| [11. Try a better parachute jump on the big screen](https://github.com/Mortenjenne/sidemakker/issues/11) | Nothing. Can run alongside      |
+| Ticket                                                                                                   | Waits for                 |
+| -------------------------------------------------------------------------------------------------------- | ------------------------- |
+| [5. Open the app and type a class code](https://github.com/Mortenjenne/sidemakker/issues/5)              | Nothing                   |
+| [6. See my seat on a drawing of the room](https://github.com/Mortenjenne/sidemakker/issues/6)            | 5                         |
+| [7. Seat a class at random with one press](https://github.com/Mortenjenne/sidemakker/issues/7)           | 5                         |
+| [8. Find my plan again after closing the page](https://github.com/Mortenjenne/sidemakker/issues/8)       | 7                         |
+| [9. Publish a plan and open it with a code](https://github.com/Mortenjenne/sidemakker/issues/9)          | 6 and 8                   |
+| [10. Get every approved change live by itself](https://github.com/Mortenjenne/sidemakker/issues/10)      | 5. Going live: the server |
+| [11. Try a better parachute jump on the big screen](https://github.com/Mortenjenne/sidemakker/issues/11) | Nothing                   |
 
-**Stop and look after 6:** if Next.js can't send the student page cleanly without JavaScript, we choose another way before building more.
+Tickets 5 to 11 are built in one go. [Building in the cloud](../docs/CLOUD.md) says how.
+
+**Stop after 6 only if it fails:** if Next.js can't send the student page cleanly without JavaScript, we choose another way before building more.
 
 **Stop and look after 9:** the user plays the whole journey: randomize, publish, and open the plan on a phone.
 

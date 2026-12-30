@@ -92,3 +92,41 @@ jobs:
             [ "$result" = "skipped" ] && [ "$EVENT" = "push" ] && continue
             exit 1
           done
+
+  # A new version in package.json becomes a release, once main has passed the gate.
+  # The result is checked by hand, because GitHub skips a job when an earlier one was skipped.
+  release:
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.gate.result == 'success' }}
+    needs: [gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(jq -r .version package.json)
+          before=$(git show HEAD^:package.json | jq -r .version)
+          if [ "$version" = "0.0.0" ] || gh release view "v$version" >/dev/null 2>&1; then
+            echo "Nothing new to release."
+            exit 0
+          fi
+          if [ "$version" = "$before" ]; then
+            echo "::error::Version $version was never released. Run the gate again for the commit that set it, or make a new version."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/v$version" >/dev/null 2>&1; then
+            echo "::error::The tag v$version already exists without a release."
+            exit 1
+          fi
+          node scripts/release.mjs > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Sidemakker $version" --notes-file "$RUNNER_TEMP/notes.md"
