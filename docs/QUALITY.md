@@ -119,3 +119,16 @@ The gate grows with the app, and each check is added together with the first fea
 A pull request that fixes a red night gets the label `fixes-red-night`, so it can get through.
 
 Run the checks yourself with `pnpm check`. Private words, such as the school's name, are listed in a file called `.private-words` that never leaves the user's computer.
+
+### Tried on GitHub, 2026-12-30
+
+| Tried                                            | Result                                             |
+| ------------------------------------------------ | -------------------------------------------------- |
+| Pushing straight to main                         | Refused                                            |
+| Committing a broken test                         | Stopped before the commit                          |
+| A pull request with a broken test                | Could not be merged                                |
+| A night with a broken test                       | Opened one issue                                   |
+| A healthy pull request while that issue was open | Could not be merged                                |
+| A green night                                    | Closed the issue, and the pull request could go on |
+
+The pull request gate took about 80 seconds, most of it CodeQL.
