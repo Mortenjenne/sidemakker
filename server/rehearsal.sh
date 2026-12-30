@@ -159,9 +159,9 @@ must_fail server/deploy.sh "$BAD_CHANGE"
 [ "$(cat "$work/logs/passed")" = "$NAME:$B" ] || fail "nobody remembers which version was good"
 
 step "The same version can be sent out twice, also if the second time fails"
-sed -i "s/^ADDRESS=/WAS=/; \$ a ADDRESS=$OUTSIDE.1" "$SIDEMAKKER_SETTINGS"
+sed -i "s/^ADDRESS=/WAS=/; \$ a ADDRESS=$OUTSIDE.1\nPATIENCE=2" "$SIDEMAKKER_SETTINGS"
 must_fail server/deploy.sh "$B"
-sed -i '/^ADDRESS=/d; s/^WAS=/ADDRESS=/' "$SIDEMAKKER_SETTINGS"
+sed -i '/^ADDRESS=/d; /^PATIENCE=2$/d; s/^WAS=/ADDRESS=/' "$SIDEMAKKER_SETTINGS"
 server/deploy.sh "$B"
 [[ $(running) == *"$B"* ]] || fail "version B was lost"
 
@@ -176,7 +176,8 @@ server/network.sh
 server/check.sh "$B"
 
 step "The app comes back when it has crashed"
-docker exec "$NAME" node -e "process.kill(1)"
+# The command can be cut off together with the app. What counts is checked below.
+docker exec "$NAME" node -e "process.kill(1)" || true
 sleep 1
 [ "$(docker inspect --format '{{.RestartCount}}' "$NAME")" -ge 1 ] || fail "it never crashed"
 server/check.sh "$B"
