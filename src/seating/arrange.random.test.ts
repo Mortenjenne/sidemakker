@@ -111,3 +111,57 @@ test("no more old neighbours meet again than they have to", () => {
   }
   expect(hadTo).toBeGreaterThan(50);
 });
+
+const tableOf = (seat: number) => Math.floor(seat / 2);
+
+type LockedClass = Class & { locked: Map<string, number> };
+
+/** Tries every seat for everyone. Slow, but so simple that it can be trusted, also with locked seats. */
+function canBeSeated(
+  task: LockedClass,
+  seats: (string | null)[],
+  left: readonly string[],
+): boolean {
+  const [first, ...rest] = left;
+  if (first !== undefined) {
+    return seats.some(
+      (taken, seat) => taken === null && canBeSeated(task, seats.toSpliced(seat, 1, first), rest),
+    );
+  }
+  const inUse = new Set(seats.flatMap((student, seat) => (student ? [tableOf(seat)] : []))).size;
+  const lockedTables = new Set([...task.locked.values()].map(tableOf)).size;
+  return (
+    inUse <= Math.max(Math.ceil(task.students.length / 2), lockedTables) &&
+    brokenRules(seats, task.rules.apart).length === 0 &&
+    splitPairs(seats, task.rules.together).length === 0
+  );
+}
+
+test("is just as right when some students keep their seats", () => {
+  const answers = { yes: 0, no: 0 };
+  for (let i = 0; i < 800; i++) {
+    const task = randomClass(2 + pick(4));
+    const spots = Array.from({ length: task.tables * 2 }, (_, seat) => seat);
+    const locked = new Map<string, number>();
+    for (const student of task.students) {
+      if (Math.random() < 0.5) locked.set(student, spots.splice(pick(spots.length), 1)[0]!);
+    }
+    const result = arrange({ ...task, locked });
+    const about = JSON.stringify({ ...task, locked: [...locked] });
+
+    const start: (string | null)[] = Array(task.tables * 2).fill(null);
+    for (const [student, seat] of locked) start[seat] = student;
+    const free = task.students.filter((student) => !locked.has(student));
+    expect(result.ok, about).toBe(canBeSeated({ ...task, locked }, start, free));
+    answers[result.ok ? "yes" : "no"]++;
+    if (!result.ok) continue;
+    for (const [student, seat] of locked) expect(result.seats[seat], about).toBe(student);
+    expect(brokenRules(result.seats, task.rules.apart), about).toEqual([]);
+    expect(splitPairs(result.seats, task.rules.together), about).toEqual([]);
+    expect(result.seats.filter((student) => student).toSorted(), about).toEqual(
+      task.students.toSorted(),
+    );
+  }
+  expect(answers.yes).toBeGreaterThan(100);
+  expect(answers.no).toBeGreaterThan(100);
+});
