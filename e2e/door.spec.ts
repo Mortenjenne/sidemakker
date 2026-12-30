@@ -1,0 +1,57 @@
+import { classOfItsOwn } from "./made-up";
+import { expect, test } from "./test";
+
+test("the teacher's page asks for the password, and tells nothing without it", async ({
+  playwright,
+  baseURL,
+}) => {
+  const stranger = await playwright.request.newContext({ baseURL });
+  for (const address of ["/laerer", "/laerer?klasse=1", "/laerer?_rsc=1"]) {
+    const response = await stranger.get(address);
+    expect(response.status(), address).toBe(401);
+    expect(response.headers()["www-authenticate"]).toContain("Basic");
+    expect(await response.text()).not.toContain("Alma");
+  }
+  // Other ways of writing the address don't lead around it.
+  for (const address of ["/Laerer", "/laerer/", "//laerer", "/laerer%2F", "/x/../laerer"]) {
+    const response = await stranger.get(address);
+    expect(await response.text(), address).not.toContain("Alma");
+  }
+  await stranger.dispose();
+});
+
+test("what the buttons do can't be done from outside, not even through another page", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await page.getByRole("button", { name: "Giv alle en plads" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  const asked = page.waitForRequest((request) => request.method() === "POST");
+  await page.getByRole("button", { name: "Udgiv" }).click();
+  const request = await asked;
+  await expect(page.locator(".has-code strong")).toBeVisible();
+
+  // Someone has seen what the button sends, and sends the same with an empty plan.
+  const body = request.postData()!.replaceAll(/"[0-9a-f-]{36}"/g, "null");
+  const headers = {
+    "next-action": request.headers()["next-action"]!,
+    "content-type": request.headers()["content-type"]!,
+    accept: "text/x-component",
+  };
+  const stranger = await playwright.request.newContext({ baseURL });
+  const answer = await stranger.post("/", { data: body, headers });
+  expect(await answer.text()).not.toMatch(/[2-9A-Z]{8}/);
+  await stranger.dispose();
+
+  await page.reload();
+  await expect(page.locator(".desk .name b")).toHaveCount(24);
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
+});
+
+test("the health check tells which version is running, and nothing else", async ({ request }) => {
+  const response = await request.get("/health");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ version: "local", database: "ok" });
+});

@@ -10,8 +10,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "build": "next build && node scripts/pack.mjs",
+    "start": "node --env-file-if-exists=.env .next/standalone/server.js",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "format": "prettier --write .",
     "check": "pnpm check:format && pnpm check:lint && pnpm check:types && pnpm test && pnpm check:private && pnpm check:release",

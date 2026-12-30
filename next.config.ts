@@ -17,6 +17,8 @@ const contentSecurityPolicy = [
 const headers = [
   // The app doesn't name the school, and no page of it belongs in a search engine.
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  // Browsers only follow this over HTTPS, so it changes nothing on your own computer.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   // A class code can be part of an address, so never pass the address on to other sites.
   // "no-referrer" would also hide where a form comes from, and Next.js then refuses it.
@@ -35,6 +37,8 @@ const nothingButHtml = [
 ].join("; ");
 
 const config: NextConfig = {
+  // Everything the app needs in one folder, which goes into the container as it is.
+  output: "standalone",
   poweredByHeader: false,
   // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
   agentRules: false,
