@@ -67,3 +67,47 @@ test("says that it can't be done only when it really can't", () => {
   expect(answers.yes).toBeGreaterThan(300);
   expect(answers.no).toBeGreaterThan(300);
 });
+
+/** The fewest old neighbours who must meet again, by trying everything. Infinity if it can't be done. */
+function fewestRepeats(
+  { rules }: Class,
+  previous: PairSet,
+  left: readonly string[],
+  mayBeAlone: boolean,
+): number {
+  const [first, ...rest] = left;
+  if (first === undefined) return 0;
+  const apart = new PairSet(rules.apart);
+  const alone = mayBeAlone ? fewestRepeats({ rules } as Class, previous, rest, false) : Infinity;
+  const withSomeone = rest
+    .filter((other) => !apart.has(first, other))
+    .map((other) => {
+      const others = rest.filter((student) => student !== other);
+      const repeat = previous.has(first, other) ? 1 : 0;
+      return repeat + fewestRepeats({ rules } as Class, previous, others, mayBeAlone);
+    });
+  return Math.min(alone, ...withSomeone);
+}
+
+test("no more old neighbours meet again than they have to", () => {
+  let hadTo = 0;
+  for (let i = 0; i < 1500; i++) {
+    const task = randomClass(3 + pick(5));
+    const rules = { apart: task.rules.apart, together: [] };
+    const first = arrange({ ...task, rules: { apart: [], together: [] } });
+    const previous = first.ok ? neighbours(first.seats) : [];
+    const fewest = fewestRepeats(
+      { ...task, rules },
+      new PairSet(previous),
+      task.students,
+      task.students.length % 2 === 1,
+    );
+    const result = arrange({ ...task, rules, previous });
+    const about = JSON.stringify({ ...task, rules, previous });
+    expect(result.ok, about).toBe(fewest < Infinity);
+    if (!result.ok) continue;
+    expect(brokenRules(result.seats, previous).length, about).toBe(fewest);
+    if (fewest > 0) hadTo++;
+  }
+  expect(hadTo).toBeGreaterThan(50);
+});

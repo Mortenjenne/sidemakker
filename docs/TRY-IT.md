@@ -45,7 +45,7 @@ Ideas that weren't built:
 
 ## Ticket 7: seat a class with one press
 
-1. Open http://localhost:3000/laerer and press the red button. Watch the names find their seats.
+1. Open http://localhost:3000/laerer and press the black button. Watch the names find their seats.
 2. Press it ten times, also quickly. Yusuf and Åse always share a table. Noah never sits with Oskar or Emil, and Emma K never with Emma S.
 3. Three other made-up classes show what can happen:
    - http://localhost:3000/laerer?klasse=2 has 23 students, so one sits alone.

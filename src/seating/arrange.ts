@@ -102,19 +102,60 @@ function sameTable(locked: ReadonlyMap<StudentId, number>, a: StudentId, b: Stud
 
 /** The partner of each student, -1 for the one who sits alone. Null if it can't be done. */
 function pairUp(choices: Choices, pairsNeeded: number, random: () => number): number[] | null {
-  const canPair = choices.fresh;
-  const enough = (partners: number[]) =>
-    partners.filter((partner) => partner !== -1).length >= pairsNeeded * 2 &&
-    choices.required.every(([a, b]) => a !== -1 && partners[a] === b);
+  const { fresh, repeated, required } = choices;
+  const isEnough = (partners: number[]) =>
+    countPairs(partners) >= pairsNeeded &&
+    required.every(([a, b]) => a !== -1 && partners[a] === b);
 
-  let partners = mostPairs(canPair, pairAtRandom(canPair, random));
-  for (const [a, b] of shuffle(choices.repeated, random)) {
-    if (enough(partners)) break;
+  const withoutRepeats = mostPairs(fresh, pairAtRandom(fresh, random));
+  if (isEnough(withoutRepeats)) return withoutRepeats;
+  if (!isEnough(mostPairs(alsoAllow(fresh, repeated), withoutRepeats))) return null;
+
+  // Some must meet again. Which ones is up to chance, and some choices need more pairs than others,
+  // so take the best of a few. Each pair that meets again can only make room for one more pair.
+  const fewestPossible = pairsNeeded - countPairs(withoutRepeats);
+  let best: number[] | null = null;
+  let fewest = Infinity;
+  for (let i = 0; i < TRIES && fewest > fewestPossible; i++) {
+    const partners = addRepeats(fresh, shuffle(repeated, random), withoutRepeats, isEnough);
+    const repeats = repeated.filter(([a, b]) => partners[a] === b).length;
+    if (repeats < fewest) {
+      best = partners;
+      fewest = repeats;
+    }
+  }
+  return best;
+}
+
+const TRIES = 20;
+
+const countPairs = (partners: number[]) => partners.filter((partner) => partner !== -1).length / 2;
+
+/** Lets one pair at a time meet again, until there is a partner for everyone. */
+function addRepeats(
+  fresh: number[][],
+  repeated: [number, number][],
+  start: number[],
+  isEnough: (partners: number[]) => boolean,
+): number[] {
+  const canPair = alsoAllow(fresh, []);
+  let partners = start;
+  for (const [a, b] of repeated) {
+    if (isEnough(partners)) break;
     canPair[a]!.push(b);
     canPair[b]!.push(a);
     partners = mostPairs(canPair, partners);
   }
-  return enough(partners) ? partners : null;
+  return partners;
+}
+
+function alsoAllow(fresh: number[][], pairs: [number, number][]): number[][] {
+  const canPair = fresh.map((others) => [...others]);
+  for (const [a, b] of pairs) {
+    canPair[a]!.push(b);
+    canPair[b]!.push(a);
+  }
+  return canPair;
 }
 
 /** Takes the students one by one and gives each a random partner among those who are left. */
