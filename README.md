@@ -2,12 +2,13 @@
 
 A web app where a teacher makes seating plans, and the class watches the seats being drawn on the big screen. _Sidemakker_ is Danish for the person you sit next to.
 
-**Being built.** So far there is a start page with a box for the class code.
+**Being built.** So far there is a start page with a box for the class code, and a page where students see their seats.
 
 - [Product](docs/PRODUCT.md): what we're building
 - [Design](docs/DESIGN.md): how it should look and feel
 - [Technology](docs/TECH.md): tools, security, speed and build order
 - [Quality gate](docs/QUALITY.md): how a change reaches main
+- [Try it](docs/TRY-IT.md): what is built so far, and how to try it
 - [Working principles](docs/WORKING-PRINCIPLES.md): how we build with Claude
 
 ## Run it
