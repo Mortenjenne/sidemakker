@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { texts } from "../texts";
+import "./app.css";
+
+export const metadata: Metadata = {
+  title: texts.name,
+  robots: { index: false, follow: false },
+  // Codes such as 23456789 must not become phone links.
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = { themeColor: "#f3efe6" };
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang={texts.language}>
+      <body>{children}</body>
+    </html>
+  );
+}
