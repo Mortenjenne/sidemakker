@@ -119,6 +119,6 @@ test("someone who guesses is slowed down, but a classmate with the right code is
   await Promise.all(guesses);
 
   // A flood from one address is turned away instead of filling the line.
-  const flood = await Promise.all(Array.from({ length: 60 }, wrong));
+  const flood = await Promise.all(Array.from({ length: 160 }, wrong));
   expect(flood.filter((answer) => answer.status() === 429).length).toBeGreaterThan(0);
 });

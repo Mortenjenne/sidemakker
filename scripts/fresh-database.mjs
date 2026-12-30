@@ -6,16 +6,22 @@ import { migrate } from "./migrate.mjs";
 export const databaseServer =
   process.env.TEST_DATABASE_SERVER ?? "postgres://postgres@localhost:5432";
 
-export async function freshDatabase(name) {
-  if (!/^[a-z0-9_]+_test$/.test(name))
+const quiet = { max: 1, onnotice: () => {} };
+
+/** An empty database without a single table. Gives its address. */
+export async function emptyDatabase(name) {
+  if (!/^[a-z0-9_]+_test$/.test(name)) {
     throw new Error(`"${name}" doesn't look like a test database`);
-  const quiet = { max: 1, onnotice: () => {} };
+  }
   const admin = postgres(`${databaseServer}/postgres`, quiet);
   await admin.unsafe(`drop database if exists ${name} with (force)`);
   await admin.unsafe(`create database ${name}`);
   await admin.end();
+  return `${databaseServer}/${name}`;
+}
 
-  const url = `${databaseServer}/${name}`;
+export async function freshDatabase(name) {
+  const url = await emptyDatabase(name);
   const sql = postgres(url, quiet);
   await migrate(sql);
   await sql.end();

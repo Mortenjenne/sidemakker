@@ -81,6 +81,7 @@ test("the student page's user is refused everything but looking up a plan", asyn
     "update published set code = code",
     "insert into published (code) values ('ABCD2345')",
     "create table mine (id integer)",
+    "create temporary table mine (id integer)",
   ];
   for (const query of refused) {
     await expect(
@@ -114,6 +115,14 @@ test("30 students at once: one query each, through the index", async () => {
     return tx`explain select plan from published where code = ${code}`;
   });
   expect(JSON.stringify(plan)).toContain("published_pkey");
+});
+
+test("someone else on the same server can't even open this database", async () => {
+  const [row] = await sql`
+    select has_database_privilege('public', current_database(), 'connect') as everyone,
+      has_database_privilege('sidemakker_student', current_database(), 'connect') as student,
+      has_database_privilege('sidemakker_student', current_database(), 'create') as may_create`;
+  expect(row).toEqual({ everyone: false, student: true, may_create: false });
 });
 
 test("a name can't hide letters or turn the text around", async () => {

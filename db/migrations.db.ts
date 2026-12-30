@@ -1,6 +1,10 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { freshDatabase } from "../scripts/fresh-database.mjs";
+import { emptyDatabase, freshDatabase } from "../scripts/fresh-database.mjs";
 import { migrate, migrationFiles } from "../scripts/migrate.mjs";
 
 let sql: postgres.Sql;
@@ -10,10 +14,30 @@ beforeAll(async () => {
 });
 afterAll(() => sql.end());
 
-test("every migration is run once, also when two start at the same time", async () => {
-  expect(await Promise.all([migrate(sql), migrate(sql)])).toEqual([[], []]);
-  const run = await sql`select name from migrations order by name`;
-  expect(run.map(({ name }) => name)).toEqual(migrationFiles());
+test("every migration is run once, also when three start at the same time", async () => {
+  const empty = postgres(await emptyDatabase("sidemakker_empty_test"), { onnotice: () => {} });
+  const runs = await Promise.all([migrate(empty), migrate(empty), migrate(empty)]);
+  expect(runs.toSorted((a, b) => a.length - b.length)).toEqual([[], [], migrationFiles()]);
+  const done = await empty`select name from migrations order by name`;
+  expect(done.map(({ name }) => name)).toEqual(migrationFiles());
+  expect(await migrate(empty)).toEqual([]);
+  await empty.end();
+});
+
+test("a migration that fails halfway leaves nothing behind, and can be tried again", async () => {
+  const empty = postgres(await emptyDatabase("sidemakker_halfway_test"), { onnotice: () => {} });
+  const folder = pathToFileURL(`${mkdtempSync(join(tmpdir(), "migrations-"))}/`);
+  const write = (name: string, text: string) => writeFileSync(new URL(name, folder), text);
+  write("001-good.sql", "create table good (id integer);");
+  write("002-bad.sql", "create table half (id integer); select * from missing;");
+  await expect(migrate(empty, folder)).rejects.toThrow("missing");
+  const tables = await empty`select to_regclass('good') as good, to_regclass('half') as half`;
+  expect(tables[0]).toEqual({ good: null, half: null });
+
+  write("002-bad.sql", "create table half (id integer);");
+  expect(await migrate(empty, folder)).toEqual(["001-good.sql", "002-bad.sql"]);
+  await empty.end();
+  rmSync(folder, { recursive: true });
 });
 
 test("deleting a class removes everything that belongs to it, and nothing else", async () => {

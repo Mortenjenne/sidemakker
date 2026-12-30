@@ -20,17 +20,25 @@ export async function loadPublishedPlan(sql: Sql, code: string): Promise<Publish
 }
 
 /** The plan behind what someone typed, null if there is none, or "busy" if they guess too much. */
-export function findPublishedPlan(typed: unknown, headers: Headers) {
+export async function findPublishedPlan(typed: unknown, headers: Headers) {
   const code = readClassCode(typed);
-  return limit.lookUp(addressOf(headers), async () =>
-    isClassCode(code) ? loadPublishedPlan(studentDatabase(), code) : null,
-  );
+  // Something that can't be a code is a typing mistake, not a guess.
+  if (!isClassCode(code)) return null;
+  return limit.lookUp(callerOf(headers), () => loadPublishedPlan(studentDatabase(), code));
 }
 
 /**
  * The web server in front of the app adds the address it was called from as the last one. What
- * comes before it was sent by the browser and can be made up.
+ * comes before it was sent by the browser and can be made up. A home has a whole block of the long
+ * addresses, so only the first half of those counts.
  */
-function addressOf(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown";
+export function callerOf(headers: Headers): string {
+  const address = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim().toLowerCase();
+  if (!address) return "unknown";
+  if (!address.includes(":") || address.includes(".")) return address;
+  const [start = "", end] = address.split("::");
+  const first = start.split(":").filter(Boolean);
+  const last = end?.split(":").filter(Boolean) ?? [];
+  const missing = Math.max(0, 8 - first.length - last.length);
+  return [...first, ...Array(missing).fill("0"), ...last].slice(0, 4).join(":");
 }

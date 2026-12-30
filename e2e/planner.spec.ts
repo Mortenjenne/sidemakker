@@ -209,6 +209,26 @@ test("of many quick presses, the plan on the screen is the one that is saved", a
   expect(await tables(page)).toEqual(plan);
 });
 
+test("on a slow connection only the newest plan is sent, and I am told that it is saved", async ({
+  page,
+}) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  let sent = 0;
+  const answers = Promise.withResolvers<void>();
+  await page.route("/laerer?*", async (route) => {
+    sent++;
+    await answers.promise;
+    await route.continue();
+  });
+  for (let i = 0; i < 6; i++) await button(page).click();
+  answers.resolve();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  expect(sent).toBe(2);
+  const plan = await tables(page);
+  await page.reload();
+  expect(await tables(page)).toEqual(plan);
+});
+
 test("when saving fails I am told, the plan stays, and I can try again", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
   await page.route("/laerer?*", (route) => route.abort());
@@ -218,7 +238,8 @@ test("when saving fails I am told, the plan stays, and I can try again", async (
   const plan = await tables(page);
 
   await page.unroute("/laerer?*");
-  await page.getByRole("button", { name: "Gem igen" }).click();
+  await page.getByRole("button", { name: "Gem igen" }).press("Enter");
+  await expect(button(page)).toBeFocused();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
   expect(await tables(page)).toEqual(plan);
   await page.reload();

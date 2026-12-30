@@ -13,7 +13,7 @@ export type Limits = {
   penalty: number;
 };
 
-const LIMITS: Limits = { free: 40, window: 10 * MINUTE, pause: 50, line: 20, penalty: 2_000 };
+const LIMITS: Limits = { free: 40, window: 10 * MINUTE, pause: 20, line: 100, penalty: 2_000 };
 /** So that someone with many addresses can't fill up the memory. */
 const MOST_ADDRESSES = 10_000;
 

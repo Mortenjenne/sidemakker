@@ -7,6 +7,7 @@ export const da = {
     hint: "Du får koden af din lærer.",
     find: "Find min plads",
     empty: "Skriv klassens kode i feltet først.",
+    failed: "Vi kan ikke hente planen lige nu. Prøv igen om lidt.",
     busy: "Der bliver prøvet mange koder lige nu. Vent lidt, og prøv igen.",
     unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
   },

@@ -37,6 +37,7 @@ const seat = (students: string[]) =>
 test("the made-up class is ready to use after the migrations", async () => {
   const planner = await loadPlanner(sql, 1);
   expect(planner?.students).toHaveLength(24);
+  expect(planner?.students.map(({ name }) => name).slice(-3)).toEqual(["Ægir", "Øyvind", "Åse"]);
   expect(planner?.tables).toHaveLength(12);
   expect(planner?.room).toEqual({ width: 800, depth: 800 });
   expect(planner?.rules.apart).toHaveLength(3);
