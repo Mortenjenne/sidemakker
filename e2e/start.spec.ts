@@ -126,3 +126,14 @@ test.describe("before the JavaScript has arrived", () => {
     await expect(box(page)).toHaveValue("abcd 2345");
   });
 });
+
+test("a button shows that it is pressed", async ({ page }) => {
+  await page.goto("/findes-ikke");
+  const link = page.getByRole("link", { name: "Skriv en kode" });
+  await link.hover();
+  await expect(link).toHaveCSS("transform", "none");
+  const before = await link.evaluate((it) => getComputedStyle(it).backgroundColor);
+  await page.mouse.down();
+  await expect(link).not.toHaveCSS("transform", "none");
+  await expect(link).not.toHaveCSS("background-color", before);
+});

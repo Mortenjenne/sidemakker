@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { texts } from "../texts";
+import "./code-form.css";
 import { findPlan } from "./find-plan";
 
 /** The box and the button are two seats side by side at one table. */
@@ -14,8 +15,8 @@ export function CodeForm() {
   }, [answer]);
 
   return (
-    <form action={send} className="code-form">
-      <div className="table">
+    <form action={send}>
+      <div className="code-table">
         <div className="seat">
           <label htmlFor="code">{texts.start.code}</label>
           <input
@@ -35,9 +36,11 @@ export function CodeForm() {
             aria-describedby="help"
           />
         </div>
-        <button className="seat" disabled={waiting}>
-          {texts.start.find}
-        </button>
+        <div className="seat">
+          <button className="press" disabled={waiting}>
+            {texts.start.find}
+          </button>
+        </div>
       </div>
       <div id="help" className="help">
         {/* Gone while waiting, so a second wrong code is seen, and read aloud, as a new answer. */}

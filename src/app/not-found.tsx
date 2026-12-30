@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <Room title={texts.notFound.title}>
       <p>{texts.notFound.text}</p>
-      <a className="way-back" href="/">
+      <a className="press" href="/">
         {texts.notFound.back}
       </a>
     </Room>

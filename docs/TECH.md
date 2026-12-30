@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page is built.
+**Status: agreed by the user on 2026-12-30.** The start page and the student page are built.
 
 ## The stack
 
@@ -26,7 +26,7 @@ What Next.js asks of us:
 - **Fast security updates.** In December 2025 a flaw in React Server Components let attackers run code on Next.js servers ([advisory](https://nextjs.org/blog/CVE-2025-66478)). It is fixed, but updates must go live quickly.
 - **Login is checked where data is read and changed**, not only at the front door.
 - **Only what a screen needs is sent to the browser**, because anything handed to an interactive part of the page can be read there.
-- **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. To be tested in step 1.
+- **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. Tested in ticket 6, see below.
 
 **Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics and a component library. One teacher and a few classes need none of them.
 
@@ -126,6 +126,9 @@ Learned while building, from ticket 5 on:
 
 - Next.js 16.5 builds and checks types with TypeScript 7.1 without any workaround.
 - The header `Referrer-Policy: no-referrer` makes browsers hide where a form comes from, and Next.js then refuses the form when JavaScript hasn't loaded. We use `same-origin`, which still never passes a class code on to another site.
+
+- **The student page works without JavaScript in Next.js.** An ordinary page always gets scripts, so the plan is a route handler (`route.tsx`) that turns React into finished HTML. Next.js only allows `react-dom/server` there when it is imported while the app runs. That is one line, in `src/app/plain-html.ts`. The page with 24 names is about 16 KB in total. The start page is an ordinary page and has JavaScript.
+- On a phone, a table in true size is too small for a name. The positions are true, but the tables are drawn larger, as far as the space between them allows. Rooms with less space between the tables need another look when the real drawings arrive.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 
