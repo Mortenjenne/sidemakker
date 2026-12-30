@@ -58,14 +58,13 @@
   width: 100%;
   height: 100%;
   padding: 32px 14px 9px;
-  /* Seen only when the computer uses its own few colours. */
-  border: 1px solid transparent;
+  border: 1px solid #898e97;
   border-radius: 12px;
   background: #eceef0;
   box-shadow: inset 0 1px 2px rgb(20 28 40 / 14%);
   color: inherit;
   font:
-    600 clamp(1.05rem, 0.75rem + 2vw, 1.7rem) / 1 ui-monospace,
+    600 clamp(1rem, 0.4rem + 3vw, 1.7rem) / 1 ui-monospace,
     "SF Mono",
     Consolas,
     monospace;

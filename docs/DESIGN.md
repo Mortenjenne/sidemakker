@@ -15,7 +15,7 @@
 On 2026-12-30 the user asked for a premium look, close to Apple's, that doesn't look like other apps or like something an AI made, and for better company colours. This is Claude's answer, for the user to judge.
 
 - **The colours are yellow and black.** Yellow, bordeaux, cobalt, forest green and orange were tried on the real pages. The others looked like many other apps or were hard to tell from the text. Yellow chairs at white tables are easy to recognise, and will light up when the room goes dark for the show.
-- **Yellow means a seat.** Yours, or one that is taken. Buttons are black. Everything else is white and cool grey, apart from the glass in the windows and red text when something is wrong.
+- **Yellow means a seat.** Yours, or one that is taken, such as those of the class along the wall on the start page. Buttons are black. Everything else is white and cool grey, apart from the glass in the windows and red text when something is wrong.
 - **The mark is two seats side by side,** one yellow and one black.
 - **The room is a model seen from above,** with white walls that have a thickness and daylight that always comes from the left.
 - **The system's own letters,** large and tight in headings. Colours, letters and buttons are in one place, `src/app/look.ts`.

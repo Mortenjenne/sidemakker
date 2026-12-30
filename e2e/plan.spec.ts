@@ -28,7 +28,7 @@ test("every name can be read at its table, without scrolling sideways", async ({
   expect(tooWide).toBe(false);
 });
 
-test("nothing is too wide on the smallest phone", async ({ page }) => {
+test("nothing sticks out on the smallest phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const where of ["/", address, "/plan/forkert"]) {
     await page.goto(where);
@@ -36,6 +36,12 @@ test("nothing is too wide on the smallest phone", async ({ page }) => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(tooWide, where).toBe(0);
+  }
+  // These two fit on one screen, and must not scroll into something empty.
+  for (const where of ["/", "/plan/forkert"]) {
+    await page.goto(where);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(height, where).toBe(568);
   }
 });
 

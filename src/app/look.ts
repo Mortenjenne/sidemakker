@@ -7,10 +7,8 @@ export const look = /* CSS */ `
   /* The company colours. Everything else is neutral. */
   --brand: #ffd400;
   --ink: #101114;
-  --button: #101114;
   --button-over: #2b2d33;
   --button-down: #474a53;
-  --chair: var(--brand);
 
   --page: #f4f5f6;
   --floor: #e9ebed;
@@ -136,7 +134,7 @@ button {
   /* Seen only when the computer uses its own few colours. */
   border: 1px solid transparent;
   border-radius: 14px;
-  background: var(--button);
+  background: var(--ink);
   color: #fff;
   font: inherit;
   font-weight: 600;

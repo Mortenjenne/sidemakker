@@ -63,7 +63,7 @@ export const seatDrawingStyles = /* CSS */ `
   width: 26%;
   height: 25%;
   border-radius: 3px 3px 7px 7px;
-  background: var(--chair);
+  background: var(--brand);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 45%),
     inset 0 -1.5px 0 rgb(0 0 0 / 14%),
@@ -75,7 +75,7 @@ export const seatDrawingStyles = /* CSS */ `
 }
 .nobody::after {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  box-shadow: inset 0 0 0 1.5px rgb(16 17 20 / 48%);
 }
 .number {
   display: block;

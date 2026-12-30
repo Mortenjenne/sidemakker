@@ -50,8 +50,9 @@ export const roomStyles = /* CSS */ `
   justify-content: space-between;
   height: 88px;
   margin: 0 124px 0 26px;
-  /* Cut off by the wall below, but not at the sides, where the shadows fall. */
-  clip-path: inset(-30px -30px 0 -30px);
+  /* The next rows are cut off by the wall, and must not make the page longer. */
+  overflow-x: visible;
+  overflow-y: clip;
 }
 .class-mates i {
   position: relative;
@@ -71,8 +72,10 @@ export const roomStyles = /* CSS */ `
   width: 34px;
   height: 14px;
   border-radius: 6px 6px 3px 3px;
-  background: var(--ink);
-  box-shadow: 3px 6px 8px -3px rgb(20 28 40 / 40%);
+  background: var(--brand);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    3px 6px 8px -3px rgb(20 28 40 / 40%);
 }
 .class-mates i::after {
   right: 14px;
@@ -88,7 +91,7 @@ export const roomStyles = /* CSS */ `
 }
 .door .opening {
   stroke: var(--page);
-  stroke-width: 19;
+  stroke-width: 10;
 }
 .door .swing {
   stroke: rgb(20 28 40 / 28%);

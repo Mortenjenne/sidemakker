@@ -19,7 +19,7 @@ export function Room({ title, children }: { title: string; children: ReactNode }
           ))}
         </div>
         <svg className="door" viewBox="0 0 90 90" aria-hidden="true">
-          <path className="opening" d="M4 88H86" />
+          <path className="opening" d="M6 85.2H86" />
           <path className="swing" d="M4 6A82 82 0 0 1 86 88" />
           <path className="leaf" d="M4 88V6" />
         </svg>
