@@ -1,4 +1,4 @@
-// The director. After the jump there are no cuts: the camera stays behind and above the students,
+// The director. There are no cuts: it begins among the class in the plane and jumps out after them. Then the camera stays behind and above the students,
 // like in a battle royale game, over the houses and the lake and all the way down to their seats.
 import * as THREE from "three";
 import { ease, planeAt } from "./jump.js";
@@ -11,23 +11,73 @@ const view = (from, to, fov) => ({ from, to, fov });
 const blend = (a, b, s) =>
   view(between(a.from, b.from, s), between(a.to, b.to, s), a.fov + (b.fov - a.fov) * s);
 
-/** Inside the plane, and then outside its door when the first one jumps. */
-function atThePlane(t, who) {
+const facing = (yaw, pitch) =>
+  V(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+
+/** A handheld camera is never quite still. */
+const shaken = (t, much) =>
+  V(
+    Math.sin(t * 3.1) * 0.5 + Math.sin(t * 7.7) * 0.3,
+    Math.sin(t * 4.3 + 1) * 0.6 + Math.sin(t * 9.1) * 0.35,
+    Math.sin(t * 2.7 + 2) * 0.6 + Math.sin(t * 8.3) * 0.3,
+  ).multiplyScalar(much);
+
+/**
+ * In the plane: past the faces of the class to the back of the line, around towards the ramp while
+ * it opens, and then right behind the last one, running and jumping too.
+ */
+function inThePlane(t, last) {
   const plane = planeAt(t);
-  if (t < 4.35) {
-    const s = ease(t, 0, 4.35);
-    return view(
-      plane.clone().add(between(V(2.75, 1.45, -0.6), V(2.2, 1.35, -0.62), s)),
-      plane.clone().add(between(V(-0.4, 1.3, 0.75), V(-1, 1.1, 0.2), s)),
-      62,
-    );
-  }
-  const s = ease(t, 4.35, 6.5);
-  return view(
-    plane.clone().add(between(V(2.6, 0.5, 6.4), V(3.6, -0.9, 6.8), s)),
-    between(plane.clone().add(V(0, 1.1, 1)), who, ease(t, 5.4, 6.3)),
-    50,
+  const walk = ease(t, -0.8, 5);
+  const turn = ease(t, 2.3, 4.9);
+  const back = last.at(Math.max(t, 0)).position.sub(plane);
+  const behind = back.x + 1.75;
+  const jumping = ease(t, last.exit - 0.9, last.exit);
+  const from = V(
+    -7.9 + (behind + 7.9) * walk,
+    THREE.MathUtils.lerp(1.6 + 0.35 * turn, back.y + 0.62, jumping),
+    0.08 * Math.sin(walk * 9),
   );
+  const look = facing(Math.PI * turn, -0.02 - 0.09 * turn - 0.12 * jumping);
+  return { from: from.add(plane).add(shaken(t, 0.012 + 0.014 * jumping)), look, fov: 60 };
+}
+
+/** Behind and above everyone who is falling, so close that some of them are right beside us. */
+function overAll(t, jumps) {
+  const middle = V(0, 0, 0);
+  let weight = 0;
+  const out = jumps.map((jump) => {
+    const w = ease(t, jump.exit - 0.2, jump.exit + 0.9) + 1e-6;
+    const { position } = jump.at(Math.max(t, jump.exit));
+    middle.addScaledVector(position, w);
+    weight += w;
+    return { position, w };
+  });
+  middle.divideScalar(weight);
+  const sum = out.reduce((all, { position, w }) => all + position.distanceToSquared(middle) * w, 0);
+  const spread = Math.sqrt(sum / weight);
+  const forward = middle.clone().negate().setY(0).normalize();
+  const away = 3 + spread * 0.95;
+  return { middle, forward, away, fov: 62 };
+}
+
+/** Out of the plane after them, and then around them until the way to the school is ahead. */
+function theFall(t, jumps, last) {
+  const { middle, forward, away, fov } = overAll(t, jumps);
+  const inside = inThePlane(t, last);
+  const s = ease(t, last.exit + 0.25, last.exit + 3.9);
+  const close = ease(t, last.exit + 0.1, last.exit + 2.3);
+  const first = inside.from.clone().sub(middle);
+  const angle = Math.atan2(first.z, first.x);
+  let goal = Math.atan2(-forward.z, -forward.x);
+  while (goal < angle) goal += Math.PI * 2;
+  const round = angle + (goal - angle) * s;
+  const far = THREE.MathUtils.lerp(Math.hypot(first.x, first.z), away, close);
+  const high = THREE.MathUtils.lerp(first.y, 1 + away * 0.55, close);
+  const from = middle.clone().add(V(Math.cos(round) * far, high, Math.sin(round) * far));
+  const look = middle.clone().addScaledVector(forward, s).sub(from).normalize();
+  look.lerp(inside.look, 1 - ease(t, last.exit - 0.25, last.exit + 1)).normalize();
+  return view(from, from.clone().addScaledVector(look, 20), inside.fov + (fov - inside.fov) * s);
 }
 
 /** Behind and above the one we follow, on the way to the school. */
@@ -73,16 +123,19 @@ function landing(t, lead, start, end, wide) {
 }
 
 /**
- * Places the camera. `lead` is the jumper we follow, `end` is when the last one has landed.
- * With one jumper the landing is seen close by, with a whole class the whole room is in the picture.
+ * Places the camera, and tells how much it is inside the plane. We follow the first of `jumps`, and
+ * `end` is when the last one has landed. With one jumper the landing is seen close by, with a whole
+ * class the whole room is in the picture.
  */
-export function direct(camera, t, lead, count, end) {
-  const wide = count > 2;
+export function direct(camera, t, jumps, end) {
+  const wide = jumps.length > 2;
+  const [lead, last] = [jumps[0], jumps.at(-1)];
   const down = lead.land - 4.6;
   const who = lead.at(Math.min(t, lead.land)).position;
 
-  let now = atThePlane(t, who);
-  if (t > 6) now = blend(now, follow(t, lead, who, wide), ease(t, 6, 8));
+  let now = theFall(Math.min(t, lead.open + 4), jumps, last);
+  if (t > lead.open)
+    now = blend(now, follow(t, lead, who, wide), ease(t, lead.open + 0.3, lead.open + 4));
   if (t > down) now = blend(now, landing(t, lead, down, end, wide), ease(t, down, down + 3.6));
   if (wide) {
     // Down behind the class while it cheers: the board, the lake and the sunset.
@@ -98,4 +151,5 @@ export function direct(camera, t, lead, count, end) {
   camera.fov = now.fov;
   camera.lookAt(now.to);
   camera.updateProjectionMatrix();
+  return 1 - ease(t, last.exit - 0.7, last.exit + 0.5);
 }

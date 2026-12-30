@@ -49,7 +49,7 @@ const DETAIL = {
   },
 };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
-const MEASURE = { from: 12, to: 32 };
+const MEASURE = { from: 15, to: 35 };
 
 const find = (id) => document.getElementById(id);
 const settings = new URLSearchParams(location.search);
@@ -119,7 +119,7 @@ function build(count, level) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
-  const { dome, fill, time } = buildWorld(scene, detail, renderer);
+  const { dome, fill, time, mood } = buildWorld(scene, detail, renderer);
   const plane = buildPlane();
   const colours = coloursFor(count);
   const crowd = new Crowd(colours, detail.round);
@@ -146,12 +146,12 @@ function build(count, level) {
   function drawAt(t) {
     time.value = t;
     plane.group.position.copy(planeAt(t));
-    plane.group.visible = t < 22;
+    plane.group.visible = t < 26;
     plane.set(ease(t, ...TIMES.door), ease(t, ...TIMES.lamp), t);
     const away = new THREE.Vector3(0, -9999, 0);
     jumps.forEach((jump, i) => {
       const now = jump.at(t, end + 0.4);
-      const position = now.hidden ? away : now.position;
+      const { position } = now;
       crowd.place(i, position, now.turn, now.body);
       parachutes.place(
         i,
@@ -178,7 +178,8 @@ function build(count, level) {
     });
     crowd.done();
     parachutes.done();
-    direct(camera, t, jumps[0], count, end);
+    const inside = direct(camera, t, jumps, end);
+    mood(inside);
     if (settings.has("from")) lookAround(camera);
     dome.position.copy(camera.position);
     fill.position.copy(camera.position);

@@ -3,6 +3,9 @@
 /** Turns in radians. x bends forwards and backwards, z lifts sideways. Left and right are the jumper's own. */
 export const STAND = {
   spine: 0,
+  /** The upper body and the head turned to the side. */
+  twist: 0,
+  look: 0,
   chest: 0,
   neck: 0,
   armL: [0.05, 0.12],
@@ -13,8 +16,10 @@ export const STAND = {
   legR: [0, 0.04],
   kneeL: 0.05,
   kneeR: 0.05,
-  /** How far the toes point down. */
+  /** How far the toes point down, both, and then each. */
   foot: 0,
+  footL: 0,
+  footR: 0,
 };
 
 export const POSES = {
@@ -30,6 +35,19 @@ export const POSES = {
     legR: [0.25, 0.08],
     kneeL: 0.75,
     kneeR: 0.45,
+  }),
+  push: pose({
+    foot: 0.25,
+    spine: 0.5,
+    neck: -0.4,
+    armL: [0.9, 0.3],
+    armR: [0.9, 0.3],
+    elbowL: 0.5,
+    elbowR: 0.5,
+    legL: [-0.9, 0.06],
+    legR: [0.1, 0.06],
+    kneeL: 1.25,
+    kneeR: 0.6,
   }),
   leap: pose({
     foot: 0.5,
@@ -169,21 +187,73 @@ export function blend(a, b, t) {
   return result;
 }
 
-/** Running, as a wave through the whole body. One step is half a turn of `phase`. */
+/** One leg, at its place in the step. */
+const leg = (at) => {
+  const s = Math.sin(at);
+  const swinging = Math.max(0, Math.cos(at + 0.35));
+  return {
+    thigh: -0.72 * s - 0.2,
+    knee: 0.22 + 1.45 * swinging ** 1.4 + 0.12 * Math.max(0, -Math.cos(at)),
+    foot: 0.55 * Math.max(0, -Math.sin(at + 0.3)) - 0.12 * Math.max(0, s),
+  };
+};
+
+/**
+ * Running, as a wave through the whole body. One step is half a turn of `phase`. A knee bends the
+ * most while its leg swings forwards, and the foot pushes off when the leg is furthest back.
+ */
 export function running(phase) {
-  const swing = Math.sin(phase);
-  const bend = (offset) => 0.35 + 1.25 * Math.max(0, Math.sin(phase + offset)) ** 1.5;
+  const [left, right] = [leg(phase), leg(phase + Math.PI)];
+  const swing = Math.sin(phase + 0.15);
   return pose({
-    spine: 0.22,
-    chest: 0.08 * Math.sin(phase * 2),
-    neck: -0.15,
-    armL: [0.95 * swing, 0.18],
-    armR: [-0.95 * swing, 0.18],
-    elbowL: 1.45,
-    elbowR: 1.45,
-    legL: [-0.95 * swing - 0.15, 0.04],
-    legR: [0.95 * swing - 0.15, 0.04],
-    kneeL: bend(Math.PI * 0.62 + Math.PI),
-    kneeR: bend(Math.PI * 0.62),
+    spine: 0.2,
+    chest: 0.05,
+    neck: -0.18,
+    twist: 0.2 * swing,
+    look: -0.18 * swing,
+    armL: [0.75 * swing - 0.05, 0.16],
+    armR: [-0.75 * swing - 0.05, 0.16],
+    elbowL: 1.5 - 0.25 * swing,
+    elbowR: 1.5 + 0.25 * swing,
+    legL: [left.thigh, 0.03],
+    legR: [right.thigh, 0.03],
+    kneeL: left.knee,
+    kneeR: right.knee,
+    footL: left.foot,
+    footR: right.foot,
   });
+}
+
+/** Standing in a plane that shakes: weight from foot to foot, breath, and a look at a friend. */
+export function waiting(t, i) {
+  const own = i * 2.39;
+  const slow = Math.sin(t * 0.9 + own);
+  const shake = Math.sin(t * 5.3 + own * 3) * 0.6 + Math.sin(t * 8.1 + own) * 0.4;
+  const glance = Math.max(0, Math.sin(t * 0.55 + own * 1.7)) ** 3;
+  const side = i % 2 ? 1 : -1;
+  return pose({
+    spine: 0.05 + 0.02 * slow,
+    chest: 0.03 * Math.sin(t * 1.7 + own),
+    neck: 0.05 - 0.05 * slow,
+    twist: 0.08 * slow,
+    look: side * glance * 0.85,
+    // Thumbs behind the straps.
+    armL: [0.16 + 0.03 * shake, 0.3],
+    armR: [0.16 - 0.03 * shake, 0.3],
+    elbowL: 2.05 + 0.04 * slow,
+    elbowR: 2.05 - 0.04 * slow,
+    legL: [-0.12 - 0.05 * slow, 0.1],
+    legR: [-0.12 + 0.05 * slow, 0.1],
+    kneeL: 0.24 + 0.1 * slow + 0.02 * shake,
+    kneeR: 0.24 - 0.1 * slow + 0.02 * shake,
+    footL: 0.12,
+    footR: 0.12,
+  });
+}
+
+const [THIGH, SHIN, ANKLE] = [0.42, 0.42, 0.09];
+const reach = ([thigh], knee) => THIGH * Math.cos(thigh) + SHIN * Math.cos(thigh + knee);
+/** How high the hips are when the lowest foot stands on the floor. */
+export function hipsOver(p) {
+  return ANKLE + Math.max(reach(p.legL, p.kneeL), reach(p.legR, p.kneeR));
 }

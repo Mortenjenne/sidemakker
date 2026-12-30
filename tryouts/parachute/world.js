@@ -4,7 +4,7 @@ import { buildArea } from "./area.js";
 import { GROUND, HAZE, SKY_COLOUR, SUN, random, surface } from "./look.js";
 import { buildSchool } from "./school.js";
 
-function sky() {
+function skyDome() {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -96,7 +96,7 @@ function clouds(count) {
 export function buildWorld(scene, detail, renderer) {
   // The map ends at `reach`, so the air is thick enough to hide everything before that.
   scene.fog = new THREE.Fog(HAZE, detail.reach * 0.42, detail.reach * 1.02);
-  const dome = sky();
+  const dome = skyDome();
   // What shiny and matt things alike get their light from: the same evening sky.
   const maker = new THREE.PMREMGenerator(renderer);
   const around = new THREE.Scene();
@@ -106,7 +106,8 @@ export function buildWorld(scene, detail, renderer) {
   maker.dispose();
   const { group: area, time } = buildArea(detail);
   scene.add(dome, ground(), area, buildSchool(), clouds(detail.clouds));
-  scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 0.9));
+  const sky = new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 0.9);
+  scene.add(sky);
 
   const sun = new THREE.DirectionalLight(0xffb676, 3.1);
   sun.position.copy(SUN).multiplyScalar(90).setY(40);
@@ -128,5 +129,13 @@ export function buildWorld(scene, detail, renderer) {
   // A soft light from where we look, so a jumper is never only a shadow against the sky.
   const fill = new THREE.DirectionalLight(0xffe3d0, 1.15);
   scene.add(fill, fill.target);
-  return { dome, fill, time };
+  /** Inside the plane there is only the light that the plane has: 1 is inside and 0 is outside. */
+  const mood = (inside) => {
+    const out = 1 - inside;
+    sun.intensity = 3.1 * out;
+    sky.intensity = 0.1 + 0.8 * out;
+    fill.intensity = 0.1 + 1.05 * out;
+    scene.environmentIntensity = 0.1 + 0.65 * out;
+  };
+  return { dome, fill, time, mood };
 }

@@ -193,7 +193,7 @@ export class Crowd {
   place(i, position, turn, p) {
     const { bones, hang } = this.people[i];
     const euler = new THREE.Euler();
-    const turned = (x, z = 0) => new THREE.Quaternion().setFromEuler(euler.set(x, 0, z));
+    const turned = (x, z = 0, y = 0) => new THREE.Quaternion().setFromEuler(euler.set(x, y, z));
     /** Turns a bone as seen from the whole body, and gives back that turn for the next one. */
     const set = (name, parent, whole) => {
       bones[name].quaternion.copy(parent).invert().multiply(whole);
@@ -203,8 +203,8 @@ export class Crowd {
     bones.root.position.copy(position);
     bones.root.quaternion.copy(turn);
     const spine = set("spine", none, turned(p.spine));
-    const chest = set("chest", spine, spine.clone().multiply(turned(p.chest)));
-    set("neck", chest, chest.clone().multiply(turned(p.neck)));
+    const chest = set("chest", spine, spine.clone().multiply(turned(p.chest, 0, p.twist)));
+    set("neck", chest, chest.clone().multiply(turned(p.neck, 0, p.look)));
 
     for (const [side, sign, arm, elbow, leg, knee] of [
       ["L", 1, p.armL, p.elbowL, p.legL, p.kneeL],
@@ -227,7 +227,7 @@ export class Crowd {
       const legNow = set(`leg${side}`, none, thigh.clone().multiply(hang[`leg${side}`]));
       const shin = thigh.clone().multiply(turned(knee));
       const kneeNow = set(`knee${side}`, legNow, shin.clone().multiply(hang[`knee${side}`]));
-      set(`foot${side}`, kneeNow, shin.clone().multiply(turned(p.foot)));
+      set(`foot${side}`, kneeNow, shin.clone().multiply(turned(p.foot + p[`foot${side}`])));
     }
     bones.root.updateMatrixWorld(true);
     for (const { mesh, bone } of this.gear) mesh.setMatrixAt(i, bones[bone].matrixWorld);

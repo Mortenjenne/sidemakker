@@ -56,9 +56,11 @@ Proposed by Claude, not confirmed:
 - **The parachutes** open one after another over the city, and a counter shows how many are still in the air.
 - **The landing** stays slow and clear, two by two, because that is the moment everyone waits for.
 
-All of this can be seen in the tryout in `tryouts/parachute`. The user hasn't judged it yet. What we learned from building it:
+All of this can be seen in the tryout in `tryouts/parachute`. The user judged it on 2026-12-30: good, and only the start had to be better, which was then done. What we learned from building it:
 
-- **We follow the students all the way down, like in a battle royale game.** Decided by the user on 2026-12-30. From the jump until they sit there are no cuts: the camera stays behind and above them, over the lake, the rows of small houses and the school, and in through the open roof. Shots from down in the street or from the lake were tried and dropped.
+- **We follow the students all the way down, like in a battle royale game.** Decided by the user on 2026-12-30. There are no cuts at all: the camera stays behind and above them, over the lake, the rows of small houses and the school, and in through the open roof. Shots from down in the street or from the lake were tried and dropped.
+- **The start shows the class.** The user wanted it like the start of such a game, with the students in the picture. They stand in two rows in red light in a wide plane, the camera walks past their faces, the ramp at the back opens to the sunset, and it runs out right behind the last ones. Everyone then falls side by side around the camera.
+- **Feet must not slide.** The running looked clumsy because the knees bent at the wrong moment of the step, and the steps didn't match the way they moved. Now the step follows the distance, and the hips follow the foot that stands.
 - **The lake must be easy to see,** also decided by the user. The parachutes open over it, and it mirrors the sunset.
 - **One jumper needs the camera close, a class needs it further away.** It is the same film, but at the landing the camera goes in to the one, and stays above the many.
 - **The name belongs at the bottom of the screen, very large.** A name over a chair can't be read from the back row. The small ones only help at the end.

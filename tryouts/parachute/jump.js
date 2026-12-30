@@ -1,17 +1,24 @@
 // Where every jumper is, which way they are turned and what their body does, at any time.
 // It depends on nothing but the time, so the show can start anywhere and always looks the same.
 import * as THREE from "three";
-import { POSES, blend, running } from "./figure.js";
+import { POSES, blend, hipsOver, running, waiting } from "./figure.js";
 import { LINES } from "./gear.js";
 import { SEAT_HEIGHT, seatOf } from "./room.js";
 
 const HEIGHT = 380;
 const SPEED = 42;
-const FIRST_JUMP = 5.5;
+const FIRST_JUMP = 8.2;
+/** How fast they run down the ramp, and how long one step is. */
+const RUN = 5.4;
+const STEP = 1.2;
 const HIPS = 0.93;
 const SITTING = SEAT_HEIGHT + 0.1;
 
-export const TIMES = { door: [1.1, 3.1], lamp: [3.3, 3.9] };
+export const TIMES = { door: [3, 6], lamp: [6.2, 6.7] };
+
+/** Inside the plane: where the first two stand, and where the ramp begins and ends. */
+export const CABIN = { first: -5, gap: 0.68, side: 0.8, hinge: -6.2, edge: -10.4, slope: 0.14 };
+const floorAt = (x) => Math.min(0, (x - CABIN.hinge) * CABIN.slope);
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (n) => Math.min(1, Math.max(0, n));
@@ -21,8 +28,8 @@ export const ease = (t, from, to) => {
   return s * s * (3 - 2 * s);
 };
 
-/** The plane's floor under the door. */
-export const planeAt = (t) => V((t - 12.6) * SPEED, HEIGHT + Math.sin(t * 0.9) * 0.15, 0);
+/** The middle of the plane's floor. */
+export const planeAt = (t) => V((t - 15.6) * SPEED, HEIGHT + Math.sin(t * 0.9) * 0.15, 0);
 
 /** A smooth way from one place and speed to another. */
 function way(p0, v0, p1, v1, seconds, t) {
@@ -47,25 +54,38 @@ function facing(head, face) {
 }
 
 const UP = V(0, 1, 0);
+/** How everyone falls when they have caught up, and from when. */
+const FALLING = V(5, -44, 4);
+const TOGETHER = 14;
+/** The ramp is at the back of the plane. */
+const BACK = V(-1, 0, 0);
 
 export class Jump {
   constructor(i) {
     this.i = i;
     const pair = Math.floor(i / 2);
-    this.exit = FIRST_JUMP + i * 0.3;
+    this.exit = FIRST_JUMP + pair * 0.3 + (i % 2) * 0.08;
     // The last ones dive faster and catch up, so the whole class falls together before they open.
-    this.open = 14 + i * 0.13;
-    this.land = 29 + pair * 1.75 + (i % 2) * 0.55;
+    this.open = 17 + i * 0.045;
+    this.land = 32 + pair * 1.75 + (i % 2) * 0.55;
 
-    this.p0 = planeAt(this.exit).add(V(0, HIPS, 1.3));
+    this.stand = V(CABIN.first + pair * CABIN.gap, 0, (i % 2 ? 1 : -1) * CABIN.side);
+    this.p0 = planeAt(this.exit).add(V(CABIN.edge, floorAt(CABIN.edge) + HIPS, this.stand.z * 0.8));
+    this.v0 = V(SPEED - RUN, 1.5, (i % 2 ? 1 : -1) * 1.4);
     const round = i * 2.4 + 0.6;
-    const out = i === 0 ? 0 : 6.5 + i * 0.95;
+    const out = i === 0 ? 0 : 3 + i * 0.4;
     // Over the lake, a little west of the school.
-    this.p1 = V(Math.cos(round) * out - 48, 146 + (i % 5) * 2.2, Math.sin(round) * out - 78);
+    this.p1 = V(Math.cos(round) * out - 48, 140 + ((i * 7) % 24) * 0.7, Math.sin(round) * out - 78);
+    const near = i === 0 ? 0 : 2.2 + i * 0.3;
+    this.side = V(
+      Math.cos(round) * near - 63,
+      140 + 44 * 3 + ((i * 7) % 24) * 0.4,
+      Math.sin(round) * near - 90,
+    );
     // Then they spread out, so there is room for the parachutes.
     this.p2 = this.p1
       .clone()
-      .add(V(5 + Math.cos(round) * out * 0.35, -45, 3 + Math.sin(round) * out * 0.35));
+      .add(V(5 + Math.cos(round) * out * 1.3, -45, 3 + Math.sin(round) * out * 1.3));
     this.seat = seatOf(i).setY(SITTING);
     // They come in from each their own side, so two parachutes over one table never touch.
     this.gate = this.seat.clone().add(V(i % 2 ? 2.3 : -2.3, 8.2, 1.6));
@@ -74,70 +94,69 @@ export class Jump {
   }
 
   #inPlane(t) {
-    // The line moves up as the ones in front jump.
-    const left = this.exit - t;
-    const place = Math.max(0, (left - 1.25) / 0.3);
-    const run = ease(t, this.exit - 1.25, this.exit);
-    const steps = clamp((t - this.exit + 1.25) / 1.25);
-    const local = V(-1.75 - Math.min(place, 4) * 0.58, HIPS, -0.25);
-    if (steps > 0) {
-      local.x = THREE.MathUtils.lerp(-1.75, 0, 1 - (1 - steps) ** 1.7);
-      local.z = THREE.MathUtils.lerp(-0.25, 1.3, steps ** 2.6);
-    }
-    const heading = Math.PI / 2 - ease(steps, 0.35, 1) * 1.05;
-    const breathing = blend(
-      POSES.stand,
-      POSES.ready,
-      0.25 + 0.12 * Math.sin(t * 2 + this.i) + ease(t, 3.3, 4),
+    // They stand still, and then run so that they reach the end of the ramp exactly when they jump.
+    const long = this.stand.x - CABIN.edge;
+    const soft = 0.3;
+    const ahead = (long - RUN * (this.exit - t)) / soft;
+    const gone = ahead > 30 ? ahead * soft : Math.log1p(Math.exp(ahead)) * soft;
+    const pace = 1 / (1 + Math.exp(-ahead));
+    const x = this.stand.x - Math.min(gone, long);
+    // The feet follow the way they have run, so they never slide.
+    const run = running((gone / STEP) * Math.PI + (this.i % 2) * Math.PI);
+    let body = blend(waiting(t, this.i), POSES.ready, 0.55 * ease(t, 6, 7) * (1 - pace));
+    body = blend(body, run, ease(pace, 0.02, 0.75));
+    const push = ease(t, this.exit - 0.2, this.exit - 0.06);
+    body = blend(body, POSES.push, push);
+    body = blend(body, POSES.leap, ease(t, this.exit - 0.07, this.exit + 0.16));
+    // In the air for a moment in every step.
+    const lift = 0.045 * pace * (1 - push) * (1 - Math.cos((gone / STEP) * Math.PI * 2)) * 0.5;
+    const shake = Math.sin(t * 7.3) * 0.006 + Math.sin(t * 11.9) * 0.004;
+    const sway = Math.sin(t * 1.1 + 0.4) * 0.025;
+    const lean = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), sway * (1 - pace));
+    const near = this.stand.z * (1 - 0.2 * ease(x, CABIN.first, CABIN.edge));
+    const hips = THREE.MathUtils.lerp(
+      hipsOver(body) + lift,
+      HIPS,
+      ease(t, this.exit - 0.1, this.exit),
     );
-    const body =
-      steps > 0
-        ? blend(breathing, running(steps * 13 + this.i), Math.min(1, steps * 5))
-        : breathing;
-    if (steps > 0) local.y += Math.abs(Math.sin(steps * 13)) * 0.05 - 0.05;
     return {
-      position: planeAt(t).add(local),
-      turn: new THREE.Quaternion().setFromAxisAngle(UP, heading),
-      body: blend(body, POSES.leap, ease(run, 0.86, 1)),
+      position: planeAt(t).add(V(x, floorAt(x) + hips + shake * (1 - pace), near)),
+      turn: lean.multiply(facing(UP, BACK)),
+      body,
       canopy: 0,
-      hidden: place > 4.6,
     };
+  }
+
+  /** First everyone catches up with the first ones, and then they fall side by side. */
+  #fallAt(t) {
+    return t < TOGETHER
+      ? way(this.p0, this.v0, this.side, FALLING, TOGETHER - this.exit, t - this.exit)
+      : way(this.side, FALLING, this.p1, FALLING, this.open - TOGETHER, t - TOGETHER);
   }
 
   #dive(t) {
     const since = t - this.exit;
-    const position = way(
-      this.p0,
-      V(SPEED, 2.5, 7),
-      this.p1,
-      V(5, -44, 4),
-      this.open - this.exit,
-      since,
-    );
-    const ahead = way(
-      this.p0,
-      V(SPEED, 2.5, 7),
-      this.p1,
-      V(5, -44, 4),
-      this.open - this.exit,
-      since + 0.05,
-    );
+    const position = this.#fallAt(t);
+    const ahead = this.#fallAt(t + 0.05);
     const speed = ahead.sub(position).normalize();
     const flat = V(speed.x, 0, speed.z).normalize();
 
-    const jumping = facing(UP, V(0.55, 0, 0.84));
-    const falling = facing(V(flat.x, 0.12, flat.z), V(0, -1, 0));
+    // One long roll forwards: out over the edge, flat on the air, and on until the head points down.
+    const jumping = facing(UP, BACK);
+    const falling = facing(V(-1, 0.1, 0), V(0, -1, 0));
     const roll = new THREE.Quaternion().setFromAxisAngle(
       UP,
       Math.sin(t * 0.8 + this.i * 1.3) * 0.5 +
-        ease(since, 3.4, 5) * Math.PI * 2 * (this.i % 4 === 0),
+        ease(since, 3, 4.6) * Math.PI * 2 * (this.i % 4 === 0),
     );
     const diving = facing(speed.clone().addScaledVector(flat, 0.18), flat).multiply(roll);
-    const turn = jumping
-      .slerp(falling, ease(since, 0.15, 1.15))
-      .slerp(diving, ease(since, 1.7, 2.9));
+    const turn = jumping.slerp(falling, ease(since, 0, 1.1)).slerp(diving, ease(since, 1.5, 2.9));
 
-    let body = blend(POSES.leap, POSES.fall, ease(since, 0.35, 1.1));
+    let body = blend(
+      blend(POSES.push, POSES.leap, ease(since, -0.07, 0.16)),
+      POSES.fall,
+      ease(since, 0.3, 1.1),
+    );
     body = blend(body, POSES.dive, ease(since, 1.8, 2.9));
     body = blend(body, POSES.pull, ease(t, this.open - 0.85, this.open - 0.1));
     // The wind tugs at arms and legs.
@@ -186,7 +205,7 @@ export class Jump {
   #underCanopy(t) {
     const since = t - this.open;
     let position;
-    if (since < 1.6) position = way(this.p1, V(5, -44, 4), this.p2, V(2, -15, 1), 1.6, since);
+    if (since < 1.6) position = way(this.p1, FALLING, this.p2, V(2, -15, 1), 1.6, since);
     else if (t < this.land - 3.4) position = this.#glideAt(t);
     else
       position = way(
