@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { callerOf } from "./caller";
 import { GuessLimit } from "./guess-limit";
 
@@ -13,7 +13,11 @@ const limit = new GuessLimit({ free: 10, window: 600_000, penalty: 3_000, waitin
  */
 const SHORTEST = 20;
 
-const digest = (text: string) => createHash("sha256").update(text).digest();
+/** Takes as long however much of it is right, so the time tells no more than the length. */
+function isSame(sent: string, right: string): boolean {
+  const [a, b] = [Buffer.from(sent), Buffer.from(right)];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 /** The password that the browser sends along. The name it asks for doesn't matter. */
 function passwordIn(headers: Headers): string | null {
@@ -34,7 +38,7 @@ export async function teacherEntry(headers: Headers): Promise<Entry> {
   const sent = passwordIn(headers);
   // Asking to be let in without a password is how every visit begins, and is no guess.
   if (sent === null) return "no";
-  const isRight = timingSafeEqual(digest(sent), digest(right));
+  const isRight = isSame(sent, right);
   const answer = await limit.lookUp(callerOf(headers), async () => (isRight ? true : null));
   if (answer === "busy") return "busy";
   return answer ? "yes" : "no";
