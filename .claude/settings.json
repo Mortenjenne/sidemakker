@@ -10,5 +10,10 @@
         "url": "https://github.com/addyosmani/agent-skills.git"
       }
     }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   }
 }

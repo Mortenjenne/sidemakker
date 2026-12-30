@@ -17,7 +17,7 @@
 | Tests               | Vitest for logic, Playwright for the running app                              | Playwright clicks through the real thing in a browser.                                                             |
 | Hosting             | One Docker container behind the web server already running there              | It handles HTTPS. The app is kept apart from everything else on the server.                                        |
 | Own computer        | Node and pnpm installed directly, **no dev containers** (decided by the user) | Simple and light. Locked versions keep it the same everywhere.                                                     |
-| Code                | GitHub (**public**, decided by the user), pnpm, GitHub Actions                | Every change is tested before the user merges it.                                                                  |
+| Code                | GitHub (**public**, decided by the user), pnpm, GitHub Actions                | Every change is tested and reviewed before it is merged.                                                           |
 
 **Next.js or SvelteKit?** Both have a backend, use TypeScript and run on the server. Claude first proposed SvelteKit because it can switch off JavaScript for a page with one line and usually needs less code. Those gains are small here. Code the user can review themselves is worth more.
 
@@ -65,7 +65,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - No passwords, keys or server details in the code. They live only on the server and in GitHub's secret settings.
 - No real names or class codes, not even in old commits or screenshots.
 - The school's name, its map and the app's address are settings on the server, never in the code.
-- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic and tests move into the app without the map.
+- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic and tests are in [reference/seating](../reference/seating/), without the map. Ticket 7 rewrites them in TypeScript for the app and then deletes that folder.
 - The app must be safe even for someone who has read all the code.
 
 ## Speed
@@ -101,7 +101,7 @@ Its busiest page had calls of about 4.5 seconds and one report took 8 to 10, whi
 
 ## How we build it
 
-Small steps. For each one: write the test, build it, check it in the running app, open a pull request, and the user merges. Login, student data and deletion also get a separate security review.
+Small steps. For each one: write the test, build it, check it in the running app, have it reviewed, and merge it. Login, student data and deletion also get a separate security review.
 
 Every step after the first is a **vertical slice**: it goes through all layers, and someone can use the result the same day. A whole but thin journey comes first, so we see early if the idea works.
 

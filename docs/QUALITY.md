@@ -13,11 +13,12 @@ That project used [TakT](https://github.com/devx-cafe/gh-tt/blob/main/docs/conte
 | Main is the only long-lived branch and can always go live       | Same                                                                                                                             |
 | Every change starts as an issue and lands on main as one commit | Same                                                                                                                             |
 | Nothing reaches main without passing the full gate              | Same                                                                                                                             |
-| A person decides when something is delivered                    | Same: the user presses auto-merge                                                                                                |
+| A person decides when something is delivered                    | Changed on 2026-12-30: agents merge when the gate and the reviews are clean                                                      |
 | Important choices are written down with the reason              | Same, in the pull request                                                                                                        |
-| `ready/` branches and the `gh tt` commands                      | A pull request with auto-merge                                                                                                   |
-| A secret key that can push to main                              | Not needed. GitHub merges by itself, which is safer in a public repository                                                       |
-| Pull requests are optional                                      | Always used, because Claude writes most of the code and the user needs one place to read it                                      |
+| `ready/` branches and the `gh tt` commands                      | A pull request                                                                                                                   |
+| A secret key that can push to main                              | Not needed. Everything goes through a pull request and the gate, which is safer in a public repository                           |
+| Pull requests are optional                                      | Always used, because Claude writes most of the code, and there must be one place to read it and its reviews                      |
+| Releases with version numbers                                   | Same, but agents write them and GitHub publishes them                                                                            |
 | A dev container                                                 | Not used (decided by the user). Versions are locked in the project instead, and GitHub runs the same commands as our own machine |
 
 It also follows [DORA's research](https://dora.dev/capabilities/trunk-based-development/) on trunk-based development: at most three active branches, merging to main at least once a day, and tests that answer within a few minutes, with about ten as the upper limit.
@@ -108,16 +109,32 @@ Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follow
 
 - All acceptance criteria are met, and new behaviour has a test that fails without the change.
 - It works on both phone and computer, by touch, mouse and keyboard.
-- The gate is green, and the user has approved the change.
+- The gate is green, and fresh agents have reviewed the change and have nothing serious left.
 - It has been tried where it is really used. Until the app is live, that is the finished build on the user's own computer.
 - The docs say how things are now.
 
 ## Who says yes
 
-- Claude opens the pull request and writes what was checked and what wasn't.
-- The user presses "auto-merge", which is their approval. GitHub then merges as soon as the gate is green.
-- Login, student data, deletion, migrations and the gate itself also get a review by a fresh agent that tries to break the change.
+The user decided on 2026-12-30 that agents may merge, as long as the whole route is strong. The user then tries what was built.
+
+- **Every ticket** follows [the same route](../.claude/skills/ticket/SKILL.md): plan, build test first, try it, review by fresh agents, merge, hand over.
+- **Agents merge** by themselves when the gate is green and the reviewers have nothing serious left. Waiting for the user would make everything slow.
+- **A risky change also gets a security review** by a fresh agent that tries to break it. A change is risky when its ticket has the label `security review`, or it touches login, stored student data, what is sent to students or the show, deletion, database migrations, the server, `.github/` or the scripts and settings behind `pnpm check` (new tests and a new version number are fine), or it changes how agents work.
+- **The user approves first** only when a change loosens or removes a check or a rule for agents, or when it does something to the server or to real data.
+- **Only what the user writes to Claude is a yes.** Anyone can comment on a public repository, so a comment never is.
+- **The user tries every ticket** before it is closed. When three merged tickets are waiting, no new ones start. Otherwise we would only move the queue from building to checking.
 - Nobody weakens a check to get a green result. Changing a limit is its own pull request with a reason.
+
+GitHub enforces the gate for everyone. The reviews, the few approvals and the way releases are made are rules that agents follow, not something GitHub can stop. An agent could also change the gate in its own pull request, which is why such a change gets the security review, and why loosening a check always needs the user.
+
+## Releases
+
+Agents make the releases, with [the same steps](../.claude/skills/release/SKILL.md) each time. The idea is from TakT: numbered versions of main.
+
+- **When:** a milestone is finished and the user has tried it, or an important fix is out.
+- **How:** a pull request with a new version number and notes in plain language. GitHub publishes the release when main is green, so no agent needs a key that can push tags.
+- **Numbers:** the first release is 0.1.0. Version 1.0.0 is the first one a real class uses, and the user approves it.
+- A release says what is new. It doesn't put anything live, because every merge does that.
 
 ## What GitHub allows
 
@@ -137,12 +154,12 @@ The gate grows with the app, and each check is added together with the first fea
 | When         | What                                                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Every commit | Formatting, lint, tests, and a search for passwords, keys and private words                                                             |
-| Pull request | The same checks, CodeQL, a check of new packages, and a stop if last night was red                                                      |
+| Pull request | The same checks except private words, CodeQL, a check of new packages, and a stop if last night was red                                 |
 | Every night  | The tests ten times over and a check of all packages for known security holes. A red night opens one issue, and a green night closes it |
 
 A pull request that fixes a red night gets the label `fixes-red-night`, so it can get through.
 
-Run the checks yourself with `pnpm check`. Private words, such as the school's name, are listed in a file called `.private-words` that never leaves the user's computer.
+Run the checks yourself with `pnpm check`. Private words, such as the school's name, are listed in a file called `.private-words` that never leaves the user's computer. Commits made in the cloud are therefore not searched for them, and neither is the text of issues and pull requests.
 
 ### Tried on GitHub, 2026-12-30
 

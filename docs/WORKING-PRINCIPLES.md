@@ -30,7 +30,7 @@ How we build Sidemakker with Claude. Based on [Addy Osmani's "How to hand Claude
 
 ## Later, once there is something to run
 
-- Small pull requests with automated checks and a code review, as described in [QUALITY.md](QUALITY.md). The user approves every merge.
+- Small pull requests with automated checks and a code review, as described in [QUALITY.md](QUALITY.md). Agents merge when both are clean, and the user tries what was built.
 - Cloud sessions and a Claude Project for larger features. Both need the code on GitHub.
 - Clear rules for what auto mode must not touch.
 - Scheduled upkeep, such as flaky tests, dead code and outdated docs.

@@ -26,10 +26,12 @@ The numbers are the tickets on GitHub. The tickets hold the full text, so it is 
 | [5. Open the app and type a class code](https://github.com/Mortenjenne/sidemakker/issues/5)              | Nothing                         |
 | [6. See my seat on a drawing of the room](https://github.com/Mortenjenne/sidemakker/issues/6)            | 5                               |
 | [7. Seat a class at random with one press](https://github.com/Mortenjenne/sidemakker/issues/7)           | 5                               |
-| [8. Find my plan again after closing the page](https://github.com/Mortenjenne/sidemakker/issues/8)       | 7                               |
+| [8. Find my plan again after closing the page](https://github.com/Mortenjenne/sidemakker/issues/8)       | 7, and the user's go after 6    |
 | [9. Publish a plan and open it with a code](https://github.com/Mortenjenne/sidemakker/issues/9)          | 6 and 8                         |
 | [10. Get every approved change live by itself](https://github.com/Mortenjenne/sidemakker/issues/10)      | 5, and that the server is ready |
-| [11. Try a better parachute jump on the big screen](https://github.com/Mortenjenne/sidemakker/issues/11) | Nothing. Can run alongside      |
+| [11. Try a better parachute jump on the big screen](https://github.com/Mortenjenne/sidemakker/issues/11) | Nothing. The user starts it     |
+
+**Stop and look after 5:** it is the first ticket that agents take all the way. We look at how it went and adjust the route.
 
 **Stop and look after 6:** if Next.js can't send the student page cleanly without JavaScript, we choose another way before building more.
 
