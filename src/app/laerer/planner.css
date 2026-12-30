@@ -23,7 +23,35 @@
 }
 
 .answer {
+  display: grid;
+  gap: 10px;
+  align-content: start;
   min-height: 1.5em;
+}
+
+/* A save is so quick that "Gemmer" would only flash. It shows if the wait can be felt. */
+.saving {
+  animation: appear 200ms ease 400ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.failed {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.retry {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 11px;
 }
 
 .answer [role="alert"] {

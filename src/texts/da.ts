@@ -27,6 +27,10 @@ export const da = {
     seated: (students: number) => `Alle ${students} har fået en plads.`,
     seatedButOne: (students: number, alone: string) =>
       `Alle ${students} har fået en plads. ${alone} sidder alene.`,
+    saving: "Gemmer …",
+    saved: "Gemt.",
+    failed: "Planen blev ikke gemt. Den er her, til du lukker siden.",
+    retry: "Gem igen",
     missing: (missing: number, seats: number, students: number) =>
       `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
       `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,

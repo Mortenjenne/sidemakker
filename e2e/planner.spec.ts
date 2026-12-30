@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { classOfItsOwn } from "./class-of-its-own";
 
-const address = "/laerer";
-const button = (page: Page) => page.getByRole("main").getByRole("button");
+const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
 const seated = (page: Page) => page.locator(".desk .name b");
 const waiting = (page: Page) => page.getByRole("listitem");
 
@@ -14,18 +14,18 @@ const tables = (page: Page) =>
     );
 
 test("one press gives everyone exactly one seat", async ({ page, hasTouch }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   await expect(waiting(page)).toHaveCount(24);
   const names = await waiting(page).allTextContents();
 
   await (hasTouch ? button(page).tap() : button(page).click());
-  await expect(page.getByRole("status")).toHaveText("Alle 24 har fået en plads.");
+  await expect(page.getByRole("status")).toHaveText("Alle 24 har fået en plads. Gemt.");
   await expect(waiting(page)).toHaveCount(0);
   expect((await seated(page).allTextContents()).toSorted()).toEqual(names.toSorted());
 });
 
 test("pressing again and again gives new plans, and never loses anyone", async ({ page }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(24);
   const before = await tables(page);
@@ -38,7 +38,7 @@ test("pressing again and again gives new plans, and never loses anyone", async (
 });
 
 test("the rules are followed on the screen as well", async ({ page }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   for (let i = 0; i < 10; i++) {
     await button(page).click();
     await expect(seated(page)).toHaveCount(24);
@@ -51,7 +51,7 @@ test("the rules are followed on the screen as well", async ({ page }) => {
 });
 
 test("works with the keyboard alone, and the button stays where it is", async ({ page }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   await page.keyboard.press("Tab");
   await expect(button(page)).toBeFocused();
   const before = await button(page).boundingBox();
@@ -62,18 +62,18 @@ test("works with the keyboard alone, and the button stays where it is", async ({
 });
 
 test("with an odd number, exactly one sits alone and is named", async ({ page }) => {
-  await page.goto(`${address}?eksempel=ulige`);
+  await page.goto(await classOfItsOwn("Ulige antal"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(23);
   const alone = (await tables(page)).filter((names) => names.length === 1);
   expect(alone).toHaveLength(1);
   await expect(page.getByRole("status")).toHaveText(
-    `Alle 23 har fået en plads. ${alone[0]?.[0]} sidder alene.`,
+    `Alle 23 har fået en plads. ${alone[0]?.[0]} sidder alene. Gemt.`,
   );
 });
 
 test("too many students: says how many are missing a seat", async ({ page }) => {
-  await page.goto(`${address}?eksempel=for-mange`);
+  await page.goto(await classOfItsOwn("For mange"));
   await button(page).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "3 elever mangler en plads. Der er 24 pladser til 27 elever",
@@ -82,14 +82,14 @@ test("too many students: says how many are missing a seat", async ({ page }) => 
 });
 
 test("rules that can't all be followed: says so and shows no plan", async ({ page }) => {
-  await page.goto(`${address}?eksempel=umulig`);
+  await page.goto(await classOfItsOwn("Umulige regler"));
   await button(page).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("ikke alle følges");
   await expect(seated(page)).toHaveCount(0);
 });
 
 test("names fit at their tables, and nothing scrolls sideways", async ({ page }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(24);
   await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)));
@@ -121,7 +121,7 @@ test("names fit at their tables, and nothing scrolls sideways", async ({ page })
 test("pressing again in the middle of a glide turns the names from where they are", async ({
   page,
 }) => {
-  await page.goto(address);
+  await page.goto(await classOfItsOwn("Eksempel"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(24);
   const moves = await page.evaluate(async () => {
@@ -152,7 +152,7 @@ test.describe("for someone who has asked for less movement", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("the names appear in place instead of gliding", async ({ page }) => {
-    await page.goto(address);
+    await page.goto(await classOfItsOwn("Eksempel"));
     await button(page).click();
     const moving = await page.evaluate(() =>
       document
@@ -163,4 +163,51 @@ test.describe("for someone who has asked for less movement", () => {
     expect(moving).toEqual([]);
     await expect(seated(page)).toHaveCount(24);
   });
+});
+
+test("the plan is still there after a reload and on another device", async ({ page, browser }) => {
+  const address = await classOfItsOwn("Eksempel");
+  await page.goto(address);
+  await button(page).click();
+  await expect(page.getByRole("status")).toContainText("Gemt.");
+  const plan = await tables(page);
+
+  await page.reload();
+  expect(await tables(page)).toEqual(plan);
+  const other = await browser.newPage();
+  await other.goto(address);
+  expect(await tables(other)).toEqual(plan);
+  await other.close();
+});
+
+test("of many quick presses, the plan on the screen is the one that is saved", async ({ page }) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  for (let i = 0; i < 6; i++) await button(page).click();
+  await expect(page.getByRole("status")).toContainText("Gemt.");
+  const plan = await tables(page);
+  await page.reload();
+  expect(await tables(page)).toEqual(plan);
+});
+
+test("when saving fails I am told, the plan stays, and I can try again", async ({ page }) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await page.route("/laerer?*", (route) => route.abort());
+  await button(page).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Planen blev ikke gemt");
+  await expect(seated(page)).toHaveCount(24);
+  const plan = await tables(page);
+
+  await page.unroute("/laerer?*");
+  await page.getByRole("button", { name: "Gem igen" }).click();
+  await expect(page.getByRole("status")).toContainText("Gemt.");
+  expect(await tables(page)).toEqual(plan);
+  await page.reload();
+  expect(await tables(page)).toEqual(plan);
+});
+
+test("a class that doesn't exist gives the ordinary page for a wrong address", async ({ page }) => {
+  for (const klasse of ["999999", "abc", "1&klasse=2", "99999999999999999999"]) {
+    const response = await page.goto(`/laerer?klasse=${klasse}`);
+    expect(response?.status()).toBe(404);
+  }
 });
