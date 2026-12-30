@@ -16,6 +16,8 @@ test("one box and one button, and nothing to scroll sideways to", async ({ page 
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(tooWide).toBe(false);
+  // The wall cuts off what is too wide, so that wouldn't show as scrolling.
+  await expect(button(page)).toBeInViewport({ ratio: 1 });
 });
 
 test("a code without a plan gets a friendly answer, and can be corrected right away", async ({
@@ -50,6 +52,9 @@ test("an empty box says what to do", async ({ page }) => {
   await page.goto("/");
   await button(page).click();
   await expect(message(page)).toHaveText("Skriv klassens kode i feltet først.");
+  await box(page).fill("abcd2345");
+  await button(page).click();
+  await expect(message(page)).toContainText("ingen plan med den kode");
   await box(page).fill("   ");
   await button(page).click();
   await expect(message(page)).toHaveText("Skriv klassens kode i feltet først.");
@@ -62,6 +67,7 @@ test("works with the keyboard alone", async ({ page }) => {
   await page.keyboard.type("abcd2345");
   await page.keyboard.press("Tab");
   await expect(button(page)).toBeFocused();
+  await expect(button(page)).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
   await expect(message(page)).toContainText("ingen plan med den kode");
   await expect(box(page)).toHaveValue("abcd2345");
@@ -98,6 +104,15 @@ test("search engines are told not to list the app", async ({ request }) => {
     const response = await request.get(address);
     expect(response.headers()["x-robots-tag"]).toContain("noindex");
   }
+});
+
+test("the browser is told to be careful", async ({ request }) => {
+  const headers = (await request.get("/")).headers();
+  expect(headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).not.toContain("unsafe-eval");
+  expect(headers["referrer-policy"]).toBe("same-origin");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
 });
 
 test.describe("before the JavaScript has arrived", () => {

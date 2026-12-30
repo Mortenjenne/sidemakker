@@ -2,7 +2,14 @@ import { expect, test } from "vitest";
 import { readClassCode } from "./class-code";
 
 test("upper case, lower case and spaces all give the same code", () => {
-  for (const typed of ["ABCD2345", "abcd2345", " abcd 2345 ", "a b c d 2 3 4 5", "abcd-2345"]) {
+  for (const typed of [
+    "ABCD2345",
+    "abcd2345",
+    " abcd 2345 ",
+    "a b c d 2 3 4 5",
+    "abcd-2345",
+    "abcd–2345",
+  ]) {
     expect(readClassCode(typed)).toBe("ABCD2345");
   }
 });
