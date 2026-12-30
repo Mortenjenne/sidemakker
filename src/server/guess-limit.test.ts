@@ -4,6 +4,7 @@ import { GuessLimit } from "./guess-limit";
 const limits = { free: 3, window: 1000, pause: 50, line: 4, penalty: 200 };
 const wrong = () => Promise.resolve(null);
 const right = () => Promise.resolve("plan");
+const broken = () => Promise.reject(new Error("no database"));
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -69,7 +70,6 @@ test("wrong guesses are forgotten after a while", async () => {
 test("a lookup that fails gives its place in the line back", async () => {
   const limit = new GuessLimit(limits);
   await guessWrong(limit, 3);
-  const broken = () => Promise.reject(new Error("no database"));
   for (let i = 0; i < 6; i++) {
     const answer = expect(limit.lookUp("school", broken)).rejects.toThrow("no database");
     await vi.runAllTimersAsync();

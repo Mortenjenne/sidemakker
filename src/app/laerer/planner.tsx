@@ -7,6 +7,7 @@ import type { PlannerData, Seats } from "../../server/planner";
 import { texts } from "../../texts";
 import { SeatDrawing } from "../seat-drawing";
 import { glide } from "./glide";
+import { Publishing } from "./publishing";
 import { savePlan as save } from "./save-plan";
 import { useSaving } from "./use-saving";
 
@@ -19,10 +20,12 @@ export function Planner({
   room,
   tables,
   seats: savedSeats,
+  published,
 }: PlannerData) {
-  const [seats, setSeats] = useState<Seats>(() =>
+  const [seatsAtFirst] = useState<Seats>(() =>
     Array.from({ length: tables.length * 2 }, (_, i) => savedSeats[i] ?? null),
   );
+  const [seats, setSeats] = useState(seatsAtFirst);
   const [problem, setProblem] = useState<Problem | null>(null);
   const { saving, savePlan } = useSaving(save);
   const [presses, setPresses] = useState(0);
@@ -80,12 +83,20 @@ export function Planner({
           {saving === "failed" && (
             <div className="failed" role="alert">
               <p>{texts.planner.failed}</p>
-              <button className="press retry" onClick={() => void savePlan({ classId, seats })}>
+              <button className="press small" onClick={() => void savePlan({ classId, seats })}>
                 {texts.planner.retry}
               </button>
             </div>
           )}
         </div>
+        {isSeated && waiting.length === 0 && (
+          <Publishing
+            classId={classId}
+            seats={seats}
+            published={published}
+            hasChanged={seats !== seatsAtFirst}
+          />
+        )}
         {waiting.length > 0 && (
           <ul className="waiting">
             {waiting.map(({ id, name }) => (

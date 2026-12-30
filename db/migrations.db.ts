@@ -24,7 +24,12 @@ test("deleting a class removes everything that belongs to it, and nothing else",
   const tables = await sql<{ name: string }[]>`
     select table_name as name from information_schema.columns
     where table_schema = 'public' and column_name = 'class_id'`;
-  expect(tables.map(({ name }) => name).toSorted()).toEqual(["drafts", "published", "rules", "students"]);
+  expect(tables.map(({ name }) => name).toSorted()).toEqual([
+    "drafts",
+    "published",
+    "rules",
+    "students",
+  ]);
   for (const { name } of tables) {
     const [left] = await sql`
       select count(*) filter (where class_id = 1)::int as gone,

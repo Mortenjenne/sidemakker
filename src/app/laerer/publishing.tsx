@@ -34,11 +34,7 @@ export function Publishing({ classId, seats, published, hasChanged }: Props) {
     <section className="publishing" aria-label={texts.planner.publish}>
       <div className="visible-to">
         <p role="status">
-          {isVisible
-            ? texts.planner.visible
-            : code
-              ? texts.planner.outdated
-              : texts.planner.hidden}
+          {isVisible ? texts.planner.visible : code ? texts.planner.outdated : texts.planner.hidden}
         </p>
         {!isVisible && (
           <button className="press small" disabled={doing === "publishing"} onClick={publish}>
@@ -55,7 +51,7 @@ export function Publishing({ classId, seats, published, hasChanged }: Props) {
         <div className="code-card">
           <span>{texts.planner.code}</span>
           <strong>{`${code.slice(0, 4)} ${code.slice(4)}`}</strong>
-          <a href={`/plan/${code}`} target="_blank">
+          <a href={`/plan/${code}`} target="_blank" rel="noreferrer">
             {texts.planner.open}
           </a>
         </div>
