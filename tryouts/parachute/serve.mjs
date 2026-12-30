@@ -12,6 +12,7 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".glb": "model/gltf-binary",
   ".jpg": "image/jpeg",
+  ".json": "application/json",
 };
 
 /** Every address there is, and its file. It is made once, so nothing else can ever be asked for. */

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { loadArea } from "./area.js";
 import { direct } from "./camera.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -14,10 +15,38 @@ import { NAMES } from "./names.js";
 import { buildRoom } from "./room.js";
 import { buildWorld } from "./world.js";
 
+/** `reach` is how far out there are houses, and `dormers` how far out they have all their details. */
 const DETAIL = {
-  lav: { ratio: 0.75, glow: false, shadows: 0, houses: 1600, clouds: 14, trees: 90, round: 4 },
-  mellem: { ratio: 1, glow: true, shadows: 2048, houses: 4000, clouds: 26, trees: 170, round: 6 },
-  høj: { ratio: 1.5, glow: true, shadows: 4096, houses: 9000, clouds: 40, trees: 260, round: 8 },
+  lav: {
+    ratio: 0.75,
+    glow: false,
+    shadows: 0,
+    reach: 520,
+    dormers: 160,
+    clouds: 8,
+    trees: 300,
+    round: 4,
+  },
+  mellem: {
+    ratio: 1,
+    glow: true,
+    shadows: 2048,
+    reach: 800,
+    dormers: 330,
+    clouds: 14,
+    trees: 900,
+    round: 6,
+  },
+  høj: {
+    ratio: 1.5,
+    glow: true,
+    shadows: 4096,
+    reach: 820,
+    dormers: 700,
+    clouds: 20,
+    trees: 1700,
+    round: 8,
+  },
 };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
 const MEASURE = { from: 12, to: 32 };
@@ -150,6 +179,7 @@ function build(count, level) {
     crowd.done();
     parachutes.done();
     direct(camera, t, jumps[0], count, end);
+    if (settings.has("from")) lookAround(camera);
     dome.position.copy(camera.position);
     fill.position.copy(camera.position);
     camera.getWorldDirection(fill.target.position).add(camera.position);
@@ -188,6 +218,18 @@ function tell(t, jumps) {
   const box = find("landed");
   if (names && box.textContent !== names) box.textContent = names;
   box.classList.toggle("on", Boolean(names));
+}
+
+/** ?t=40&from=-60,2,30&to=-60,-10,90 looks from one place to another, in metres. */
+function lookAround(camera) {
+  const [from, to] = ["from", "to"].map((name) =>
+    new THREE.Vector3().fromArray((settings.get(name) ?? "0,0,0").split(",").map(Number)),
+  );
+  camera.position.copy(from);
+  camera.up.set(0, 1, 0);
+  camera.fov = 55;
+  camera.lookAt(to);
+  camera.updateProjectionMatrix();
 }
 
 function stop() {
@@ -299,7 +341,7 @@ addEventListener("keydown", ({ key }) => {
   if (key === "f") document.documentElement.requestFullscreen?.();
 });
 
-await loadJumper();
+await Promise.all([loadJumper(), loadArea()]);
 for (const button of document.querySelectorAll("button")) button.disabled = false;
 
 // ?t=12&n=24 shows a single moment, for looking closely at it.

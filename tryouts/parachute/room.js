@@ -1,13 +1,12 @@
-// The classroom the jumpers land in: 8 x 8 metres without a roof, on top of the low wing.
+// The classroom the jumpers land in: 8 x 8 metres at the top of the tall building, with the roof open.
 import * as THREE from "three";
 import { chairs, joined, many, oak, plants, shelves, steel, tables, tube } from "./furniture.js";
 import { surface } from "./look.js";
 
 export const ROOM = 8;
 const HALF = ROOM / 2;
-const WALL = 2.6;
-/** The two walls towards the camera are cut low, so that you can look in. */
-const LOW = 0.9;
+/** Up to the edge of the roof. */
+const WALL = 3.1;
 const TABLE = { width: 1.2, depth: 0.6, height: 0.72 };
 /** How far behind the middle of the table you sit. */
 const CHAIR = 0.52;
@@ -51,11 +50,12 @@ function walls(group) {
   const paint = new THREE.MeshStandardMaterial({ color: 0x7fa6a3, roughness: 0.75 });
   const brick = surface("brick", 1.7, { bumps: "brick-bumps", color: 0xffc9b4 });
   const cap = oak(0xf6dcb6);
-  for (const [high, x, z, isAcross] of [
-    [WALL, 0, -HALF, true],
-    [LOW, 0, HALF, true],
-    [WALL, HALF, 0, false],
-    [LOW, -HALF, 0, false],
+  const high = WALL;
+  for (const [x, z, isAcross] of [
+    [0, -HALF, true],
+    [0, HALF, true],
+    [HALF, 0, false],
+    [-HALF, 0, false],
   ]) {
     const out = (n) => [x + Math.sign(x) * n, z + Math.sign(z) * n];
     const wall = (material, thick, height, at, y = height / 2, longer = 0.5) =>
@@ -363,7 +363,7 @@ export function buildRoom() {
   );
 
   // Warm light over the tables, so the room is the brightest place on the way down.
-  const glow = new THREE.PointLight(0xffe2b4, 17, 26, 1.6);
+  const glow = new THREE.PointLight(0xffe2b4, 15, 26, 1.6);
   glow.position.set(0, 4.6, 0.4);
   group.add(glow);
   return group;

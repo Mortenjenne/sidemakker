@@ -1,10 +1,11 @@
-// What the sky, the city and the lakes share.
+// What the sky, the houses and the lakes share.
 import * as THREE from "three";
 
 export const SUN = new THREE.Vector3(-0.72, 0.2, -0.66).normalize();
-export const HAZE = 0xd98b62;
-/** How far the ground lies below the classroom's floor. */
-export const GROUND = -4.5;
+/** The colour of the sky right above the horizon, so that the city fades into it. */
+export const HAZE = new THREE.Color(1.02, 0.24, 0.075);
+/** How far the ground lies below the classroom's floor, which is at the top of the tall building. */
+export const GROUND = -16.6;
 
 /** The colour of the sky in a direction, for the sky itself and for the water that mirrors it. */
 export const SKY_COLOUR = `
@@ -150,12 +151,13 @@ export function windows() {
 }
 
 /** The walls of a house in the city, with windows in them. */
-export function houseWall(size) {
+export function houseWall(size, look = {}) {
   const { glow, panes } = windows();
   return surface("brick-pale", size, {
     panes,
     emissive: 0xffffff,
     emissiveMap: glow,
     emissiveIntensity: 1.3,
+    ...look,
   });
 }

@@ -107,6 +107,14 @@
         letter-spacing: -0.03em;
         text-shadow: 0 2px 18px rgb(0 0 0 / 55%);
       }
+      #map {
+        position: fixed;
+        right: 10px;
+        bottom: 6px;
+        color: rgb(255 255 255 / 75%);
+        font-size: 0.8rem;
+        text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+      }
       /* Large enough for the back row: about a seventh of the height of the screen. */
       #landed {
         position: fixed;
@@ -138,6 +146,9 @@
     <div id="stage"></div>
     <div id="in-air"></div>
     <div id="landed" aria-live="polite"></div>
+    <a id="map" href="https://www.openstreetmap.org/copyright"
+      >Kort: © OpenStreetMap contributors</a
+    >
     <div id="numbers" hidden></div>
     <main id="menu">
       <h1>Faldskærmshoppet</h1>

@@ -1,15 +1,20 @@
-// The school beside the lake, modelled on photographs taken from the street: a tall factory-like
-// brick building at the back of the yard, a long low wing with a coloured band along the top, and a
-// newer house of old bricks behind a screen of rusty steel. The classroom is an open box in the low
-// wing. The street and the lake are at -z. Everything is in metres.
+// The school beside the lake, modelled on photographs taken from the street, on the outlines that
+// OpenStreetMap has of its houses: a tall factory-like brick building at the back of the yard, a low
+// wing and a hall with coloured bands along the top, and a newer house of old bricks behind a screen
+// of rusty steel. The classroom is at the top of the tall building, and the roof above it is open.
+// The street and the lake are at -z. Everything is in metres.
 import * as THREE from "three";
 import { joined, many as furnish, tube } from "./furniture.js";
-import { planted, streetLamps } from "./lakes.js";
+import { planted, streetLamps } from "./nature.js";
 import { GROUND, random, surface } from "./look.js";
 
-const STEEL = new THREE.MeshStandardMaterial({ color: 0x4a2a27, roughness: 0.8 });
+const STEEL = new THREE.MeshStandardMaterial({ color: 0x3f231d, roughness: 0.75 });
 const FLAT_ROOF = new THREE.MeshStandardMaterial({ color: 0x53565a, roughness: 0.95 });
-const RED_BRICK = surface("brick", 1.7, { bumps: "brick-bumps", color: 0xffc9b4 });
+const bricks = (r, g, b) =>
+  surface("brick", 1.5, { bumps: "brick-bumps", color: new THREE.Color(r, g, b) });
+/** The school's own brick, more orange than the neighbour's. */
+const RED_BRICK = bricks(2.1, 1.25, 0.95);
+const DEEP = bricks(1.35, 0.8, 0.62);
 /** A window with a white frame and four panes, lit from inside. */
 const LIT = new THREE.MeshStandardMaterial({
   color: 0xffffff,
@@ -45,6 +50,14 @@ const LIT = new THREE.MeshStandardMaterial({
   emissiveIntensity: 1.5,
   roughness: 0.3,
 });
+/** Large panes with thin dark frames. */
+const GLASS = new THREE.MeshStandardMaterial({
+  color: 0x9a8f86,
+  emissive: 0xffc98a,
+  emissiveIntensity: 0.55,
+  roughness: 0.08,
+  metalness: 0.3,
+});
 const WHITE = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.95 });
 
 /** A picture drawn on a small canvas, to repeat over a wall. */
@@ -78,20 +91,40 @@ function oldBricks() {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
 }
 
-/** Upright fields of white, grey, red, green and blue, as wide as they happened to be. */
-function colouredBand(length) {
-  const next = random(29);
-  const colours = ["#e8e6e1", "#b9b7b2", "#c03a32", "#e8e6e1", "#3f8f7d", "#8a8a88", "#7a2f2b"];
-  const map = picture(512, 8, (draw) => {
-    for (let x = 0; x < 512;) {
-      const wide = 8 + next() * 26;
-      draw.fillStyle = colours[Math.floor(next() * colours.length)];
-      draw.fillRect(x, 0, wide, 8);
-      x += wide;
+/** Upright fields of white, grey, red, green and pink, as wide as they happened to be. */
+function colouredBand(length, seed) {
+  const next = random(seed);
+  const colours = [
+    "#d9d6d2",
+    "#b4222f",
+    "#cbbfb9",
+    "#c4bdb9",
+    "#2f7f70",
+    "#766c69",
+    "#d98a68",
+    "#86201f",
+    "#a9b9bd",
+    "#cdb4ad",
+    "#4c504d",
+    "#b4222f",
+    "#7fb0a6",
+  ];
+  const wide = Math.round(length * 32);
+  const map = picture(wide, 8, (draw) => {
+    let before = -1;
+    for (let x = 0; x < wide;) {
+      const field = 14 + next() * 48;
+      let pick = Math.floor(next() * colours.length);
+      if (pick === before) pick = (pick + 1) % colours.length;
+      before = pick;
+      draw.fillStyle = colours[pick];
+      draw.fillRect(x, 0, field, 8);
+      draw.fillStyle = "#6d6765";
+      draw.fillRect(x, 0, 1, 8);
+      x += field;
     }
   });
-  map.repeat.set(length / 40, 1);
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.7 });
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
 }
 
 function block(group, material, [w, h, d], [x, y, z], roof = FLAT_ROOF) {
@@ -116,70 +149,6 @@ function many(group, material, boxes) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   group.add(mesh);
-}
-
-/** Rows of windows on the two long sides of a house. */
-function windowsOn({ from, to, floors, low, high = 1.7, wide = 1.1, front, back }) {
-  const count = Math.max(1, Math.round((to - from) / 2.9));
-  return Array.from({ length: floors * count }, (_, i) => {
-    const x = from + ((i % count) + 0.5) * ((to - from) / count);
-    const y = low + Math.floor(i / count) * 3.4;
-    return [front, back].map((z) => [wide, high, 0.12, x, y, z]);
-  }).flat();
-}
-
-/** What makes a brick wall more than a flat side: a base, bands, sills and a crown along the roof. */
-function brickwork(group, tall) {
-  const pale = surface("brick-pale", 1.7, { color: 0xb98470 });
-  const stone = surface("pavement", 2.4, { color: 0xd8cfc4 });
-  const [middle, deep] = [(tall.from + tall.to) / 2, (tall.front + tall.back) / 2];
-  const [wide, long] = [tall.to - tall.from, tall.back - tall.front];
-  for (const [y, high, out, material] of [
-    [0, 1.1, 0.12, stone],
-    [5.2, 0.3, 0.1, pale],
-    [12, 0.3, 0.1, pale],
-    [17.6, 0.35, 0.16, pale],
-    [18.05, 0.6, 0.3, RED_BRICK],
-  ]) {
-    block(group, material, [wide + out * 2, high, long + out * 2], [middle, y, deep]);
-  }
-  // Pillars between the windows, as on old factories.
-  many(
-    group,
-    RED_BRICK,
-    [0, 1, 2, 3, 4, 5, 6].flatMap((i) =>
-      [tall.front - 0.1, tall.back + 0.1].map((z) => [
-        0.55,
-        16.6,
-        0.24,
-        tall.from + (i * wide) / 6,
-        9.3,
-        z,
-      ]),
-    ),
-  );
-  // The coloured stripe across the front.
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(6, 0.7, 0.1), colouredBand(16));
-  stripe.position.set(tall.to - 3.3, GROUND + 9.45, tall.front - 0.09);
-  group.add(stripe);
-  // Upright ribs on the low wing, and a row of flat windows in its roof.
-  const ribs = [];
-  for (let x = -44.6; x < -20; x += 1.25) ribs.push([0.3, 5.3, 0.3, x, 2.7, -5.1]);
-  for (let x = -18.6; x < -5; x += 1.25) ribs.push([0.3, 3.3, 0.3, x, 1.65, -5.1]);
-  many(group, RED_BRICK, ribs);
-  const roofWindows = [];
-  for (let x = -42; x < -22; x += 4)
-    for (const z of [-1, 5]) roofWindows.push([2.6, 0.35, 1.5, x, 6.75, z]);
-  for (let x = -17; x < -7; x += 4) roofWindows.push([2.4, 0.35, 1.4, x, 5.05, 1]);
-  const frames = roofWindows.map(([w, h, d, ...at]) => [w + 0.25, h - 0.08, d + 0.25, ...at]);
-  many(group, STEEL, frames);
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0x2a2018,
-    emissive: 0xffc27a,
-    emissiveIntensity: 1.1,
-    roughness: 0.15,
-  });
-  many(group, glass, roofWindows);
 }
 
 const wheelAt = (x) => new THREE.TorusGeometry(0.33, 0.02, 5, 18).translate(x, 0.35, 0);
@@ -236,9 +205,10 @@ function outside(group) {
     for (let i = 0; i < count; i++)
       if (next() > 0.13) bikes.push([x + i * 0.62, GROUND + 0.22, z, turn + (next() - 0.5) * 0.3]);
   };
-  row(-44, -7.6, 38, Math.PI / 2);
-  row(-26, -28.6, 80, Math.PI / 2);
-  row(5.5, 14, 8, 1.2);
+  row(9, 35, 20, 0.2);
+  row(-12, -51.5, 5, Math.PI / 2);
+  row(6.9, -10.5, 6, 1.2);
+  row(22, -29.6, 24, 0.1);
   furnish(
     group,
     bicycle(),
@@ -249,39 +219,37 @@ function outside(group) {
 
   // Lines for a ball game, and the goal posts.
   const lines = [];
-  for (const z of [11, 19.5]) lines.push([14, 0.012, 0.09, -12, 0.215, z]);
-  for (const x of [-19, -12, -5]) lines.push([0.09, 0.012, 8.5, x, 0.215, 15.25]);
+  for (const x of [10.5, 19.5]) lines.push([0.09, 0.012, 16, x, 0.215, 21]);
+  for (const z of [13, 21, 29]) lines.push([9, 0.012, 0.09, 15, 0.215, z]);
   many(group, WHITE, lines);
   const goal = tube(
     [
-      [0, 0, -1.4],
-      [0, 2, -1.4],
-      [0, 2, 1.4],
-      [0, 0, 1.4],
+      [-1.4, 0, 0],
+      [-1.4, 2, 0],
+      [1.4, 2, 0],
+      [1.4, 0, 0],
     ],
     0.05,
     40,
   );
   furnish(group, goal, new THREE.MeshStandardMaterial({ color: 0xf0eee8, roughness: 0.5 }), [
-    [-19, GROUND + 0.2, 15.25],
-    [-5, GROUND + 0.2, 15.25],
+    [15, GROUND + 0.2, 13],
+    [15, GROUND + 0.2, 29],
   ]);
 
   // Table tennis, as in the photograph from inside, and benches around the trees.
   const top = new THREE.MeshStandardMaterial({ color: 0x2f6fa8, roughness: 0.6 });
-  block(group, top, [2.74, 0.06, 1.52], [24, 0.93, 16], top);
-  block(group, WHITE, [0.02, 0.15, 1.7], [24, 0.99, 16], WHITE);
+  block(group, top, [2.74, 0.06, 1.52], [13, 0.93, 8], top);
+  block(group, WHITE, [0.02, 0.15, 1.7], [13, 0.99, 8], WHITE);
   many(group, STEEL, [
-    [0.1, 0.75, 1.2, 23, 0.57, 16],
-    [0.1, 0.75, 1.2, 25, 0.57, 16],
+    [0.1, 0.75, 1.2, 12, 0.57, 8],
+    [0.1, 0.75, 1.2, 14, 0.57, 8],
   ]);
   const seats = [];
   for (const [x, z] of [
-    [30, 13],
-    [30, 20],
-    [36, 16.5],
-    [-26, 14],
-    [-26, 19],
+    [18, 5],
+    [18, 9],
+    [20.5, 0],
   ])
     seats.push(
       [2.2, 0.07, 0.42, x, 0.68, z],
@@ -314,115 +282,436 @@ function outside(group) {
   }
   ropes.push(new THREE.CylinderGeometry(0.07, 0.07, 4.4, 8).translate(0, 2.2, 0));
   const red = new THREE.MeshStandardMaterial({ color: 0xc8382c, roughness: 0.6 });
-  furnish(group, joined(ropes), red, [[33, GROUND + 0.2, 27]]);
+  furnish(group, joined(ropes), red, [[19, GROUND + 0.2, -5]]);
 
-  // The fence of short round posts by the street, with a gap for the gate.
-  const posts = [];
-  for (let x = -45; x < 12; x += 0.42) if (x < 5 || x > 11) posts.push([x, GROUND + 0.55, -9.4]);
-  const post = new THREE.CylinderGeometry(0.06, 0.07, 0.9, 6);
-  furnish(group, post, new THREE.MeshStandardMaterial({ color: 0x2c2f2e, roughness: 0.8 }), posts);
+  // Short upright planks of uneven height along the walls, as a fence for the ivy.
+  const planks = [];
+  for (let x = -18; x < 5.6; x += 0.23) {
+    if (next() < 0.16) continue;
+    const high = 0.65 + next() * 0.5;
+    planks.push([0.13, high, 0.06, x, 0.2 + high / 2, -29.5 - next() * 0.08]);
+  }
+  many(group, new THREE.MeshStandardMaterial({ color: 0x4a5350, roughness: 0.9 }), planks);
+  const ivy = [];
+  for (let i = 0; i < 420; i++) {
+    const stem = -2.4 - Math.floor(next() * 7) * 2.4;
+    const up = next() ** 1.5 * 4;
+    ivy.push([
+      stem + (next() - 0.5) * (0.5 + up * 0.5),
+      GROUND + 0.4 + up,
+      -28.98,
+      next() * 6,
+      0.5 + next(),
+    ]);
+  }
+  const leaf = new THREE.IcosahedronGeometry(0.13, 0).scale(1, 1, 0.4);
+  furnish(
+    group,
+    leaf,
+    new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+    ivy,
+    [0x55663a, 0x6b7a45, 0x8a6a3a],
+  );
+
+  // The tall mast of crossed steel that carries the wires over the street.
+  const mast = [];
+  for (const [a, b] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ])
+    mast.push(
+      tube(
+        [
+          [a * 0.22, 0, b * 0.22],
+          [a * 0.13, 13, b * 0.13],
+        ],
+        0.025,
+        1,
+      ),
+    );
+  for (let y = 0; y < 13; y += 0.55) {
+    const w = 0.22 - y * 0.007;
+    mast.push(
+      tube(
+        [
+          [-w, y, -w],
+          [w, y + 0.55, -w],
+        ],
+        0.014,
+        1,
+      ),
+      tube(
+        [
+          [w, y, w],
+          [-w, y + 0.55, w],
+        ],
+        0.014,
+        1,
+      ),
+    );
+  }
+  furnish(
+    group,
+    joined(mast),
+    new THREE.MeshStandardMaterial({ color: 0x5d625f, roughness: 0.6, metalness: 0.4 }),
+    [[2.2, GROUND + 0.1, -32]],
+  );
 
   group.add(
     planted(
       [
-        [-23, 24, 2.6],
-        [31, 16.5, 3],
-        [40, 26, 2.8],
-        [-34, 23, 3],
-        [-40, 17, 2.4],
+        [11.5, 3, 2.2],
+        [20, 12, 2.6],
+        [20.5, 26, 2.4],
+        [12, 36, 2.6],
       ],
-      6,
+      true,
     ),
+    streetLamps([
+      [9.6, -11],
+      [21.6, 3],
+      [21.6, 20],
+    ]),
   );
-  const street = [];
-  for (let x = -130; x <= 140; x += 18) street.push([x, -12.6]);
-  group.add(streetLamps([...street, [6, 20], [27, 22], [-15, 22.5]]));
+}
+
+const frame = new THREE.MeshStandardMaterial({ color: 0xd8d4cf, roughness: 0.6 });
+
+/** The coloured band along the top of a wall. `turn` is 0 for the street and 1 for a side. */
+function band(group, [x, y, z], length, turn, seed) {
+  const isSide = turn === 1;
+  const at = (high, thick) => (isSide ? [thick, high, length] : [length, high, thick]);
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(length, 0.94, 0.12),
+    colouredBand(length, seed),
+  );
+  mesh.position.set(x, GROUND + y, z);
+  mesh.rotation.y = isSide ? Math.PI / 2 : Math.PI;
+  mesh.castShadow = true;
+  group.add(mesh);
+  // Held by a pale metal edge above and below.
+  for (const edge of [-0.5, 0.5])
+    block(group, frame, at(0.07, 0.17), [x, y + edge - 0.035, z], frame);
+}
+
+/** The low wing by the gate, and the hall beside it with its row of upright ribs. */
+function halls(group) {
+  block(group, RED_BRICK, [7, 2.2, 20.6], [2.45, 0, -18.45]);
+  block(group, FLAT_ROOF, [6.8, 0.75, 20.4], [2.45, 2.2, -18.45]);
+  band(group, [2.45, 2.65, -28.8], 7.15, 0, 29);
+  band(group, [5.99, 2.65, -18.45], 20.7, 1, 31);
+  // A lower house joins them to the tall building.
+  block(group, RED_BRICK, [13.2, 3.1, 3.8], [-0.7, 0, -6.3]);
+
+  const HALL = { from: -14.1, to: -1.2, front: -28.9, back: -8.2, high: 5.75 };
+  const [wide, deep] = [HALL.to - HALL.from, HALL.back - HALL.front];
+  const [x, z] = [(HALL.from + HALL.to) / 2, (HALL.front + HALL.back) / 2];
+  block(group, RED_BRICK, [wide - 0.7, HALL.high, deep], [x - 0.35, 0, z]);
+  block(group, FLAT_ROOF, [wide - 0.5, 0.85, deep - 0.3], [x - 0.25, HALL.high, z]);
+  block(group, RED_BRICK, [0.7, HALL.high, 2.2], [HALL.to - 0.35, 0, HALL.front + 1.1]);
+  block(group, RED_BRICK, [3.9, HALL.high, 10.6], [-16.05, 0, -23.6]);
+  block(group, FLAT_ROOF, [3.7, 0.85, 10.4], [-16.05, HALL.high, -23.6]);
+  band(group, [x - 1.95, HALL.high + 0.5, HALL.front - 0.05], wide + 4, 0, 37);
+  band(group, [HALL.to + 0.05, HALL.high + 0.5, z], deep, 1, 41);
+  // Between the ribs there is dark glass, set back from the wall.
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x1a2028,
+    emissive: 0xffb765,
+    emissiveIntensity: 0.25,
+    roughness: 0.1,
+    metalness: 0.4,
+  });
+  block(group, glass, [0.1, 2.5, deep - 2.4], [HALL.to - 0.6, 3.2, z + 1.1], glass);
+  const ribs = [];
+  for (let at = HALL.front + 2.7; at < HALL.back; at += 1.1)
+    ribs.push([0.75, 2.6, 0.42, HALL.to - 0.36, HALL.high - 1.3, at]);
+  many(group, RED_BRICK, ribs);
+  const lights = [-25, -20, -15];
+  many(
+    group,
+    frame,
+    lights.map((at) => [4.2, 0.5, 2.2, x, 6.8, at]),
+  );
+  many(
+    group,
+    LIT,
+    lights.map((at) => [3.8, 0.56, 1.8, x, 6.8, at]),
+  );
+}
+
+/** The tall building. Its narrow end is towards the street, nearly without windows. */
+function tower(group) {
+  const [x, front, wide, deep, attic, high] = [-0.06, -4.4, 16.2, 37.6, -GROUND - 0.05, 19.7];
+  const [side, middle] = [wide / 2, front + deep / 2];
+  block(group, RED_BRICK, [wide, attic, deep], [x, 0, middle]);
+  // The top floor goes all the way around the open classroom.
+  const [left, right, back] = [-4.3, 4.3, 4.3];
+  const up = high - attic;
+  block(group, RED_BRICK, [right - left, up, 0.12], [0, attic, front + 0.06]);
+  block(group, RED_BRICK, [left - x + side, up, deep], [(left + x - side) / 2, attic, middle]);
+  block(group, RED_BRICK, [x + side - right, up, deep], [(x + side + right) / 2, attic, middle]);
+  const rest = front + deep - back;
+  block(group, RED_BRICK, [right - left + 0.2, up, rest], [0, attic, back + rest / 2]);
+  // A wide ledge under the top floor, and a thin edge along the roof.
+  const ledge = (out, thick, y) => {
+    const [w, d] = [wide + out * 2, deep + out * 2];
+    for (const end of [-1, 1]) {
+      block(group, DEEP, [w, thick, out + 0.05], [x, y, middle + (end * (d - out)) / 2], DEEP);
+      block(group, DEEP, [out + 0.05, thick, d], [x + (end * (w - out)) / 2, y, middle], DEEP);
+    }
+  };
+  ledge(0.38, 0.3, 17.2);
+  ledge(0.22, 0.25, 16.9);
+  ledge(0.2, 0.2, high - 0.12);
+  ledge(0.07, 0.16, 13);
+  ledge(0.07, 0.16, 5.5);
+  // Pipes, chimneys and windows in the roof behind the classroom.
+  block(group, RED_BRICK, [1.4, 1.5, 0.9], [x + 1.6, high, 7.5]);
+  block(group, RED_BRICK, [1.2, 1.3, 0.8], [x - 5, high, 20]);
+  block(group, frame, [2.6, 1.1, 1.8], [x + 4.6, high, 16], frame);
+  block(group, frame, [0.5, 0.9, 0.5], [x - 6, high, 9], frame);
+  const roofLights = [12, 19, 26].flatMap((z) => [
+    [1.6, 0.35, 2.6, x - 2.4, high + 0.15, z],
+    [1.6, 0.35, 2.6, x + 1.6, high + 0.15, z + 1.5],
+  ]);
+  many(group, frame, roofLights);
+  many(
+    group,
+    LIT,
+    roofLights.map(([w, h, d, ...at]) => [w - 0.3, h + 0.05, d - 0.3, ...at]),
+  );
+
+  // A raised frame around the one row of windows, with a small point on each side.
+  const floors = [7.6, 11.3, 14.9];
+  many(group, DEEP, [
+    [0.5, 12.6, 0.3, x - 2.2, 6.7, front - 0.12],
+    [0.5, 12.6, 0.3, x + 2.2, 6.7, front - 0.12],
+    ...[-2.2, 2.2].flatMap((at) => [
+      [0.8, 0.5, 0.4, x + at, 13, front - 0.14],
+      [0.35, 0.5, 0.36, x + at, 13.45, front - 0.13],
+    ]),
+    ...[-1, 1].map((end) => [0.7, 16.9, 0.2, x + end * (side - 0.35), 8.45, front - 0.08]),
+    ...floors.map((y) => [2.3, 0.2, 0.34, x, y - 1.35, front - 0.12]),
+    ...floors.map((y) => [2.3, 0.22, 0.3, x, y + 1.32, front - 0.1]),
+  ]);
+  many(group, LIT, [
+    [1.75, 2.4, 0.12, x, 7.6, front - 0.02],
+    [1.75, 2.4, 0.12, x, 11.3, front - 0.02],
+    [1.25, 2.2, 0.12, x, 14.9, front - 0.02],
+    ...[-3.6, 0, 3.6].map((at) => [1.15, 1.25, 0.12, x + at, 18.4, front - 0.02]),
+    // The long sides are what one would expect of an old factory.
+    ...[-1, 1].flatMap((end) =>
+      Array.from({ length: 60 }, (_, i) => [
+        0.12,
+        i < 48 ? 2.2 : 1.25,
+        1.45,
+        x + end * (side + 0.02),
+        i < 48 ? 2.4 + Math.floor(i / 12) * 3.9 : 18.4,
+        front + 2 + (i % 12) * 3.06,
+      ]),
+    ),
+  ]);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.95, 0.1), colouredBand(9, 43));
+  stripe.position.set(x + 5.1, GROUND + 10.9, front - 0.05);
+  group.add(stripe);
+}
+
+const pane = (from, to, low, high, at) => {
+  const count = Math.max(1, Math.round((to - from) / 1.4));
+  return Array.from({ length: count }, (_, i) => {
+    const one = (to - from) / count;
+    return [one - 0.1, high - low, 0.12, from + (i + 0.5) * one, (low + high) / 2, at];
+  });
+};
+
+/** The newer house: steel plates around the ground floor, old bricks and large panes above. */
+function newHouse(group) {
+  const old = oldBricks();
+  const HOUSE = { from: 8.2, to: 20.4, front: -4.2, back: 9 };
+  const [x, z] = [(HOUSE.from + HOUSE.to) / 2, (HOUSE.front + HOUSE.back) / 2];
+  const wide = HOUSE.to - HOUSE.from;
+  block(group, old, [wide, 7.8, HOUSE.back - HOUSE.front], [x, 0, z]);
+  const plates = new THREE.MeshStandardMaterial({
+    map: picture(512, 256, (draw) => {
+      draw.fillStyle = "#4a2820";
+      draw.fillRect(0, 0, 512, 256);
+      const next = random(71);
+      for (let i = 0; i < 500; i++) {
+        draw.fillStyle = `rgb(${90 + next() * 50} ${40 + next() * 25} 25 / 10%)`;
+        draw.fillRect(next() * 512, next() * 256, 3 + next() * 30, 2 + next() * 40);
+      }
+      draw.fillStyle = "#1d0f0c";
+      for (let n = 0; n < 8; n++) draw.fillRect(n * 64, 0, 2, 256);
+      for (let n = 0; n < 3; n++) draw.fillRect(0, n * 85, 512, 2);
+    }),
+    roughness: 0.75,
+  });
+  // One opening for a window, and one for the way in on the right.
+  for (const [left, right, [high, low]] of [
+    [HOUSE.to, 18, [4.5, 0]],
+    [18, 15.6, [1, 0]],
+    [18, 15.6, [1.4, 3.1]],
+    [15.6, 11.4, [4.5, 0]],
+    [11.4, HOUSE.from - 0.5, [0.75, 3.75]],
+  ]) {
+    block(group, plates, [left - right, high, 0.12], [(left + right) / 2, low, -5.05], plates);
+  }
+  block(group, plates, [0.12, 4.5, 0.9], [HOUSE.to - 0.06, 0, -4.6], plates);
+  block(group, plates, [0.12, 0.75, 8], [HOUSE.from - 0.5, 3.75, -1], plates);
+  block(group, STEEL, [wide + 0.5, 0.14, 1], [x - 0.25, 4.4, -4.6], STEEL);
+  block(group, STEEL, [1.4, 0.14, 8], [HOUSE.from - 0.1, 4.4, -1], STEEL);
+
+  many(group, GLASS, [
+    ...pane(16.4, 19.9, 4.9, 7.1, HOUSE.front - 0.02),
+    ...pane(10.2, 13, 4.9, 7.1, HOUSE.front - 0.02),
+    ...pane(15.7, 17.9, 1.1, 3, HOUSE.front - 0.02),
+    ...pane(8.7, 11.3, 0.3, 3.4, HOUSE.front - 0.02),
+    ...pane(8.7, 19.9, 0.3, 3.5, HOUSE.back + 0.02),
+    ...pane(8.7, 19.9, 4.3, 7.1, HOUSE.back + 0.02),
+  ]);
+  lattice(group);
+}
+
+/** An open box of bars that begins above the plates and ends well above the roof. */
+function lattice(group) {
+  const [left, right, front, back] = [16.6, 7.8, -5.1, -1.2];
+  const [low, top] = [4.5, 9.5];
+  const bars = [];
+  for (let y = low; y < 7.2; y += 0.34)
+    bars.push(
+      [left - right, 0.1, 0.05, (left + right) / 2, y, front],
+      [0.05, 0.1, back - front, right, y, (front + back) / 2],
+    );
+  for (let y = 7.4; y <= top; y += 0.52)
+    bars.push(
+      [left - right, 0.14, 0.07, (left + right) / 2, y, front],
+      [0.07, 0.14, back - front, right, y, (front + back) / 2],
+      [0.07, 0.14, back - front, left, y, (front + back) / 2],
+    );
+  for (let x = right; x <= left + 0.1; x += (left - right) / 4)
+    bars.push([0.13, top - low, 0.13, x, (low + top) / 2, front]);
+  for (const x of [left, right]) bars.push([0.13, top - low, 0.13, x, (low + top) / 2, back]);
+  // Stairs from the balcony down into the yard, along the side of the house.
+  for (let step = 0; step < 17; step++) {
+    const [y, z] = [4.3 - step * 0.25, 3 + step * 0.32];
+    bars.push([1.2, 0.05, 0.32, 7.5, y, z]);
+    for (const x of [6.9, 8.1])
+      bars.push([0.04, 1, 0.04, x, y + 0.5, z], [0.05, 0.05, 0.36, x, y + 1, z]);
+  }
+  many(group, STEEL, bars);
+  const mesh = new THREE.MeshStandardMaterial({
+    color: 0x4a2820,
+    roughness: 0.8,
+    transparent: true,
+    opacity: 0.42,
+  });
+  block(group, mesh, [left - right, 2.7, 0.02], [(left + right) / 2, low, front + 0.04], mesh);
+}
+
+/** The house next door: five floors with pale stone bands, and a bare white gable. */
+function neighbour(group) {
+  const [from, to, front, back, eaves] = [20.6, 40.4, -5, 7, 17];
+  const wide = to - from;
+  const [x, z] = [(from + to) / 2, (front + back) / 2];
+  const stone = new THREE.MeshStandardMaterial({ color: 0xcfc3ab, roughness: 0.9 });
+  block(group, bricks(1.7, 0.95, 0.75), [wide, eaves, back - front], [x, 0, z]);
+  block(group, stone, [wide, 3.9, 0.2], [x, 0, front - 0.06], stone);
+  const lines = [];
+  for (let floor = 0; floor < 4; floor++)
+    for (const y of [0, 1.05, 2.1])
+      lines.push([wide, 0.16, 0.14, x, 4.6 + floor * 3.2 + y, front - 0.04]);
+  lines.push([wide, 0.5, 0.7, x, eaves - 0.1, front - 0.2]);
+  const panes = [];
+  for (let i = 0; i < 7; i++)
+    for (let floor = 0; floor < 5; floor++) {
+      const [at, y] = [from + 1.9 + i * 2.7, 2 + floor * 3.2 + (floor ? 0.25 : 0)];
+      panes.push([1.15, 1.95, 0.14, at, y, front - 0.14]);
+      lines.push(
+        [1.6, 0.2, 0.24, at, y + 1.15, front - 0.12],
+        [1.5, 0.14, 0.24, at, y - 1.06, front - 0.12],
+      );
+      if (floor === 2)
+        lines.push(
+          [1.2, 0.18, 0.24, at, y + 1.33, front - 0.12],
+          [0.6, 0.16, 0.24, at, y + 1.49, front - 0.12],
+        );
+    }
+  many(group, stone, lines);
+  many(group, LIT, panes);
+
+  // The gable leans back twice towards the ridge, as a mansard roof does.
+  const outline = [
+    [front, 0],
+    [back, 0],
+    [back, eaves],
+    [back - 1.7, eaves + 3.2],
+    [z, eaves + 4.3],
+    [front + 1.7, eaves + 3.2],
+    [front, eaves],
+  ];
+  const shape = new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(-a, b)));
+  const wall = (material, thick, at, grow = 1) => {
+    const solid = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+    const mesh = new THREE.Mesh(solid.rotateY(Math.PI / 2).scale(1, grow, 1), material);
+    mesh.position.set(at, GROUND, 0);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  const slate = new THREE.MeshStandardMaterial({ color: 0x3f454d, roughness: 0.8 });
+  wall(WHITE, 0.3, from - 0.32, 1.012);
+  const roof = new THREE.Shape(outline.slice(2).map(([a, b]) => new THREE.Vector2(-a, b)));
+  const top = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(roof, { depth: wide, bevelEnabled: false }).rotateY(Math.PI / 2),
+    slate,
+  );
+  top.position.set(from, GROUND, 0);
+  group.add(top);
+}
+
+/** Moves something that was measured somewhere else to its place on the map. */
+function moved(build, position, turn = 0, scale = [1, 1, 1]) {
+  const [inner, outer] = [new THREE.Group(), new THREE.Group()];
+  build(inner);
+  outer.add(inner);
+  outer.position.set(...position);
+  outer.rotation.y = turn;
+  outer.scale.set(...scale);
+  return outer;
 }
 
 export function buildSchool() {
   const group = new THREE.Group();
-
-  // The yard and the pavement in front of it, lighter than the streets.
   const yard = surface("pavement", 2.4);
-  block(group, yard, [112, 0.2, 54], [4, 0, 14], yard);
-  const street = surface("asphalt", 5);
-  block(group, street, [700, 0.16, 13], [4, 0, -20], street);
-  const kerb = surface("pavement", 2.4);
-  block(group, kerb, [700, 0.24, 5], [4, 0, -29.5], kerb);
-  many(
-    group,
-    WHITE,
-    Array.from({ length: 80 }, (_, i) => [2.4, 0.02, 0.14, (i - 40) * 7, 0.18, -20]),
+  block(group, yard, [41, 0.2, 66], [2.6, 0, 3.6], yard);
+  halls(group);
+  tower(group);
+  group.add(
+    moved(newHouse, [5.72, GROUND * (1 - 0.833), -22.98], 0, [0.705, 0.833, 1.1]),
+    // The street turns a little here, and the flats next door follow it.
+    moved(
+      (inner) => {
+        neighbour(inner);
+        inner.position.set(-20.6, 0, 5);
+      },
+      [20.4, 0, -26.6],
+      -0.16,
+    ),
   );
-
-  // The low wing. It is a little higher at the far end, and the band follows the step.
-  block(group, RED_BRICK, [8.6, 4.48, 8.6], [0, 0, 0]);
-  block(group, RED_BRICK, [15, 4.9, 12], [-11.9, 0, 1]);
-  block(group, RED_BRICK, [26, 6.6, 15], [-32.4, 0, 2.5]);
-  const band = (length, x, y, z) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(length, 1.1, 0.3), colouredBand(length));
-    mesh.position.set(x, GROUND + y, z);
-    group.add(mesh);
-  };
-  band(23.8, -7.6, 3.95, -5.15);
-  band(26.2, -32.4, 6.1, -5.15);
-
-  // The tall building at the back of the yard, with a smaller floor on top.
-  const tall = { from: 1, to: 19, front: 24, back: 37 };
-  block(group, RED_BRICK, [18, 18.6, 13], [10, 0, 30.5]);
-  block(group, RED_BRICK, [10, 1.2, 9], [10, 18.6, 30.5]);
-
-  // The newer house: two floors with large windows, and its screen towards the street.
-  const bricks = oldBricks();
-  block(group, bricks, [11, 7.4, 14], [20, 0, 2]);
-
-  // The neighbour is a block of flats, and its bare white gable is seen above the school.
-  block(
-    group,
-    surface("brick", 1.7, { bumps: "brick-bumps", color: 0xffa98c }),
-    [26, 19, 12],
-    [39.2, 0, 1],
-  );
-  block(group, WHITE, [0.3, 19, 12], [26.1, 0, 1]);
-
-  many(group, LIT, [
-    ...windowsOn({ ...tall, floors: 5, low: 2.6, front: tall.front, back: tall.back }),
-    ...windowsOn({ from: 27, to: 52, floors: 5, low: 2.6, front: -5.02, back: 7.02 }),
-    // The large panes of the newer house, side by side.
-    ...[0, 1, 2, 3, 4].flatMap((i) => [
-      [1.6, 2.3, 0.12, 16.7 + i * 1.65, 5.2, -5.02],
-      [1.8, 2.5, 0.12, 16.3 + i * 1.85, 5.2, 9.02],
-      [1.8, 2.6, 0.12, 16.3 + i * 1.85, 1.8, 9.02],
-    ]),
-  ]);
-
-  // The screen: bars all the way across, close together below, and open where it rises above the roof.
-  const bars = [];
-  for (let y = 0.3; y < 3.6; y += 0.3) bars.push([13, 0.2, 0.1, 19, y, -6.2]);
-  for (let y = 3.8; y < 10.2; y += 0.55) bars.push([7.6, 0.14, 0.1, 17, y, -6.2]);
-  for (let x = 13.2; x < 25.6; x += 1.9)
-    bars.push([0.14, x < 21 ? 10 : 3.6, 0.14, x, x < 21 ? 5 : 1.8, -6.2]);
-  // Two outside stairs down to the yard.
-  for (let step = 0; step < 14; step++) {
-    const y = 3.7 - step * 0.27;
-    bars.push(
-      [1.6, 0.08, 0.34, 13.6, y, -2 + step * 0.42],
-      [0.42, 0.08, 1.5, 25 - step * 0.5, y, 10],
-    );
-    bars.push([0.06, 1, 0.06, 12.8, y + 0.5, -2 + step * 0.42]);
-  }
-  many(group, STEEL, bars);
-  // The plates with small holes that the screen is made of. You can just see through them.
-  const plate = new THREE.MeshStandardMaterial({
-    color: 0x5a2f29,
-    roughness: 0.7,
-    transparent: true,
-    opacity: 0.55,
+  // The rest of the flats next door, around the yard.
+  const flats = bricks(0.95, 0.85, 0.7);
+  block(group, flats, [11.5, 16.5, 19], [34.6, 0, -4.6]);
+  block(group, flats, [17, 16.5, 12], [32, 0, 11.8]);
+  const panes = Array.from({ length: 50 }, (_, i) => {
+    const y = 2.2 + Math.floor(i / 10) * 3.25;
+    const n = i % 10;
+    return n < 6
+      ? [0.12, 1.7, 1.1, 28.82, y, -12.6 + n * 3]
+      : [0.12, 1.7, 1.1, 23.47, y, 7.2 + (n - 6) * 3];
   });
-  block(group, plate, [13, 3.5, 0.04], [19, 0.1, -6.12], plate);
-  block(group, plate, [7.6, 2.2, 0.04], [17, 3.6, -6.12], plate);
-
-  brickwork(group, tall);
+  many(group, LIT, panes);
   outside(group);
   return group;
 }

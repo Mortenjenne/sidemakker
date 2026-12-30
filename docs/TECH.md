@@ -153,9 +153,9 @@ Sources: [Node.js schedule](https://github.com/nodejs/Release), [SvelteKit page 
 
 The parachute jump, from the tryout in `tryouts/parachute`:
 
-- **Everything alike is drawn in one go** (three.js calls it instancing): all houses, all chairs, all helmets. Only the bodies are drawn one by one, because each bends in its own way. With 24 jumpers that is about 50 drawing calls and 400,000 triangles at the lowest level, and 300 calls and 1.2 million at the middle one, which also has shadows and glow.
-- **Watch the trees.** Leaves were three quarters of everything there was to draw, until they were made simpler. Nobody could see the difference.
-- **Models and pictures are free to use** (CC0), less than 1 MB together, and listed in `tryouts/parachute/assets`. A new one is only added when its licence is just as clear.
+- **Everything alike is drawn in one go** (three.js calls it instancing): all houses, all chairs, all helmets. Only the bodies are drawn one by one, because each bends in its own way. With 24 jumpers that is about 135 drawing calls and 400,000 triangles at the lowest level, and 670 calls and 1.5 million at the middle one, which also has shadows and glow.
+- **Watch the trees.** Leaves were three quarters of everything there was to draw, until each tree became a few flat bunches of leaves around a dark middle. It costs less than round shapes and looks more like a tree.
+- **Models and pictures are free to use** (CC0), and the map is from OpenStreetMap, whose licence (ODbL) asks for a line on the screen. Together they are about 1 MB, and listed in `tryouts/parachute/assets`. A new one is only added when its licence is just as clear.
 - **Every moment is worked out from the time alone,** not from the moment before. A slow computer skips pictures but never falls behind, and any second can be looked at by itself.
 - **Not measured yet: the classroom's computer.** The tryout has a button that does it and three levels of detail to choose from. How to do it is in its [README](../tryouts/parachute/README.md).
 

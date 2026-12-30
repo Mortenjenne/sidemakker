@@ -5,7 +5,7 @@ import { POSES, blend, running } from "./figure.js";
 import { LINES } from "./gear.js";
 import { SEAT_HEIGHT, seatOf } from "./room.js";
 
-const HEIGHT = 640;
+const HEIGHT = 380;
 const SPEED = 42;
 const FIRST_JUMP = 5.5;
 const HIPS = 0.93;
@@ -22,7 +22,7 @@ export const ease = (t, from, to) => {
 };
 
 /** The plane's floor under the door. */
-export const planeAt = (t) => V((t - 9) * SPEED, HEIGHT + Math.sin(t * 0.9) * 0.15, 0);
+export const planeAt = (t) => V((t - 12.6) * SPEED, HEIGHT + Math.sin(t * 0.9) * 0.15, 0);
 
 /** A smooth way from one place and speed to another. */
 function way(p0, v0, p1, v1, seconds, t) {
@@ -60,14 +60,15 @@ export class Jump {
     this.p0 = planeAt(this.exit).add(V(0, HIPS, 1.3));
     const round = i * 2.4 + 0.6;
     const out = i === 0 ? 0 : 6.5 + i * 0.95;
-    this.p1 = V(Math.cos(round) * out - 8, 195 + (i % 5) * 2.2, Math.sin(round) * out + 20);
+    // Over the lake, a little west of the school.
+    this.p1 = V(Math.cos(round) * out - 48, 146 + (i % 5) * 2.2, Math.sin(round) * out - 78);
     // Then they spread out, so there is room for the parachutes.
     this.p2 = this.p1
       .clone()
-      .add(V(5 + Math.cos(round) * out * 0.35, -52, 3 + Math.sin(round) * out * 0.35));
+      .add(V(5 + Math.cos(round) * out * 0.35, -45, 3 + Math.sin(round) * out * 0.35));
     this.seat = seatOf(i).setY(SITTING);
     // They come in from each their own side, so two parachutes over one table never touch.
-    this.gate = this.seat.clone().add(V(i % 2 ? 3.4 : -3.4, 6.4, 1.6));
+    this.gate = this.seat.clone().add(V(i % 2 ? 2.3 : -2.3, 8.2, 1.6));
     this.round = Math.atan2(this.p2.z - this.gate.z, this.p2.x - this.gate.x);
     this.radius = Math.hypot(this.p2.z - this.gate.z, this.p2.x - this.gate.x);
   }
@@ -109,7 +110,7 @@ export class Jump {
       this.p0,
       V(SPEED, 2.5, 7),
       this.p1,
-      V(6, -72, 4),
+      V(5, -44, 4),
       this.open - this.exit,
       since,
     );
@@ -117,7 +118,7 @@ export class Jump {
       this.p0,
       V(SPEED, 2.5, 7),
       this.p1,
-      V(6, -72, 4),
+      V(5, -44, 4),
       this.open - this.exit,
       since + 0.05,
     );
@@ -185,7 +186,7 @@ export class Jump {
   #underCanopy(t) {
     const since = t - this.open;
     let position;
-    if (since < 1.6) position = way(this.p1, V(6, -72, 4), this.p2, V(2, -15, 1), 1.6, since);
+    if (since < 1.6) position = way(this.p1, V(5, -44, 4), this.p2, V(2, -15, 1), 1.6, since);
     else if (t < this.land - 3.4) position = this.#glideAt(t);
     else
       position = way(

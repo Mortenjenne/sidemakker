@@ -27,3 +27,5 @@ If even "Få detaljer" is too slow, the real show needs a simpler look.
 ## Looking at one moment
 
 http://localhost:4000/?t=24&n=24 shows second 24 with 24 jumpers, and `&detail=høj` chooses the level.
+
+Add `&from=-80,-14,40&to=-80,-12,-60` to look from one place to another, in metres from the middle of the classroom: x along the street, y up (the ground is at -16.6), and the lake at -z.
