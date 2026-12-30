@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PublishedPlan } from "../../../server/published-plan";
 import { texts } from "../../../texts";
+import { Room } from "../../room";
 import { SeatDrawing } from "../../seat-drawing";
 import { listNames } from "./list-names";
 import { styles } from "./styles";
@@ -8,18 +9,28 @@ import { styles } from "./styles";
 export function StudentPage({ plan }: { plan: PublishedPlan }) {
   return (
     <Document title={texts.plan.title}>
-      <SeatDrawing room={plan.room} tables={plan.tables} />
-      <section>
-        <h2>{texts.plan.everyone}</h2>
-        <ul>
-          {listNames(plan).map(({ name, table, nextTo }) => (
-            <li key={name}>
-              <b>{name}</b> <span className="where">{texts.plan.table(table)}</span>{" "}
-              <span className="mate">{nextTo ? texts.plan.nextTo(nextTo) : texts.plan.alone}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="plan">
+        <header>
+          <p className="brand">{texts.name}</p>
+          <h1>{texts.plan.title}</h1>
+        </header>
+        <main>
+          <SeatDrawing room={plan.room} tables={plan.tables} />
+          <section>
+            <h2>{texts.plan.everyone}</h2>
+            <ul>
+              {listNames(plan).map(({ name, table, nextTo }) => (
+                <li key={name}>
+                  <b>{name}</b> <span className="where">{texts.plan.table(table)}</span>{" "}
+                  <span className="mate">
+                    {nextTo ? texts.plan.nextTo(nextTo) : texts.plan.alone}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </main>
+      </div>
     </Document>
   );
 }
@@ -27,10 +38,12 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
 export function NoPlanPage() {
   return (
     <Document title={texts.plan.none}>
-      <p className="none">{texts.plan.noneText}</p>
-      <a className="press" href="/">
-        {texts.notFound.back}
-      </a>
+      <Room title={texts.plan.none}>
+        <p>{texts.plan.noneText}</p>
+        <a className="press" href="/">
+          {texts.notFound.back}
+        </a>
+      </Room>
     </Document>
   );
 }
@@ -42,18 +55,12 @@ function Document({ title, children }: { title: string; children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#f3efe7" />
+        <meta name="theme-color" content="#f4f5f6" />
         <title>{`${title} · ${texts.name}`}</title>
         <link rel="icon" href="/icon.svg" />
         <style dangerouslySetInnerHTML={{ __html: styles }} />
       </head>
-      <body>
-        <header>
-          <p>{texts.name}</p>
-          <h1>{title}</h1>
-        </header>
-        <main>{children}</main>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

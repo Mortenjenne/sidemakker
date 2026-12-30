@@ -28,6 +28,17 @@ test("every name can be read at its table, without scrolling sideways", async ({
   expect(tooWide).toBe(false);
 });
 
+test("nothing is too wide on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const where of ["/", address, "/plan/forkert"]) {
+    await page.goto(where);
+    const tooWide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(tooWide, where).toBe(0);
+  }
+});
+
 test("the tables stand apart, inside the walls", async ({ page }) => {
   await page.goto(address);
   const crowded = await page.evaluate(() => {
@@ -106,6 +117,7 @@ test("the page is one small piece of HTML without JavaScript", async ({ page }) 
 
 test("search engines are told not to list the plan", async ({ request }) => {
   const response = await request.get("/plan/EKSE%20MPEL");
+  expect(response.status()).toBe(200);
   expect(response.headers()["x-robots-tag"]).toContain("noindex");
   expect(response.headers()["cache-control"]).toBe("no-store");
   expect(await response.text()).toContain('name="robots" content="noindex');
@@ -127,7 +139,7 @@ test("an address that was cut off gives the app's ordinary page", async ({ page 
     await expect(page.getByRole("link", { name: "Skriv en kode" })).toBeVisible();
     await expect(page.getByRole("main"), "the styles are gone").toHaveCSS(
       "border-top-width",
-      "7px",
+      "9px",
     );
   }
   expect(problems.filter((text) => !text.includes("404"))).toEqual([]);

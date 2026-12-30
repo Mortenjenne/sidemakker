@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { texts } from "../texts";
-import "./app.css";
 import { look } from "./look";
+import { roomStyles } from "./room-styles";
 
 export const metadata: Metadata = {
   title: texts.name,
@@ -11,13 +11,13 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#f3efe7", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f4f5f6", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang={texts.language}>
       <body>
-        <style>{look}</style>
+        <style>{look + roomStyles}</style>
         {children}
       </body>
     </html>

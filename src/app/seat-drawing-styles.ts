@@ -6,28 +6,20 @@ export const seatDrawingStyles = /* CSS */ `
 .board {
   width: 44%;
   margin: 0 auto;
-  border-radius: 5px 5px 0 0;
-  background: #24433b;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
-  color: #e6efe9;
+  border-radius: 7px 7px 0 0;
+  background: var(--ink);
+  color: #fff;
   font-size: 0.75rem;
   font-weight: 550;
   line-height: 1.75;
   letter-spacing: 0.03em;
   text-align: center;
 }
-.walls {
-  position: relative;
-  border: 6px solid var(--ink);
-  border-radius: 3px;
-  background: var(--floor);
-  box-shadow: 8px 18px 40px -18px rgb(70 48 18 / 35%);
-}
 /* Placed without a transform, so that nothing in the room gets a layer of its own. */
 .desk {
   --width: max(
     var(--life-size) * 1cqw,
-    min(var(--life-size) * var(--grow) * 1cqw, 8.75rem)
+    min(var(--life-size) * var(--grow) * 1cqw, max(8.75rem, 20cqw))
   );
   position: absolute;
   left: calc(var(--x) - var(--width) / 2);
@@ -38,9 +30,11 @@ export const seatDrawingStyles = /* CSS */ `
   position: relative;
   display: grid;
   aspect-ratio: 2;
-  border-radius: 5px;
-  background: var(--birch);
-  box-shadow: var(--on-floor);
+  /* Seen only when the computer uses its own few colours. */
+  outline: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--tabletop);
+  box-shadow: var(--lifted);
 }
 .name {
   display: grid;
@@ -54,24 +48,26 @@ export const seatDrawingStyles = /* CSS */ `
 .name b {
   position: relative;
   z-index: 1;
-  font-size: min(1.125rem, var(--width) * 0.19, var(--width) * 0.9 / max(var(--letters), 1));
-  font-weight: 650;
-  letter-spacing: -0.012em;
+  font-size: min(1.25rem, var(--width) * 0.19, var(--width) * 0.9 / max(var(--letters), 1));
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 /* The chairs. A free one is only an outline. */
 .name::after {
   content: "";
+  forced-color-adjust: none;
   position: absolute;
-  top: calc(100% + 3px);
+  top: calc(100% + 5px);
   left: 9%;
   width: 26%;
   height: 25%;
   border-radius: 3px 3px 7px 7px;
-  background: var(--petrol);
+  background: var(--chair);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    2px 4px 6px -2px rgb(28 37 41 / 32%);
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    inset 0 -1.5px 0 rgb(0 0 0 / 14%),
+    2px 5px 7px -2px rgb(20 28 40 / 34%);
 }
 .name + .name::after {
   left: auto;
@@ -83,11 +79,11 @@ export const seatDrawingStyles = /* CSS */ `
 }
 .number {
   display: block;
-  padding-top: 1px;
+  padding-top: 3px;
   color: var(--quiet);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.5;
   text-align: center;
 }
