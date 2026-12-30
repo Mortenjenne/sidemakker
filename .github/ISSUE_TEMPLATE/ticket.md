@@ -6,31 +6,56 @@ title: ""
 
 <!-- Title: what someone can do afterwards, such as "Seat a class at random with one press". -->
 
-## User story
+> As the **teacher**, a **student** or the **developer**, I want …, so that …
 
-**As** the teacher, a student or the developer
-**I want** what they want to do
-**so that** why it matters to them.
+## Description
 
-## Acceptance criteria
+**Problem.** What is wrong or missing today, and for whom?
 
-<!-- At most three. Each can be answered with yes or no. Include what happens when something goes wrong. -->
+**Solution.** What we make, seen from the outside.
 
-- [ ] **Given** the starting point, **when** something happens, **then** this can be seen.
+**Value.** Why it is worth doing now.
 
-## Not in this ticket
+## Decisions
 
-<!-- What someone could easily think is included. -->
+<!-- What is already decided and must be followed. Link to the docs instead of repeating them. -->
 
 -
 
-## How we check it
+## Acceptance criteria
 
-- **Automatic:** the test that would fail without this change
-- **By hand:** what a person tries, and where
+<!-- At most three, each a clear yes or no. If it needs more, split the ticket. -->
 
-## Notes
+- [ ] **Given** the starting point, **when** something happens, **then** this can be seen.
 
-<!-- Limits, choices already made and links. Leave how to build it open. -->
+## Verification
 
-- **Size:** S or M. Split it if it is larger.
+- [ ] Tests pass: `pnpm check`
+- [ ] Build succeeds: `pnpm build`
+- [ ] **Automatic:** the test that fails without this change
+- [ ] **By hand:** what a person tries, and where
+- [ ] Also tested: what happens when something goes wrong
+
+## Not included
+
+-
+
+## Dependencies
+
+<!-- Also set "blocked by" on GitHub, so the board shows it. -->
+
+None
+
+## Files likely touched
+
+<!-- About five. A guess, not a rule. -->
+
+-
+
+## Estimated scope
+
+XS, S or M. Split it if it is larger.
+
+## Risks
+
+What could go wrong, and when do we stop and look?

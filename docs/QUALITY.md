@@ -90,12 +90,19 @@ A pull request says "Part of #5", not "Closes #5", because GitHub would otherwis
 
 ### Ready to start
 
-Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md): a user story, acceptance criteria as given, when, then, what is not included, and how we check it. It is ready when:
+Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follows Addy Osmani's format for tasks, with a user story and the problem, solution and value on top. It is ready when:
 
 - it goes through all layers, and someone can use the result the same day
-- every criterion can be answered with yes or no, and at least one covers what happens when something goes wrong
+- it has at most three acceptance criteria, each answered with yes or no, and the verification covers what happens when something goes wrong
 - it is size M or smaller, and has no open questions
 - the issues it waits for are done
+
+### Labels, size and milestone
+
+- **Labels** say which part of the app an issue is about: `planner`, `student page`, `show` or `server`. `security review` means that a fresh agent tries to break the change before the merge. A label that would sit on nearly every issue is not worth having.
+- **Size** is XS, S or M.
+- **Milestone** is the larger goal that the issue is part of.
+- **Priority** is the order on the board. The top card in Ready comes first.
 
 ### Done for every ticket
 
