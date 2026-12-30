@@ -64,6 +64,7 @@ test("a plan that can't be right is refused, and the old one is kept", async () 
   expect(await saveDraft(sql, id, seat([...students, stranger]))).toBe(false);
   expect(await saveDraft(sql, id, seat([...students, students[0]!]))).toBe(false);
   expect(await saveDraft(sql, id, good.slice(0, 22))).toBe(false);
+  expect(await saveDraft(sql, id, [...good, null, null])).toBe(false);
   expect(await saveDraft(sql, 999_999, good)).toBe(false);
   await expect(saveDraft(sql, id, seat(["not a student"]))).rejects.toThrow("uuid");
   expect((await loadPlanner(sql, id))?.seats).toEqual(good);

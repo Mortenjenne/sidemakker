@@ -68,6 +68,38 @@ test("the database refuses a rule about someone in another class, or two rules f
   await expect(add(mine!.id, mate!.id, "together")).rejects.toThrow("duplicate key");
 });
 
+/** How many rules are left in the class where everyone has one about Noah. */
+async function rulesLeft(): Promise<number> {
+  const [row] = await sql`select count(*)::int as rules from rules where class_id = 4`;
+  return row!["rules"];
+}
+
+test("a student's rules go when the student does, on whichever side of the pair", async () => {
+  expect(await rulesLeft()).toBe(23);
+  // Everyone has a rule about Noah, who comes first in some pairs and last in others.
+  for (const side of ["one", "other"]) {
+    const before = await rulesLeft();
+    await sql`delete from students where id = (
+      select ${sql(side)} from rules join students noah on noah.name = 'Noah' and noah.class_id = 4
+      where rules.class_id = 4 and ${sql(side)} <> noah.id limit 1)`;
+    expect(await rulesLeft(), side).toBe(before - 1);
+  }
+});
+
+test("the database refuses what makes no sense", async () => {
+  const refused = [
+    "insert into rooms (name, width, depth, tables) values ('x', 0, 800, '[]')",
+    "insert into rooms (name, width, depth, tables) values ('x', 800, 800, '{}')",
+    "insert into students (class_id, name) values (3, 'Alma')",
+    "insert into students (class_id, name) values (3, '')",
+    "update rules set kind = 'maybe' where class_id = 3",
+    "update rules set one = other, other = one where class_id = 3",
+  ];
+  for (const query of refused) {
+    await expect(sql.unsafe(query), query).rejects.toThrow(/constraint/);
+  }
+});
+
 test("every link between tables has an index", async () => {
   const missing = await sql`
     select conrelid::regclass::text as table, conname as link from pg_constraint c
