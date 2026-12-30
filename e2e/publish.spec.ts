@@ -5,7 +5,7 @@ import { expect, test, type Page } from "./test";
 const shuffle = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
 const publish = (page: Page) => page.getByRole("button", { name: /^Udgiv/ });
 const box = (page: Page) => page.getByRole("textbox", { name: "Klassens kode" });
-const code = (page: Page) => page.locator(".code-card strong");
+const code = (page: Page) => page.locator(".has-code strong");
 
 /** Everyone's name in the order of the seats. */
 const seats = (page: Page) => page.locator(".desk .name b").allTextContents();
@@ -19,6 +19,13 @@ async function studentOpens(browser: Browser, typed: string): Promise<Page> {
   return student;
 }
 
+/** The code must not hide behind the button at the bottom of a phone. */
+async function expectInSight(page: Page) {
+  const card = (await code(page).boundingBox())!;
+  const bar = (await page.locator(".bar").boundingBox())!;
+  expect(card.y + card.height <= bar.y || card.y >= bar.y + bar.height).toBe(true);
+}
+
 test("the whole journey: seat, publish, and find your seat with the code", async ({
   page,
   browser,
@@ -30,9 +37,10 @@ test("the whole journey: seat, publish, and find your seat with the code", async
   await expect(code(page)).toHaveCount(0);
 
   await publish(page).click();
-  await expect(page.getByText("Eleverne kan se planen.")).toBeVisible();
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
   await expect(publish(page)).toHaveCount(0);
   const typed = (await code(page).innerText()).toLowerCase();
+  await expectInSight(page);
   const plan = await seats(page);
 
   const student = await studentOpens(browser, typed);
@@ -40,22 +48,23 @@ test("the whole journey: seat, publish, and find your seat with the code", async
 
   // A newer draft stays between the teacher and the rules until it is published.
   await shuffle(page).click();
-  await expect(page.getByText("Eleverne ser stadig den plan, du udgav sidst.")).toBeVisible();
+  await expect(page.getByText("Eleverne ser den gamle plan")).toBeVisible();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  await expectInSight(page);
   await student.reload();
   expect(await seats(student)).toEqual(plan);
 
   // The page still knows after a reload.
   await page.reload();
-  await expect(page.getByText("Eleverne ser stadig den plan, du udgav sidst.")).toBeVisible();
+  await expect(page.getByText("Eleverne ser den gamle plan")).toBeVisible();
   await publish(page).click();
-  await expect(page.getByText("Eleverne kan se planen.")).toBeVisible();
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
   expect((await code(page).innerText()).toLowerCase()).toBe(typed);
   const newPlan = await seats(page);
   await student.reload();
   expect(await seats(student)).toEqual(newPlan);
   await page.reload();
-  await expect(page.getByText("Eleverne kan se planen.")).toBeVisible();
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
   await student.close();
 });
 

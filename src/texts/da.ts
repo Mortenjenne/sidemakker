@@ -43,14 +43,13 @@ export const da = {
     failed: "Planen blev ikke gemt. Den er her, til du lukker siden.",
     retry: "Gem igen",
     hidden: "Eleverne kan ikke se planen endnu.",
-    outdated: "Eleverne ser stadig den plan, du udgav sidst.",
-    visible: "Eleverne kan se planen.",
+    outdated: "Eleverne ser den gamle plan",
+    visible: "Eleverne kan se planen med koden",
     publish: "Udgiv",
-    publishAgain: "Udgiv den nye",
+    publishAgain: "Udgiv igen",
     publishing: "Udgiver …",
     notPublished: "Planen blev ikke udgivet. Prøv igen.",
-    code: "Klassens kode",
-    open: "Se det, eleverne ser",
+    open: "Se siden",
     missing: (missing: number, seats: number, students: number) =>
       `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
       `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
