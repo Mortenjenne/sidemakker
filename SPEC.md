@@ -38,14 +38,15 @@ One teacher makes seating plans for their classes in seconds. The class watches 
 
 ## Commands
 
-| Command         | What it does                                                    | Ready             |
-| --------------- | --------------------------------------------------------------- | ----------------- |
-| `pnpm check`    | Format, lint, types, tests and the search for private words     | Now               |
-| `pnpm format`   | Fixes the formatting                                            | Now               |
-| `pnpm dev`      | Runs the app on this computer                                   | Now               |
-| `pnpm build`    | Builds the app as it will run on the server                     | Now               |
-| `pnpm test:e2e` | Clicks through the app in a browser, in phone and computer size | Now               |
-| `pnpm test:db`  | Tests against a real Postgres                                   | With the database |
+| Command           | What it does                                                    | Ready |
+| ----------------- | --------------------------------------------------------------- | ----- |
+| `pnpm check`      | Format, lint, types, tests and the search for private words     | Now   |
+| `pnpm format`     | Fixes the formatting                                            | Now   |
+| `pnpm dev`        | Runs the app on this computer                                   | Now   |
+| `pnpm build`      | Builds the app as it will run on the server                     | Now   |
+| `pnpm test:e2e`   | Clicks through the app in a browser, in phone and computer size | Now   |
+| `pnpm test:db`    | Tests against a real Postgres                                   | Now   |
+| `pnpm db:migrate` | Brings the database up to date                                  | Now   |
 
 ## Project structure
 

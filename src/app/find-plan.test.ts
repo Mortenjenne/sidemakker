@@ -1,5 +1,7 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { findPlan } from "./find-plan";
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 function formWith(code: string | File) {
   const form = new FormData();

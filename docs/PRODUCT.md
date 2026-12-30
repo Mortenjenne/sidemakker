@@ -57,10 +57,11 @@ All on 2026-12-30.
 - The show needs a calm version for people who are sensitive to motion, and must not flash rapidly.
 - Positions and sizes are stored in real units (such as centimetres), not screen pixels.
 - A room's shape is stored as data, not built into the code, so real rooms can replace the square without a rewrite.
+- A class gets its code the first time a plan is published, and keeps it when a new plan is published.
 - A class code opens that class's plan and nothing else. Codes are random, hard to guess and protected against repeated guessing.
 - Class pages tell search engines not to list them.
 - A class can have more students than a room has seats. The app must say so.
-- With an odd number of students, someone sits alone.
+- With an odd number of students, someone sits alone. Never more than one, not even to make the rules fit. Then the app says that the rules can't all be followed.
 - With two seats per table, a student can only have one "should sit with" partner. The app refuses a second one, and refuses a pair that is on both lists.
 - The planning screen lists the rules, so the show needs its own window. The class must never see the planner.
 - The rules can be impossible to satisfy. The app must say so, not quietly break one.

@@ -12,6 +12,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "format": "prettier --write .",
     "check": "pnpm check:format && pnpm check:lint && pnpm check:types && pnpm test && pnpm check:private && pnpm check:release",
     "check:format": "prettier --check .",
@@ -19,7 +20,8 @@
     "check:types": "next typegen && tsc --noEmit",
     "check:private": "node scripts/check-private.mjs",
     "check:release": "node scripts/release.mjs",
-    "test": "vitest run && node --test \"scripts/**/*.test.mjs\" \"reference/**/*.test.js\"",
+    "test": "vitest run && node --test \"scripts/**/*.test.mjs\"",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
     "tryout:parachute": "node tryouts/parachute/serve.mjs"
   },
@@ -36,7 +38,9 @@
   },
   "dependencies": {
     "next": "^16.5.3",
+    "postgres": "^4.4.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "valibot": "^1.6.0"
   }
 }

@@ -1,16 +1,7 @@
-// The sky at sunset, and a made-up city with a made-up school in the middle.
+// The sky at sunset, and a made-up city with a made-up school in the middle, close to the lakes.
 import * as THREE from "three";
-
-export const SUN = new THREE.Vector3(-0.72, 0.2, -0.66).normalize();
-const HAZE = 0xd98b62;
-
-function random(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return (state - 1) / 2147483646;
-  };
-}
+import { buildLakes, isTaken } from "./lakes.js";
+import { GROUND, HAZE, SKY_COLOUR, SUN, random, windows } from "./look.js";
 
 function sky() {
   const material = new THREE.ShaderMaterial({
@@ -26,17 +17,9 @@ function sky() {
     fragmentShader: `
       varying vec3 way;
       uniform vec3 sun;
+      ${SKY_COLOUR}
       void main() {
-        vec3 dir = normalize(way);
-        float up = clamp(dir.y, -0.15, 1.0);
-        vec3 low = vec3(0.93, 0.42, 0.22);
-        vec3 middle = vec3(0.52, 0.30, 0.48);
-        vec3 high = vec3(0.055, 0.085, 0.24);
-        vec3 colour = mix(low, middle, smoothstep(-0.02, 0.2, up));
-        colour = mix(colour, high, smoothstep(0.12, 0.62, up));
-        float towards = max(dot(dir, sun), 0.0);
-        colour += vec3(1.0, 0.62, 0.24) * (pow(towards, 6.0) * 0.45 + pow(towards, 60.0) * 0.6);
-        colour += vec3(1.0, 0.86, 0.6) * smoothstep(0.9992, 0.9997, towards) * 2.0;
+        vec3 colour = skyColour(normalize(way), sun);
         // A little noise, so the big screen shows no stripes.
         float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         gl_FragColor = vec4(colour + (grain - 0.5) / 160.0, 1.0);
@@ -45,30 +28,6 @@ function sky() {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4800, 32, 24), material);
   dome.frustumCulled = false;
   return dome;
-}
-
-/** Rows of lit and dark windows. The same picture on every house, moved a little for each. */
-function windows() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const draw = canvas.getContext("2d");
-  const next = random(7);
-  draw.fillStyle = "#000";
-  draw.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 8; x++) {
-      const lit = next();
-      if (lit < 0.52) continue;
-      draw.fillStyle = lit > 0.8 ? "#ffcf7a" : "#a8622c";
-      draw.fillRect(x * 16 + 4, y * 16 + 4, 8, 8);
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }
 
 function city(count) {
@@ -96,23 +55,23 @@ function city(count) {
   }
   blocks.sort((a, b) => a.far - b.far);
   let i = 0;
-  for (const { x: bx, z: bz, far } of blocks.slice(1)) {
-    if (far > 1.5 && next() < 0.12) continue;
+  for (const { x: bx, z: bz, far } of blocks) {
+    if (next() < 0.08) continue;
     for (let n = 0; n < 8 && i < count; n++) {
       const x = bx * BLOCK + (n % 4) * 12.5 - 19 + (next() - 0.5) * 2;
       const z = bz * BLOCK + (n < 4 ? -14 : 14) + (next() - 0.5) * 3;
-      // Low houses next to the school, so it can be seen, and lower again towards the edge of the city.
-      const tall = far < 2 ? 7 : 26 * Math.max(0.15, 1 - far / 26);
-      const height = 6 + next() ** 3 * tall;
+      if (isTaken(x, z)) continue;
+      // An old city, where nearly every house has five floors, and lower ones towards the edge.
+      const height = (14 + next() * 5) * Math.max(0.45, 1 - (far / 40) ** 2);
       place.compose(
-        new THREE.Vector3(x, -4.5, z),
+        new THREE.Vector3(x, GROUND, z),
         turn,
         new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6),
       );
       houses.setMatrixAt(i, place);
       houses.setColorAt(
         i,
-        colour.setHSL(0.02 + next() * 0.07, 0.22 + next() * 0.2, 0.2 + next() * 0.2),
+        colour.setHSL(0.02 + next() * 0.09, 0.2 + next() * 0.25, 0.24 + next() * 0.22),
       );
       i++;
     }
@@ -156,7 +115,7 @@ function ground() {
     }),
   );
   plane.rotation.x = -Math.PI / 2;
-  plane.position.y = -4.5;
+  plane.position.y = GROUND;
   return plane;
 }
 
@@ -174,7 +133,7 @@ function school() {
       brick,
       brick,
     ]);
-    mesh.position.set(x, -4.5 + h / 2, z);
+    mesh.position.set(x, GROUND + h / 2, z);
     mesh.receiveShadow = true;
     group.add(mesh);
   };
@@ -226,7 +185,8 @@ function clouds(count) {
 export function buildWorld(scene, detail) {
   scene.fog = new THREE.Fog(HAZE, 350, 2900);
   const dome = sky();
-  scene.add(dome, ground(), school(), city(detail.houses), clouds(detail.clouds));
+  const { group: lakes, time } = buildLakes(detail);
+  scene.add(dome, ground(), lakes, school(), city(detail.houses), clouds(detail.clouds));
   scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 1.5));
 
   const sun = new THREE.DirectionalLight(0xffb676, 3.1);
@@ -242,5 +202,5 @@ export function buildWorld(scene, detail) {
   // A soft light from where we look, so a jumper is never only a shadow against the sky.
   const fill = new THREE.DirectionalLight(0xffe3d0, 1.15);
   scene.add(fill, fill.target);
-  return { dome, fill };
+  return { dome, fill, time };
 }

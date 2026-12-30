@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Klassens kode" });
 const button = (page: Page) => page.getByRole("button", { name: "Find min plads" });
@@ -125,4 +125,15 @@ test.describe("before the JavaScript has arrived", () => {
     await expect(message(page)).toContainText("ingen plan med den kode");
     await expect(box(page)).toHaveValue("abcd 2345");
   });
+});
+
+test("a button shows that it is pressed", async ({ page }) => {
+  await page.goto("/findes-ikke");
+  const link = page.getByRole("link", { name: "Skriv en kode" });
+  await link.hover();
+  await expect(link).toHaveCSS("transform", "none");
+  const before = await link.evaluate((it) => getComputedStyle(it).backgroundColor);
+  await page.mouse.down();
+  await expect(link).not.toHaveCSS("transform", "none");
+  await expect(link).not.toHaveCSS("background-color", before);
 });

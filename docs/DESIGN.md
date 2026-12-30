@@ -8,6 +8,20 @@
 - **Simple Scandinavian design**, creative and clearly better than the existing apps.
 - **One room, two moods.** The planner looks like a calm, precise architect's drawing. When the show starts, the same room goes dark and becomes a stage.
 
+- **Better looking counts more than being done fast** (2026-12-30). Every screen is built with the skills `emil-design-eng` by Emil Kowalski and `apple-design`, which are in `.claude/skills`.
+
+## How the pages look
+
+On 2026-12-30 the user asked for a premium look, close to Apple's, that doesn't look like other apps or like something an AI made, and for better company colours. This is Claude's answer, for the user to judge.
+
+- **The colours are yellow and black.** Yellow, bordeaux, cobalt, forest green and orange were tried on the real pages. The others looked like many other apps or were hard to tell from the text. Yellow chairs at white tables are easy to recognise, and will light up when the room goes dark for the show.
+- **Yellow means a seat.** Yours, or one that is taken, such as those of the class along the wall on the start page. Buttons are black. Everything else is white and cool grey, apart from the glass in the windows and red text when something is wrong.
+- **The mark is two seats side by side,** one yellow and one black.
+- **The room is a model seen from above,** with white walls that have a thickness and daylight that always comes from the left.
+- **The system's own letters,** large and tight in headings. Colours, letters and buttons are in one place, `src/app/look.ts`.
+- **Movement has a reason.** Buttons give way when pressed, a chair is pulled in when you use it, and names glide to their new seats so you can follow them. Press again midway, and they turn from where they are. Nothing moves just because the page opens. People who have asked for less movement get none of it.
+- **Avoided on purpose:** cream with terracotta, purple gradients, a coloured bar beside a message, a small line of text above every heading, and rows of rounded cards.
+
 ## Proposed by Claude, not confirmed
 
 All of this was tried in a throwaway prototype with made-up names. It shows the real school, so it stays on the user's own computer and is not in this repository. It is not the start of the app.
@@ -47,6 +61,7 @@ All of this can be seen in the tryout in `tryouts/parachute`. The user hasn't ju
 - **Look up, not only down.** Seen from above, the class is lost against the city. From just below the first jumper, everyone else falls towards you out of the plane.
 - **One jumper needs the camera close, a class needs it far away.** They are two different films. Only the start and the way down can be shared.
 - **The name belongs at the bottom of the screen, very large.** A name over a chair can't be read from the back row. The small ones only help at the end.
+- **The landscape is the user's wish from 2026-12-30:** long lakes with bridges and trees, and rows of small old houses around the school. The water mirrors the sunset. The city behind has five floors, not towers. The school itself is still a simple building with wings, because the first prototype isn't in this repository.
 - **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
 
 ## What makes an app like this feel cheap

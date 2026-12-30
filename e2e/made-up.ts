@@ -1,0 +1,71 @@
+import postgres, { type Sql } from "postgres";
+import { databaseServer } from "../scripts/fresh-database.mjs";
+import { newClassCode } from "../src/server/class-code";
+
+async function inDatabase<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = postgres(`${databaseServer}/sidemakker_e2e_test`, { max: 1 });
+  try {
+    return await work(sql);
+  } finally {
+    await sql.end();
+  }
+}
+
+/** A copy of one of the made-up classes, so tests that run at the same time don't share a plan. */
+export function classOfItsOwn(like: string): Promise<string> {
+  return inDatabase(async (sql) => `/laerer?klasse=${await copyClass(sql, like)}`);
+}
+
+async function copyClass(sql: Sql, like: string): Promise<number> {
+  const [original] = await sql<{ id: number }[]>`select id from classes where name = ${like}`;
+  const [copy] = await sql<{ id: number }[]>`
+    insert into classes (name, room_id)
+    select 'Copy', room_id from classes where id = ${original!.id} returning id`;
+  const from = original!.id;
+  const to = copy!.id;
+  await sql`
+    insert into students (class_id, name)
+    select ${to}, name from students where class_id = ${from}`;
+  await sql`
+    insert into rules (class_id, one, other, kind)
+    select ${to}, least(a2.id, b2.id), greatest(a2.id, b2.id), kind
+    from rules
+    join students a on a.id = one join students a2 on a2.class_id = ${to} and a2.name = a.name
+    join students b on b.id = other join students b2 on b2.class_id = ${to} and b2.name = b.name
+    where rules.class_id = ${from}`;
+  return to;
+}
+
+const NAMES = [
+  ["Alma", "Noah"],
+  ["Emma K", "Oskar"],
+  ["Christoffer", "Ida"],
+  ["Maja", "Valdemar"],
+  ["Åse", "Emil"],
+  ["Emma S", "Yusuf"],
+  ["Wilhelmina", "Bo"],
+  ["Freja", "Anne-Sophie"],
+  ["Mohammed", "Zoe"],
+  ["Laura", "Ægir"],
+  ["Amina", "Sebastian"],
+  ["Øyvind", "Clara"],
+];
+
+/** A published plan where we know who sits where, and its code. */
+export function publishedPlan(): Promise<string> {
+  return inDatabase(async (sql) => {
+    const classId = await copyClass(sql, "Eksempel");
+    const code = newClassCode();
+    await sql`
+      insert into published (class_id, code, plan)
+      select ${classId}, ${code}, jsonb_build_object(
+        'room', jsonb_build_object('width', width, 'depth', depth),
+        'tables', (
+          select jsonb_agg(spot || jsonb_build_object('names', names->(place::int - 1)) order by place)
+          from jsonb_array_elements(tables) with ordinality as all_tables (spot, place)
+        ))
+      from rooms, (select ${sql.json(NAMES)}::jsonb as names) as made_up
+      limit 1`;
+    return code;
+  });
+}

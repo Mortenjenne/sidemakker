@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page is built.
+**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner, its database and publishing are built.
 
 ## The stack
 
@@ -26,7 +26,7 @@ What Next.js asks of us:
 - **Fast security updates.** In December 2025 a flaw in React Server Components let attackers run code on Next.js servers ([advisory](https://nextjs.org/blog/CVE-2025-66478)). It is fixed, but updates must go live quickly.
 - **Login is checked where data is read and changed**, not only at the front door.
 - **Only what a screen needs is sent to the browser**, because anything handed to an interactive part of the page can be read there.
-- **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. To be tested in step 1.
+- **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. Tested in ticket 6, see below.
 
 **Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics and a component library. One teacher and a few classes need none of them.
 
@@ -65,7 +65,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - No passwords, keys or server details in the code. They live only on the server and in GitHub's secret settings.
 - No real names or class codes, not even in old commits or screenshots.
 - The school's name, its map and the app's address are settings on the server, never in the code.
-- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic and tests are in [reference/seating](../reference/seating/), without the map. Ticket 7 rewrites them in TypeScript for the app and then deletes that folder.
+- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
 ## Speed
@@ -126,6 +126,22 @@ Learned while building, from ticket 5 on:
 
 - Next.js 16.5 builds and checks types with TypeScript 7.1 without any workaround.
 - The header `Referrer-Policy: no-referrer` makes browsers hide where a form comes from, and Next.js then refuses the form when JavaScript hasn't loaded. We use `same-origin`, which still never passes a class code on to another site.
+
+- **The student page works without JavaScript in Next.js.** An ordinary page always gets scripts, so the plan is a route handler (`route.tsx`) that turns React into finished HTML. Next.js only allows `react-dom/server` there when it is imported while the app runs. That is one line, in `src/app/plain-html.ts`. The page with 24 names is about 16 KB in total. The start page is an ordinary page and has JavaScript.
+- On a phone, a table in true size is too small for a name. The positions are true, but the tables are drawn larger, as far as the space between them allows. Rooms with less space between the tables need another look when the real drawings arrive.
+
+- **"That can't be done" is always true.** The prototype tried at random and gave up after 80 attempts, so it could call rules impossible when they weren't. The app uses an exact method for pairing people (Edmonds' blossom algorithm, in `src/seating/matching.ts`). The tests compare it with trying every way. The same goes for old neighbours: as few as possible meet again, and never more than they have to. In the hardest made-up classes of 30 it took 76 ms, normally a few.
+- The names glide with the browser's own animations, so no animation package is needed. They always start from where they are on the screen, so pressing again in the middle of a glide makes no jump. View transitions were tried first, but they can't be redirected midway.
+
+- **The database is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once, all of them or none, and two runs never overlap. Never change a file that has been merged: add a new one.
+- A plan is one row per class, saved in one statement. The same statement refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
+- **Saving has an address of its own** (`/laerer/gem`), and so has publishing (`/laerer/udgiv`). They are not server actions. Next.js sends server actions one at a time and can't cancel them, so after one that got lost, "Gem igen" sent nothing. Now the browser gives up after ten seconds and really cancels. Each save carries a number, so an older one that was held up on the way can't replace a newer one.
+- Students have a random id of their own, so a name can be corrected without losing the plan, and saving a plan sends no names.
+
+- **The student page has a database user of its own**, `sidemakker_student`, made by a migration. It can read the code and the plan of published plans, and nothing else: not even which class a plan belongs to. It has no password, so on a server it can't log in until it gets one there. If the app's own user may not make users, an administrator makes `sidemakker_student` first, with `alter role sidemakker_student set default_transaction_read_only = on` and `alter role sidemakker_student set statement_timeout = '3s'`, and the migration uses it. The app's own user must own the database. `STUDENT_DATABASE_URL` is its address.
+- **Someone who guesses codes is slowed down.** After 40 wrong codes in ten minutes, every wrong answer to that address waits two seconds, and when a hundred are waiting the rest are turned away. A right code never waits, however much someone on the same network guesses. It was a line for everyone at first, but then one student with a script could keep the whole class out. The count is in the app's memory, so it starts again after an update. The web server in front must add the caller's address as the last one in `X-Forwarded-For`.
+- **The teacher's texts are in a file of their own,** `src/texts/da-teacher.ts`. Otherwise the scripts of the start page would tell a curious student that there are rules.
+- Codes have 8 characters from 28 letters and digits, which gives 378 billion.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 

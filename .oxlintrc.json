@@ -1,6 +1,77 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "categories": { "correctness": "error", "suspicious": "error" },
-  "rules": { "complexity": ["error", { "max": 15 }] },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "complexity": [
+      "error",
+      {
+        "max": 15
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/seating/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./*", "!vitest"],
+                "message": "The seating logic knows nothing about screens, the room or the database."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/room/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./*", "!vitest"],
+                "message": "The room logic knows nothing about screens, seating or the database."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/app/plan/**",
+        "src/app/seat-drawing*",
+        "src/server/published-plan*",
+        "src/shows/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/seating",
+                  "**/seating/**",
+                  "**/laerer/**",
+                  "**/server/planner*",
+                  "**/texts/*teacher"
+                ],
+                "message": "What students see must never be able to reach the teacher's rules. The same goes for a show."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "ignorePatterns": ["prototypes/**"]
 }

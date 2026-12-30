@@ -7,7 +7,29 @@ export const da = {
     hint: "Du får koden af din lærer.",
     find: "Find min plads",
     empty: "Skriv klassens kode i feltet først.",
+    failed: "Vi kan ikke hente planen lige nu. Prøv igen om lidt.",
+    busy: "Der bliver prøvet mange koder lige nu. Vent lidt, og prøv igen.",
     unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+  },
+  plan: {
+    title: "Find din plads",
+    board: "Tavle",
+    everyone: "Alle fra A til Å",
+    table: (number: number) => `Bord ${number}`,
+    nextTo: (name: string) => `med ${name}`,
+    alone: "alene",
+    none: {
+      title: "Her er ingen plan",
+      text: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+    },
+    busy: {
+      title: "Vent et øjeblik",
+      text: "Der bliver prøvet mange koder lige nu. Prøv igen om lidt.",
+    },
+    failed: {
+      title: "Vi kan ikke hente planen",
+      text: "Det er ikke dig, der har gjort noget forkert. Prøv igen om lidt.",
+    },
   },
   notFound: {
     title: "Her er ingen plads",

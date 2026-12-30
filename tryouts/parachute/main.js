@@ -9,9 +9,9 @@ import { buildRoom } from "./room.js";
 import { buildWorld } from "./world.js";
 
 const DETAIL = {
-  lav: { ratio: 0.75, shadows: 0, houses: 1600, clouds: 14, round: 4 },
-  mellem: { ratio: 1, shadows: 1024, houses: 4000, clouds: 26, round: 6 },
-  høj: { ratio: 1.5, shadows: 2048, houses: 9000, clouds: 40, round: 8 },
+  lav: { ratio: 0.75, shadows: 0, houses: 1600, clouds: 14, trees: 90, round: 4 },
+  mellem: { ratio: 1, shadows: 1024, houses: 4000, clouds: 26, trees: 170, round: 6 },
+  høj: { ratio: 1.5, shadows: 2048, houses: 9000, clouds: 40, trees: 260, round: 8 },
 };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
 const MEASURE = { from: 12, to: 32 };
@@ -74,7 +74,7 @@ function build(count, level) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
-  const { dome, fill } = buildWorld(scene, detail);
+  const { dome, fill, time } = buildWorld(scene, detail);
   const plane = buildPlane();
   const colours = coloursFor(count);
   const crowd = new Crowd(colours, detail.round);
@@ -94,6 +94,7 @@ function build(count, level) {
   addEventListener("resize", resize);
 
   function drawAt(t) {
+    time.value = t;
     plane.group.position.copy(planeAt(t));
     plane.group.visible = t < 22;
     plane.set(ease(t, ...TIMES.door), ease(t, ...TIMES.lamp), t);

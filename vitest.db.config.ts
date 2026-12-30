@@ -1,0 +1,6 @@
+import { defineConfig } from "vitest/config";
+
+/** Tests against a real Postgres. Each file gets a database of its own. */
+export default defineConfig({
+  test: { include: ["src/**/*.db.ts", "db/**/*.db.ts"], hookTimeout: 20_000 },
+});
