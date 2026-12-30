@@ -43,7 +43,7 @@
           {
             "patterns": [
               {
-                "group": ["**/seating/**", "**/laerer/**", "**/example-classes"],
+                "group": ["**/seating", "**/seating/**", "**/laerer/**", "**/example-classes*"],
                 "message": "What students see must never be able to reach the teacher's rules."
               }
             ]

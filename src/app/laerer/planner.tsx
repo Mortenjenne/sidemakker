@@ -16,12 +16,14 @@ export function Planner({ students, rules, room, tables }: Props) {
     Array(tables.length * 2).fill(null),
   );
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [presses, setPresses] = useState(0);
 
   const seated = new Set(seats.filter((student) => student !== null));
   const waiting = students.filter((student) => !seated.has(student));
   const isSeated = seated.size > 0;
 
   function seatEveryone() {
+    setPresses(presses + 1);
     const result = arrange({ students, tables: tables.length, rules, previous: neighbours(seats) });
     if (!result.ok) return setProblem(result);
     glide(() => {
@@ -46,7 +48,8 @@ export function Planner({ students, rules, room, tables }: Props) {
       />
 
       <section className="class">
-        <div className="answer">
+        {/* A new one for every press, so a screen reader reads it again when the words are the same. */}
+        <div className="answer" key={presses}>
           {problem ? (
             <p role="alert">{explain(problem, tables.length * 2, students.length)}</p>
           ) : (
