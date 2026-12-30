@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { classOfItsOwn } from "./class-of-its-own";
 
 const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
+const saving = "/laerer?*";
 const seated = (page: Page) => page.locator(".desk .name b");
 const waiting = (page: Page) => page.getByRole("listitem");
 
@@ -22,6 +23,14 @@ test("one press gives everyone exactly one seat", async ({ page, hasTouch }) => 
   await expect(page.getByRole("status")).toHaveText("Alle 24 har fået en plads. Gemt.");
   await expect(waiting(page)).toHaveCount(0);
   expect((await seated(page).allTextContents()).toSorted()).toEqual(names.toSorted());
+});
+
+test("a screen reader hears who sits at which table", async ({ page }) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await button(page).click();
+  await expect(seated(page)).toHaveCount(24);
+  const first = page.getByRole("group", { name: "Bord 1", exact: true });
+  expect(await first.locator(".name b").allTextContents()).toEqual((await tables(page))[0]);
 });
 
 test("pressing again and again gives new plans, and never loses anyone", async ({ page }) => {
@@ -215,7 +224,7 @@ test("on a slow connection only the newest plan is sent, and I am told that it i
   await page.goto(await classOfItsOwn("Eksempel"));
   let sent = 0;
   const answers = Promise.withResolvers<void>();
-  await page.route("/laerer?*", async (route) => {
+  await page.route(saving, async (route) => {
     sent++;
     await answers.promise;
     await route.continue();
@@ -231,13 +240,13 @@ test("on a slow connection only the newest plan is sent, and I am told that it i
 
 test("when saving fails I am told, the plan stays, and I can try again", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
-  await page.route("/laerer?*", (route) => route.abort());
+  await page.route(saving, (route) => route.abort());
   await button(page).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Planen blev ikke gemt");
   await expect(seated(page)).toHaveCount(24);
   const plan = await tables(page);
 
-  await page.unroute("/laerer?*");
+  await page.unroute(saving);
   await page.getByRole("button", { name: "Gem igen" }).press("Enter");
   await expect(button(page)).toBeFocused();
   await expect(page.getByRole("status")).toContainText("Gemt.");
@@ -249,12 +258,28 @@ test("when saving fails I am told, the plan stays, and I can try again", async (
 test("if no answer ever comes, I am told after ten seconds", async ({ page }) => {
   await page.clock.install();
   await page.goto(await classOfItsOwn("Eksempel"));
-  await page.route("/laerer?*", () => {});
+  await page.route(saving, () => {});
   await button(page).click();
   await page.clock.runFor(9_000);
   await expect(page.getByText("Planen blev ikke gemt")).toHaveCount(0);
   await page.clock.runFor(1_500);
   await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
+});
+
+test("after a request that never got an answer, trying again works at once", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(await classOfItsOwn("Eksempel"));
+  let sent = 0;
+  // Only the first one hangs, like when the network is lost for a moment.
+  await page.route(saving, (route) => (sent++ === 0 ? undefined : route.continue()));
+  await button(page).click();
+  await page.clock.runFor(10_500);
+  await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
+  await page.getByRole("button", { name: "Gem igen" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  const plan = await tables(page);
+  await page.reload();
+  expect(await tables(page)).toEqual(plan);
 });
 
 test("the browser asks before closing only while something isn't saved", async ({ page }) => {
@@ -267,11 +292,11 @@ test("the browser asks before closing only while something isn't saved", async (
     });
   await page.goto(await classOfItsOwn("Eksempel"));
   expect(await asks()).toBe(false);
-  await page.route("/laerer?*", (route) => route.abort());
+  await page.route(saving, (route) => route.abort());
   await button(page).click();
   await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
   expect(await asks()).toBe(true);
-  await page.unroute("/laerer?*");
+  await page.unroute(saving);
   await page.getByRole("button", { name: "Gem igen" }).click();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
   expect(await asks()).toBe(false);
