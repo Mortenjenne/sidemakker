@@ -39,12 +39,6 @@ test("what the buttons do can't be done from outside, not even through another p
   for (const name of Object.keys(headers))
     if (/^:|^(host|connection|content-length)$/.test(name)) delete headers[name];
   const answer = await fetch(`${baseURL}/`, { method: "POST", body, headers });
-  console.log(
-    answer.status,
-    body.slice(0, 120),
-    JSON.stringify(headers),
-    (await answer.clone().text()).slice(0, 300),
-  );
   expect(await answer.text()).not.toMatch(/[2-9A-Z]{8}/);
 
   await page.reload();
