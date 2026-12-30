@@ -60,6 +60,7 @@ jobs:
       - run: sudo --preserve-env=PATH server/rehearsal.sh
       # Only when the user has switched it on: keeps exactly what was tested, for going live.
       - if: github.event_name == 'push' && vars.GO_LIVE == 'yes'
+        shell: bash
         run: |
           docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag "sidemakker:$GITHUB_SHA" .
           docker save "sidemakker:$GITHUB_SHA" | gzip > image.tar.gz
@@ -153,17 +154,32 @@ jobs:
       TARGET: ${{ secrets.LIVE_SSH_TARGET }}
       ADDRESS: ${{ secrets.LIVE_ADDRESS }}
       PLAN_PATH: ${{ secrets.LIVE_PLAN_PATH }}
+    defaults:
+      run:
+        # Written out, so that a failure in the middle of a line with "|" counts.
+        shell: bash
     steps:
+      # Two merges close together can finish in the wrong order, and an old run can be started again.
+      - name: Is this still the newest version?
+        id: newest
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" = "$GITHUB_SHA" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::There is a newer version, so this one doesn't go live"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.newest.outputs.yes == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.newest.outputs.yes == 'true'
         with:
           node-version-file: .node-version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.newest.outputs.yes == 'true'
         with:
           name: image
       - name: Put the tested image where the server can fetch it
+        if: steps.newest.outputs.yes == 'true'
         run: |
           image=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA
           docker load --input image.tar.gz
@@ -171,19 +187,27 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push --quiet "$image"
       - name: Ask the server to put it live. If it doesn't pass, the server goes back by itself
+        if: steps.newest.outputs.yes == 'true'
         env:
           KEY: ${{ secrets.LIVE_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.LIVE_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           (umask 077; echo "$KEY" > ~/.ssh/live; echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
-          ssh -i ~/.ssh/live -o BatchMode=yes -o StrictHostKeyChecking=yes "$TARGET" "deploy $GITHUB_SHA"
+          # Its own messages name the server, and everyone can read this log.
+          code=0
+          ssh -i ~/.ssh/live -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=15 "$TARGET" "deploy $GITHUB_SHA" 2>/dev/null || code=$?
+          [ "$code" != 255 ] || echo "::error::The connection to the server failed or was lost"
+          exit "$code"
       - name: Fetch the numbers from the version before
+        if: steps.newest.outputs.yes == 'true'
         continue-on-error: true
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=numbers&per_page=1" --jq '.artifacts[0].id // empty')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=numbers&per_page=100" --jq '[.artifacts[] | select(.workflow_run | .head_branch == "main" and .head_repository_id == .repository_id)][0].id // empty')
           [ -z "$id" ] || { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > before.zip && unzip -p before.zip numbers.json > before.json; }
       - name: Measure it, next to the version before
+        if: steps.newest.outputs.yes == 'true'
         run: node scripts/measure.mjs "$ADDRESS" before.json numbers.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

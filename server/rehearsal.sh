@@ -28,7 +28,8 @@ clean_up
 mkdir -p "$work"
 
 step() { printf '\n== %s\n' "$*"; }
-fail() { printf 'REHEARSAL FAILED: %s\n' "$*" >&2; exit 1; }
+# Everything here is made up, so the logs may be shown.
+fail() { tail -n 40 "$work"/logs/*.log >&2 || true; printf 'REHEARSAL FAILED: %s\n' "$*" >&2; exit 1; }
 must_fail() { if "$@"; then fail "this should have failed: $*"; fi; }
 running() { curl --silent --max-time 3 "http://$RANGE.10:3000/health"; }
 in_db() { docker exec -i "$NAME-db" psql -U postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
@@ -56,6 +57,7 @@ BACKUP_FOLDER=$work/backups
 BACKUP_KEY=$work/backup-key
 BACKUPS_TO_KEEP=3
 PATIENCE=12
+LOG_FOLDER=$work/logs
 DUMP="docker exec $NAME-db pg_dump -U postgres -Fc sidemakker"
 UNREACHABLE="$RANGE.1:5998 $RANGE.1:5999 $OUTSIDE.1:443"
 SETTINGS
@@ -102,6 +104,40 @@ SSH_ORIGINAL_COMMAND="deploy $A" server/key-command.sh
 step "A version that doesn't answer is replaced by the one before"
 must_fail server/deploy.sh "$BROKEN"
 [[ $(running) == *"$A"* ]] || fail "version A didn't come back"
+
+# Starts the broken version, and waits until it has taken the place of the good one.
+start_broken() {
+  setsid server/deploy.sh "$BROKEN" >"$work/seen" 2>&1 &
+  caller=$!
+  for _ in $(seq 100); do
+    [ "$(docker inspect --format '{{.Config.Image}}' "$NAME" 2>/dev/null)" = "$NAME:$BROKEN" ] && return
+    sleep 0.2
+  done
+  fail "the broken version never started"
+}
+
+step "A lost connection in the middle doesn't stop the way back"
+start_broken
+kill -KILL -- "-$caller"
+wait "$caller" 2>/dev/null || true
+for _ in $(seq 60); do [[ $(running) == *"$A"* ]] && break; sleep 0.5; done
+[[ $(running) == *"$A"* ]] || fail "version A didn't come back after a lost connection"
+flock -w 30 server/.deploy-lock true
+
+step "A server that was cut off in the middle finds the good version again the next time"
+start_broken
+pkill -KILL -f "deploy.sh $BROKEN --work"
+wait "$caller" 2>/dev/null || true
+[[ $(running) != *"$A"* ]] || fail "nothing was cut off"
+must_fail server/deploy.sh "$BROKEN"
+[[ $(running) == *"$A"* ]] || fail "version A was lost"
+
+step "GitHub is told what happened, but never what the programs said"
+printf 'FROM %s\nUSER root\nRUN echo "do \\$\\$ begin raise exception \x27Alma lives here\x27; end \\$\\$;" > db/migrations/999-bad.sql\nUSER node\n' "$NAME:$B" |
+  docker build --quiet --tag "$NAME:$BAD_CHANGE" - >/dev/null
+told=$(server/deploy.sh "$BAD_CHANGE" 2>&1) && fail "this should have failed"
+grep -q "Alma lives here" "$work"/logs/*.log || fail "the reason isn't in the log on the server"
+[[ $told != *Alma* && $told != *"$RANGE"* ]] || fail "GitHub was told too much"
 
 step "A change to the database that fails stops everything, and the running version isn't touched"
 started=$(docker inspect --format '{{.State.StartedAt}}' "$NAME")

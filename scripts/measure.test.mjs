@@ -30,6 +30,12 @@ test("an address that doesn't answer is only errors", async () => {
   assert.equal(numbers.errors, 150);
 });
 
+test("only numbers are taken from the file with those from before", () => {
+  const now = { "Start page": { half: 12, most: 30, errors: 0, bytes: 900 } };
+  const odd = { "Start page": { half: "::error::x", most: null, errors: {}, bytes: 800 } };
+  assert.match(table(now, odd), /\| 12 ms \| 30 ms \| 0 \| 900 B \(800 B\) \|/);
+});
+
 test("the table shows the numbers from before in brackets, if there are any", () => {
   const now = { "Start page": { half: 12, most: 30, errors: 0, bytes: 900 } };
   assert.match(table(now), /\| Start page \| 12 ms \| 30 ms \| 0 \| 900 B \|/);

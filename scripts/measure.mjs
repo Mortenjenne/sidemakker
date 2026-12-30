@@ -41,8 +41,9 @@ export async function measurePage(url, expected) {
   };
 }
 
+/** The numbers from before come from a file, so anything but a number is left out. */
 const compare = (now, before, unit) =>
-  before === undefined ? `${now}${unit}` : `${now}${unit} (${before}${unit})`;
+  !Number.isFinite(before) ? `${now}${unit}` : `${now}${unit} (${before}${unit})`;
 
 /** A table for people. The numbers in brackets are from the version before. */
 export function table(now, before = {}) {

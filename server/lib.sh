@@ -8,6 +8,6 @@ SETTINGS=${SIDEMAKKER_SETTINGS:-$HERE/settings}
 source "$SETTINGS"
 
 : "${NAME:?}" "${IMAGE:?}" "${NETWORK:?}" "${ADDRESS:?}" "${APP_SETTINGS:?}" "${MIGRATE_SETTINGS:?}"
-: "${BACKUP_FOLDER:?}" "${BACKUP_KEY:?}" "${DUMP:?}" "${UNREACHABLE:?}"
+: "${BACKUP_FOLDER:?}" "${BACKUP_KEY:?}" "${DUMP:?}" "${UNREACHABLE:?}" "${LOG_FOLDER:?}"
 
 say() { echo "$(date -u +%H:%M:%S) $*"; }
