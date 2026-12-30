@@ -1,7 +1,17 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "categories": { "correctness": "error", "suspicious": "error" },
-  "rules": { "complexity": ["error", { "max": 15 }] },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "complexity": [
+      "error",
+      {
+        "max": 15
+      }
+    ]
+  },
   "overrides": [
     {
       "files": ["src/seating/**"],
@@ -36,7 +46,12 @@
       }
     },
     {
-      "files": ["src/app/plan/**", "src/app/seat-drawing*", "src/server/published-plan*"],
+      "files": [
+        "src/app/plan/**",
+        "src/app/seat-drawing*",
+        "src/server/published-plan*",
+        "src/shows/**"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -44,7 +59,7 @@
             "patterns": [
               {
                 "group": ["**/seating", "**/seating/**", "**/laerer/**", "**/server/planner*"],
-                "message": "What students see must never be able to reach the teacher's rules."
+                "message": "What students see must never be able to reach the teacher's rules. The same goes for a show."
               }
             ]
           }

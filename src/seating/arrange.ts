@@ -105,7 +105,7 @@ function pairUp(choices: Choices, pairsNeeded: number, random: () => number): nu
   const { fresh, repeated, required } = choices;
   const isEnough = (partners: number[]) =>
     countPairs(partners) >= pairsNeeded &&
-    required.every(([a, b]) => a !== -1 && partners[a] === b);
+    required.every(([a, b]) => a !== -1 && b !== -1 && partners[a] === b);
 
   const withoutRepeats = mostPairs(fresh, pairAtRandom(fresh, random));
   if (isEnough(withoutRepeats)) return withoutRepeats;
