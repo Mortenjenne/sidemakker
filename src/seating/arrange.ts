@@ -38,6 +38,7 @@ export function arrange(task: Task): Arrangement {
   const missing = task.students.length - tables * 2;
   if (missing > 0) return { ok: false, reason: "seats", missing };
 
+  checkLocks(task);
   const students = shuffle(task.students, random);
   const lockedSeats = [...(task.locked?.values() ?? [])];
   const tablesInUse = new Set(lockedSeats.map(tableOf)).size;
@@ -46,6 +47,20 @@ export function arrange(task: Task): Arrangement {
   const partners = pairUp(findChoices(task, students), students.length - mostTables, random);
   if (!partners) return { ok: false, reason: "rules" };
   return { ok: true, seats: giveSeats(task, students, partners, random) };
+}
+
+/** A lock that can't be right is a mistake in the app, and would make a student disappear. */
+function checkLocks({ students, tables, locked }: Task) {
+  if (!locked) return;
+  const seats = new Set(locked.values());
+  const inClass = new Set(students);
+  if (seats.size < locked.size) throw new Error("Two students are locked to the same seat");
+  for (const [student, seat] of locked) {
+    if (!inClass.has(student)) throw new Error("A locked student isn't in the class");
+    if (!Number.isInteger(seat) || seat < 0 || seat >= tables * 2) {
+      throw new Error("A student is locked to a seat that isn't there");
+    }
+  }
 }
 
 const tableOf = (seat: number) => Math.floor(seat / 2);
@@ -103,59 +118,70 @@ function sameTable(locked: ReadonlyMap<StudentId, number>, a: StudentId, b: Stud
 /** The partner of each student, -1 for the one who sits alone. Null if it can't be done. */
 function pairUp(choices: Choices, pairsNeeded: number, random: () => number): number[] | null {
   const { fresh, repeated, required } = choices;
-  const isEnough = (partners: number[]) =>
-    countPairs(partners) >= pairsNeeded &&
+  const follow = (partners: number[]) =>
     required.every(([a, b]) => a !== -1 && b !== -1 && partners[a] === b);
 
-  const withoutRepeats = mostPairs(fresh, pairAtRandom(fresh, random));
-  if (isEnough(withoutRepeats)) return withoutRepeats;
-  if (!isEnough(mostPairs(alsoAllow(fresh, repeated), withoutRepeats))) return null;
-
-  // Some must meet again. Which ones is up to chance, and some choices need more pairs than others,
-  // so take the best of a few. Each pair that meets again can only make room for one more pair.
-  const fewestPossible = pairsNeeded - countPairs(withoutRepeats);
-  let best: number[] | null = null;
-  let fewest = Infinity;
-  for (let i = 0; i < TRIES && fewest > fewestPossible; i++) {
-    const partners = addRepeats(fresh, shuffle(repeated, random), withoutRepeats, isEnough);
-    const repeats = repeated.filter(([a, b]) => partners[a] === b).length;
-    if (repeats < fewest) {
-      best = partners;
-      fewest = repeats;
-    }
-  }
-  return best;
+  // Whoever must sit together can sit with nobody else, so more pairs never pull them apart.
+  const start = mostPairs(fresh, pairAtRandom(fresh, random));
+  if (!follow(start)) return null;
+  return new FewestRepeats(fresh, shuffle(repeated, random), pairsNeeded).from(start);
 }
-
-const TRIES = 20;
 
 const countPairs = (partners: number[]) => partners.filter((partner) => partner !== -1).length / 2;
 
-/** Lets one pair at a time meet again, until there is a partner for everyone. */
-function addRepeats(
-  fresh: number[][],
-  repeated: [number, number][],
-  start: number[],
-  isEnough: (partners: number[]) => boolean,
-): number[] {
-  const canPair = alsoAllow(fresh, []);
-  let partners = start;
-  for (const [a, b] of repeated) {
-    if (isEnough(partners)) break;
-    canPair[a]!.push(b);
-    canPair[b]!.push(a);
-    partners = mostPairs(canPair, partners);
-  }
-  return partners;
-}
+/**
+ * Finds a way for everyone with as few old neighbours as possible, and is certain that fewer
+ * can't be done. Letting one more old pair meet can only make room for one more pair, so a choice
+ * that doesn't is a waste. It first looks for a way without waste, then with one, and so on.
+ */
+class FewestRepeats {
+  readonly #canPair: number[][];
 
-function alsoAllow(fresh: number[][], pairs: [number, number][]): number[][] {
-  const canPair = fresh.map((others) => [...others]);
-  for (const [a, b] of pairs) {
-    canPair[a]!.push(b);
-    canPair[b]!.push(a);
+  constructor(
+    fresh: number[][],
+    private readonly repeated: [number, number][],
+    private readonly pairsNeeded: number,
+  ) {
+    this.#canPair = fresh.map((others) => [...others]);
   }
-  return canPair;
+
+  from(start: number[]): number[] | null {
+    if (!this.#canReach(0, start)) return null;
+    for (let waste = 0; waste <= this.repeated.length; waste++) {
+      const found = this.#search(0, start, waste);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /** Would there be enough if every old pair from here on could meet? If not, stop looking. */
+  #canReach(next: number, partners: number[]): boolean {
+    const all = this.#canPair.map((others) => [...others]);
+    for (const [a, b] of this.repeated.slice(next)) {
+      all[a]!.push(b);
+      all[b]!.push(a);
+    }
+    return countPairs(mostPairs(all, partners)) >= this.pairsNeeded;
+  }
+
+  #search(next: number, partners: number[], waste: number): number[] | null {
+    const missing = this.pairsNeeded - countPairs(partners);
+    if (missing <= 0) return partners;
+    if (!this.#canReach(next, partners)) return null;
+    for (let i = next; i + missing <= this.repeated.length; i++) {
+      const [a, b] = this.repeated[i]!;
+      this.#canPair[a]!.push(b);
+      this.#canPair[b]!.push(a);
+      const more = mostPairs(this.#canPair, partners);
+      const isWaste = countPairs(more) === countPairs(partners);
+      const found =
+        isWaste && waste === 0 ? null : this.#search(i + 1, more, isWaste ? waste - 1 : waste);
+      if (found) return found;
+      this.#canPair[a]!.pop();
+      this.#canPair[b]!.pop();
+    }
+    return null;
+  }
 }
 
 /** Takes the students one by one and gives each a random partner among those who are left. */

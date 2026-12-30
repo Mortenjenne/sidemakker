@@ -134,6 +134,8 @@ test("every name glides from the list to its seat", async ({ page }) => {
       .map(({ effect }) => effect!.getTiming().duration);
   });
   expect(glides).toEqual(Array(24).fill(520));
+  // A name on its way past a button must not catch the press.
+  await expect(seated(page).first()).toHaveCSS("pointer-events", "none");
 });
 
 test("pressing again in the middle of a glide turns the names from where they are", async ({

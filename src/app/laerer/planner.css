@@ -107,6 +107,11 @@
   font-weight: 600;
 }
 
+/* A name that glides past a button must not catch the press. */
+.planner .name b {
+  pointer-events: none;
+}
+
 /* Those who are waiting, as name tags. */
 .waiting {
   display: flex;

@@ -238,3 +238,13 @@ test("everyone gets to sit alone sooner or later", () => {
   }
   expect(wasAlone.size).toBe(23);
 });
+
+const lock = (...locks: [string, number][]) =>
+  run({ students: names(4), tables: 2, locked: new Map(locks) });
+
+test("a lock that can't be right is refused loudly, so nobody disappears", () => {
+  expect(() => lock(["s0", 1], ["s1", 1])).toThrow("same seat");
+  expect(() => lock(["gone", 1])).toThrow("isn't in the class");
+  expect(() => lock(["s0", 4])).toThrow("isn't there");
+  expect(() => lock(["s0", -1])).toThrow("isn't there");
+});

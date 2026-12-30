@@ -165,3 +165,23 @@ test("is just as right when some students keep their seats", () => {
   expect(answers.yes).toBeGreaterThan(100);
   expect(answers.no).toBeGreaterThan(100);
 });
+
+test("a whole class gets as few old neighbours every time, not only when lucky", () => {
+  let hadTo = 0;
+  for (let i = 0; i < 150; i++) {
+    const students = Array.from({ length: 14 }, (_, s) => `s${s}`);
+    const everyPair = students.flatMap((a, s) => students.slice(s + 1).map((b): Pair => [a, b]));
+    const previous = students.flatMap((a, s): Pair[] => (s % 2 ? [] : [[a, students[s + 1]!]]));
+    // Most pairs are forbidden, but the old neighbours never are, so there is always a way.
+    const old = new PairSet(previous);
+    const apart = everyPair.filter(([a, b]) => !old.has(a, b) && Math.random() < 0.82);
+    const repeats = Array.from({ length: 12 }, () => {
+      const result = arrange({ students, tables: 7, rules: { apart, together: [] }, previous });
+      return result.ok ? brokenRules(result.seats, previous).length : -1;
+    });
+    const about = JSON.stringify({ apart, repeats });
+    expect(new Set(repeats).size, about).toBe(1);
+    if (repeats[0]! > 0) hadTo++;
+  }
+  expect(hadTo).toBeGreaterThan(50);
+});

@@ -30,11 +30,9 @@ Not checked: a real phone, Safari, Firefox and a real screen reader.
 
 ## Ticket 6: find a seat
 
-1. Open http://localhost:3000/plan/eksempel on a phone and on a computer.
+1. Publish a plan as in ticket 9, and open it on a phone and on a computer.
 2. Ask someone who hasn't seen it to find Sebastian. It should take a few seconds.
 3. Open http://localhost:3000/plan/forkert to see what a wrong code looks like.
-
-The box on the start page doesn't lead to the plan yet. That comes with ticket 9.
 
 Not checked: a real phone, Safari, Firefox, a real screen reader, and someone who sees the page for the first time.
 
@@ -75,3 +73,18 @@ Ideas that weren't built:
 
 - Save on the device as well, so a plan also survives a closed browser without a connection.
 - Tell the teacher if the plan was changed on another device.
+
+## Ticket 9: the whole journey
+
+1. Open http://localhost:3000/laerer on the computer and press "Giv alle en plads".
+2. Press "Udgiv". A yellow card shows the class's code.
+3. Open the start page on a phone and type the code. You see the same plan.
+4. Press "Bland igen" on the computer and load the page on the phone again: the old plan is still there, and the card says so.
+5. Press "Udgiv igen" and load the phone again. Now it has the new plan. The code is the same.
+
+Not checked: a real phone, Safari, Firefox, and a whole class on one real school network. Someone who guesses codes is slowed down after 40 wrong ones in ten minutes from the same address.
+
+Ideas that weren't built:
+
+- A QR code to show on the big screen. It is a later ticket.
+- "Opdateret i dag" on the student page, so a student knows that the plan is the newest.

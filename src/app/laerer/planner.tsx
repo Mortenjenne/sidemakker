@@ -64,15 +64,19 @@ export function Planner({
       />
 
       <section className="class">
-        {/* A new one for every press, so a screen reader reads it again when the words are the same. */}
-        <div className="answer" key={presses}>
+        <div className="answer">
           {problem ? (
-            <p role="alert">{explain(problem, tables.length * 2, students.length)}</p>
+            <p role="alert" key={presses}>
+              {explain(problem, tables.length * 2, students.length)}
+            </p>
           ) : (
             <p role="status">
-              {waiting.length > 0
-                ? texts.planner.waiting(waiting.length)
-                : describe(tables.map((_, i) => [nameAt(i * 2), nameAt(i * 2 + 1)]))}{" "}
+              {/* New words for every press, so a screen reader reads them again when they are the same. */}
+              <span key={presses}>
+                {waiting.length > 0
+                  ? texts.planner.waiting(waiting.length)
+                  : describe(tables.map((_, i) => [nameAt(i * 2), nameAt(i * 2 + 1)]))}
+              </span>{" "}
               {isSeated && saving !== "failed" && (
                 <span key={saving} className={saving}>
                   {texts.planner[saving]}
