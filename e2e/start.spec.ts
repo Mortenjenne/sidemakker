@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 const box = (page: Page) => page.getByRole("textbox", { name: "Klassens kode" });
 const button = (page: Page) => page.getByRole("button", { name: "Find min plads" });

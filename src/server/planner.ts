@@ -1,4 +1,4 @@
-import type { Sql } from "postgres";
+import type { ISql, Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 
@@ -14,6 +14,8 @@ export type PlannerData = {
   tables: Spot[];
   /** Empty when the class has no plan yet. */
   seats: Seats;
+  /** Null until the class has a published plan. */
+  published: { code: string; isNewest: boolean } | null;
 };
 
 const danish = new Intl.Collator("da");
@@ -39,7 +41,10 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
     sql<{ width: number; depth: number; tables: Spot[] }[]>`
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${classId})`,
-    sql<{ seats: Seats }[]>`select seats from drafts where class_id = ${classId}`,
+    sql<{ seats: Seats; code: string | null; isNewest: boolean }[]>`
+      select seats, code, published_at >= saved_at as "isNewest"
+      from drafts left join published using (class_id)
+      where class_id = ${classId}`,
   ]);
   if (!people || !room) return null;
 
@@ -52,6 +57,7 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
     room: { width, depth },
     tables,
     seats: draft?.seats ?? [],
+    published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
   };
 }
 
@@ -67,7 +73,7 @@ export type NewPlan = {
  * class, the same student twice or another number of seats than the room has, and to one that
  * arrives after a newer one from the same page.
  */
-export async function saveDraft(sql: Sql, { classId, seats, turn }: NewPlan): Promise<boolean> {
+export async function saveDraft(sql: ISql, { classId, seats, turn }: NewPlan): Promise<boolean> {
   const saved = await sql`
     insert into drafts (class_id, seats, page, number)
     select classes.id, ${seats}::uuid[], ${turn.page}::uuid, ${turn.number}
@@ -79,7 +85,10 @@ export async function saveDraft(sql: Sql, { classId, seats, turn }: NewPlan): Pr
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
     on conflict (class_id) do update set
-      seats = excluded.seats, page = excluded.page, number = excluded.number, saved_at = now()
+      seats = excluded.seats, page = excluded.page, number = excluded.number,
+      -- The same plan once more is not a newer plan than the one that is published.
+      saved_at = case
+        when drafts.seats = excluded.seats then drafts.saved_at else clock_timestamp() end
       where drafts.page <> excluded.page or drafts.number < excluded.number
     returning class_id`;
   return saved.length === 1;

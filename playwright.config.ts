@@ -20,7 +20,10 @@ export default defineConfig({
   webServer: {
     // Every run starts with a new database, so it also shows that an empty one can be set up.
     command: `node scripts/fresh-database.mjs sidemakker_e2e_test && pnpm start --port ${port}`,
-    env: { DATABASE_URL: databaseUrl },
+    env: {
+      DATABASE_URL: databaseUrl,
+      STUDENT_DATABASE_URL: databaseUrl.replace("//postgres@", "//sidemakker_student@"),
+    },
     url: `http://localhost:${port}`,
   },
 });

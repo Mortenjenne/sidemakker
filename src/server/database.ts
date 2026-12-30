@@ -1,21 +1,30 @@
 import postgres, { type Sql } from "postgres";
 
-let connection: Sql | undefined;
+const connections = new Map<string, Sql>();
 
 /** Connects the first time it is needed, so the app can be built without a database. */
-export function database(): Sql {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is missing. See .env.example.");
-  connection ??= postgres(url, {
-    // Give up quickly, so the teacher is told instead of left waiting.
+function connect(setting: "DATABASE_URL" | "STUDENT_DATABASE_URL"): Sql {
+  const known = connections.get(setting);
+  if (known) return known;
+  const url = process.env[setting];
+  if (!url) throw new Error(`${setting} is missing. See .env.example.`);
+  const sql = postgres(url, {
+    // Give up quickly, so people are told instead of left waiting.
     connect_timeout: 5,
     connection: { statement_timeout: 5_000 },
     // And try again every second, so everything works as soon as the database is back.
     backoff: 1,
     onnotice: () => {},
   });
-  return connection;
+  connections.set(setting, sql);
+  return sql;
 }
+
+/** For the teacher's page. */
+export const database = () => connect("DATABASE_URL");
+
+/** For the student page. This user can read published plans and nothing else. */
+export const studentDatabase = () => connect("STUDENT_DATABASE_URL");
 
 /** A little less than the browser's patience. */
 const PATIENCE = 8_000;

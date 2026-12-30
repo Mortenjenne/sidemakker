@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { classOfItsOwn } from "./class-of-its-own";
+import { expect, test, type Page } from "./test";
+import { classOfItsOwn } from "./made-up";
 
 const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
 const saving = "/laerer/gem";
@@ -20,7 +20,7 @@ test("one press gives everyone exactly one seat", async ({ page, hasTouch }) => 
   const names = await waiting(page).allTextContents();
 
   await (hasTouch ? button(page).tap() : button(page).click());
-  await expect(page.getByRole("status")).toHaveText("Alle 24 har fået en plads. Gemt.");
+  await expect(page.getByRole("status").first()).toHaveText("Alle 24 har fået en plads. Gemt.");
   await expect(waiting(page)).toHaveCount(0);
   expect((await seated(page).allTextContents()).toSorted()).toEqual(names.toSorted());
 });
@@ -82,7 +82,7 @@ test("with an odd number, exactly one sits alone and is named", async ({ page })
   await expect(seated(page)).toHaveCount(23);
   const alone = (await tables(page)).filter((names) => names.length === 1);
   expect(alone).toHaveLength(1);
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("status").first()).toHaveText(
     `Alle 23 har fået en plads. ${alone[0]?.[0]} sidder alene. Gemt.`,
   );
 });
@@ -107,7 +107,10 @@ test("names fit at their tables, and nothing scrolls sideways", async ({ page })
   await page.goto(await classOfItsOwn("Eksempel"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(24);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)));
+  // Settled, because a movement also ends when the page replaces what was moving.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map(({ finished }) => finished)),
+  );
   const wrong = await seated(page).evaluateAll((all) =>
     all.flatMap((name) => {
       const text = name.getBoundingClientRect();
@@ -198,7 +201,7 @@ test("the plan is still there after a reload and on another device", async ({ pa
   const address = await classOfItsOwn("Eksempel");
   await page.goto(address);
   await button(page).click();
-  await expect(page.getByRole("status")).toContainText("Gemt.");
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
   const plan = await tables(page);
 
   await page.reload();
@@ -212,7 +215,7 @@ test("the plan is still there after a reload and on another device", async ({ pa
 test("of many quick presses, the plan on the screen is the one that is saved", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
   for (let i = 0; i < 6; i++) await button(page).click();
-  await expect(page.getByRole("status")).toContainText("Gemt.");
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
   const plan = await tables(page);
   await page.reload();
   expect(await tables(page)).toEqual(plan);
@@ -249,7 +252,7 @@ test("when saving fails I am told, the plan stays, and I can try again", async (
   await page.unroute(saving);
   await page.getByRole("button", { name: "Gem igen" }).press("Enter");
   await expect(button(page)).toBeFocused();
-  await expect(page.getByRole("status")).toContainText("Gemt.");
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
   expect(await tables(page)).toEqual(plan);
   await page.reload();
   expect(await tables(page)).toEqual(plan);

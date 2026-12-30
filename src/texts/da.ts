@@ -7,6 +7,8 @@ export const da = {
     hint: "Du får koden af din lærer.",
     find: "Find min plads",
     empty: "Skriv klassens kode i feltet først.",
+    failed: "Vi kan ikke hente planen lige nu. Prøv igen om lidt.",
+    busy: "Der bliver prøvet mange koder lige nu. Vent lidt, og prøv igen.",
     unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
   },
   plan: {
@@ -16,25 +18,18 @@ export const da = {
     table: (number: number) => `Bord ${number}`,
     nextTo: (name: string) => `med ${name}`,
     alone: "alene",
-    none: "Her er ingen plan",
-    noneText: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
-  },
-  planner: {
-    title: "Hvem sidder hvor?",
-    seat: "Giv alle en plads",
-    again: "Bland igen",
-    waiting: (students: number) => `${students} elever venter på en plads.`,
-    seated: (students: number) => `Alle ${students} har fået en plads.`,
-    seatedButOne: (students: number, alone: string) =>
-      `Alle ${students} har fået en plads. ${alone} sidder alene.`,
-    saving: "Gemmer …",
-    saved: "Gemt.",
-    failed: "Planen blev ikke gemt. Den er her, til du lukker siden.",
-    retry: "Gem igen",
-    missing: (missing: number, seats: number, students: number) =>
-      `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
-      `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
-    impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",
+    none: {
+      title: "Her er ingen plan",
+      text: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+    },
+    busy: {
+      title: "Vent et øjeblik",
+      text: "Der bliver prøvet mange koder lige nu. Prøv igen om lidt.",
+    },
+    failed: {
+      title: "Vi kan ikke hente planen",
+      text: "Det er ikke dig, der har gjort noget forkert. Prøv igen om lidt.",
+    },
   },
   notFound: {
     title: "Her er ingen plads",

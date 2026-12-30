@@ -57,6 +57,7 @@ All on 2026-12-30.
 - The show needs a calm version for people who are sensitive to motion, and must not flash rapidly.
 - Positions and sizes are stored in real units (such as centimetres), not screen pixels.
 - A room's shape is stored as data, not built into the code, so real rooms can replace the square without a rewrite.
+- A class gets its code the first time a plan is published, and keeps it when a new plan is published.
 - A class code opens that class's plan and nothing else. Codes are random, hard to guess and protected against repeated guessing.
 - Class pages tell search engines not to list them.
 - A class can have more students than a room has seats. The app must say so.

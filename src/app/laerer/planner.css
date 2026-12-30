@@ -2,7 +2,7 @@
   display: grid;
   grid-template-rows: auto auto 1fr;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 14px;
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
@@ -11,7 +11,7 @@
 }
 
 .planner h1 {
-  margin: 14px 0 0;
+  margin: 8px 0 0;
   font-size: clamp(1.85rem, 1.2rem + 2.2vw, 3rem);
 }
 
@@ -47,7 +47,7 @@
   justify-content: space-between;
 }
 
-.retry {
+.press.small {
   flex: none;
   min-height: 44px;
   padding: 8px 16px;
@@ -57,6 +57,54 @@
 .answer [role="alert"] {
   color: var(--wrong);
   font-weight: 550;
+}
+
+/* What the students can see. */
+.publishing :is(.refused, .unknown) {
+  color: var(--wrong);
+  font-weight: 600;
+}
+
+/* Red on yellow is hard to read. */
+.has-code :is(.refused, .unknown) {
+  color: #8f0d16;
+}
+
+.for-students {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+/* The code is large enough to be read out, or written on the board. */
+.has-code {
+  padding: 9px 10px 10px 15px;
+  border-radius: 14px;
+  background: var(--brand);
+}
+
+.has-code p {
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.has-code strong {
+  display: block;
+  font:
+    650 1.5rem/1.15 ui-monospace,
+    "SF Mono",
+    Consolas,
+    monospace;
+  letter-spacing: 0.05em;
+}
+
+.for-students a {
+  padding: 10px 6px;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* A name that glides past a button must not catch the press. */

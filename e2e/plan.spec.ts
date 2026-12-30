@@ -1,6 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { publishedPlan } from "./made-up";
+import { expect, test } from "./test";
 
-const address = "/plan/eksempel";
+let code: string;
+let address: string;
+
+test.beforeAll(async () => {
+  code = await publishedPlan();
+  address = `/plan/${code}`;
+});
 
 test("every name can be read at its table, without scrolling sideways", async ({ page }) => {
   await page.goto(address);
@@ -122,7 +129,7 @@ test("the page is one small piece of HTML without JavaScript", async ({ page }) 
 });
 
 test("search engines are told not to list the plan", async ({ request }) => {
-  const response = await request.get("/plan/EKSE%20MPEL");
+  const response = await request.get(`/plan/${code.slice(0, 4).toLowerCase()}%20${code.slice(4)}`);
   expect(response.status()).toBe(200);
   expect(response.headers()["x-robots-tag"]).toContain("noindex");
   expect(response.headers()["cache-control"]).toBe("no-store");
@@ -139,7 +146,7 @@ test("a code without a plan leads back to the box", async ({ page }) => {
 test("an address that was cut off gives the app's ordinary page", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => problems.push(message.text()));
-  for (const cutOff of ["/plan", "/plan/eksempel/mere"]) {
+  for (const cutOff of ["/plan", `${address}/mere`]) {
     const response = await page.goto(cutOff, { waitUntil: "networkidle" });
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("link", { name: "Skriv en kode" })).toBeVisible();
@@ -154,6 +161,6 @@ test("an address that was cut off gives the app's ordinary page", async ({ page 
 test("the plan's address can't end up in the log through the image service", async ({
   request,
 }) => {
-  const response = await request.get("/_next/image?url=/plan/eksempel&w=64&q=75");
+  const response = await request.get(`/_next/image?url=${address}&w=64&q=75`);
   expect(response.status()).toBe(404);
 });
