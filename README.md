@@ -8,6 +8,7 @@ A web app where a teacher makes seating plans, and the class watches the seats b
 - [Design](docs/DESIGN.md): how it should look and feel
 - [Technology](docs/TECH.md): tools, security, speed and build order
 - [Quality gate](docs/QUALITY.md): how a change reaches main
+- [Going live](docs/SERVER.md): how a version reaches the server, and what must be ready first
 - [Try it](docs/TRY-IT.md): what is built so far, and how to try it
 - [Working principles](docs/WORKING-PRINCIPLES.md): how we build with Claude
 

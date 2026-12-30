@@ -143,6 +143,10 @@ Learned while building, from ticket 5 on:
 - **The teacher's texts are in a file of their own,** `src/texts/da-teacher.ts`. Otherwise the scripts of the start page would tell a curious student that there are rules.
 - Codes have 8 characters from 28 letters and digits, which gives 378 billion.
 
+- **The teacher's page is behind a password until there is a real login.** The browser asks for it. `src/proxy.ts` stands at the door, and saving and publishing check it themselves as well, so forgetting the door for a new address can't open it. Without a password in the settings, or with one under 20 characters, the page is closed.
+- **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.
+- Going live, the way back and the backups are described in [SERVER.md](SERVER.md). They are rehearsed on every pull request, but switched off.
+
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 
 Sources: [Node.js schedule](https://github.com/nodejs/Release), [SvelteKit page options](https://svelte.dev/docs/kit/page-options), [Postgres versions](https://www.postgresql.org/support/versioning/), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
