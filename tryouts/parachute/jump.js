@@ -41,7 +41,9 @@ function facing(head, face) {
   const up = head.clone().normalize();
   const side = up.clone().cross(face).normalize();
   const front = side.clone().cross(up);
-  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, front));
+  return new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(side, up, front),
+  );
 }
 
 const UP = V(0, 1, 0);
@@ -60,7 +62,9 @@ export class Jump {
     const out = i === 0 ? 0 : 6.5 + i * 0.95;
     this.p1 = V(Math.cos(round) * out - 8, 195 + (i % 5) * 2.2, Math.sin(round) * out + 20);
     // Then they spread out, so there is room for the parachutes.
-    this.p2 = this.p1.clone().add(V(5 + Math.cos(round) * out * 0.35, -52, 3 + Math.sin(round) * out * 0.35));
+    this.p2 = this.p1
+      .clone()
+      .add(V(5 + Math.cos(round) * out * 0.35, -52, 3 + Math.sin(round) * out * 0.35));
     this.seat = seatOf(i).setY(SITTING);
     // They come in from each their own side, so two parachutes over one table never touch.
     this.gate = this.seat.clone().add(V(i % 2 ? 3.4 : -3.4, 6.4, 1.6));
@@ -80,8 +84,15 @@ export class Jump {
       local.z = THREE.MathUtils.lerp(-0.25, 1.3, steps ** 2.6);
     }
     const heading = Math.PI / 2 - ease(steps, 0.35, 1) * 1.05;
-    const breathing = blend(POSES.stand, POSES.ready, 0.25 + 0.12 * Math.sin(t * 2 + this.i) + ease(t, 3.3, 4));
-    const body = steps > 0 ? blend(breathing, running(steps * 13 + this.i), Math.min(1, steps * 5)) : breathing;
+    const breathing = blend(
+      POSES.stand,
+      POSES.ready,
+      0.25 + 0.12 * Math.sin(t * 2 + this.i) + ease(t, 3.3, 4),
+    );
+    const body =
+      steps > 0
+        ? blend(breathing, running(steps * 13 + this.i), Math.min(1, steps * 5))
+        : breathing;
     if (steps > 0) local.y += Math.abs(Math.sin(steps * 13)) * 0.05 - 0.05;
     return {
       position: planeAt(t).add(local),
@@ -94,16 +105,36 @@ export class Jump {
 
   #dive(t) {
     const since = t - this.exit;
-    const position = way(this.p0, V(SPEED, 2.5, 7), this.p1, V(6, -72, 4), this.open - this.exit, since);
-    const ahead = way(this.p0, V(SPEED, 2.5, 7), this.p1, V(6, -72, 4), this.open - this.exit, since + 0.05);
+    const position = way(
+      this.p0,
+      V(SPEED, 2.5, 7),
+      this.p1,
+      V(6, -72, 4),
+      this.open - this.exit,
+      since,
+    );
+    const ahead = way(
+      this.p0,
+      V(SPEED, 2.5, 7),
+      this.p1,
+      V(6, -72, 4),
+      this.open - this.exit,
+      since + 0.05,
+    );
     const speed = ahead.sub(position).normalize();
     const flat = V(speed.x, 0, speed.z).normalize();
 
     const jumping = facing(UP, V(0.55, 0, 0.84));
     const falling = facing(V(flat.x, 0.12, flat.z), V(0, -1, 0));
-    const roll = new THREE.Quaternion().setFromAxisAngle(UP, Math.sin(t * 0.8 + this.i * 1.3) * 0.5 + ease(since, 3.4, 5) * Math.PI * 2 * (this.i % 4 === 0));
+    const roll = new THREE.Quaternion().setFromAxisAngle(
+      UP,
+      Math.sin(t * 0.8 + this.i * 1.3) * 0.5 +
+        ease(since, 3.4, 5) * Math.PI * 2 * (this.i % 4 === 0),
+    );
     const diving = facing(speed.clone().addScaledVector(flat, 0.18), flat).multiply(roll);
-    const turn = jumping.slerp(falling, ease(since, 0.15, 1.15)).slerp(diving, ease(since, 1.7, 2.9));
+    const turn = jumping
+      .slerp(falling, ease(since, 0.15, 1.15))
+      .slerp(diving, ease(since, 1.7, 2.9));
 
     let body = blend(POSES.leap, POSES.fall, ease(since, 0.35, 1.1));
     body = blend(body, POSES.dive, ease(since, 1.8, 2.9));
@@ -115,7 +146,12 @@ export class Jump {
     body.kneeL += tug(3) * 1.6;
     body.kneeR += tug(4) * 1.6;
     body.legL[0] += tug(5);
-    return { position, turn: turn.slerp(facing(flat, V(0, -1, 0)), ease(t, this.open - 1, this.open)), body, canopy: 0 };
+    return {
+      position,
+      turn: turn.slerp(facing(flat, V(0, -1, 0)), ease(t, this.open - 1, this.open)),
+      body,
+      canopy: 0,
+    };
   }
 
   #heading(t) {
@@ -131,8 +167,19 @@ export class Jump {
     const left = 1 - ease(s, 0, 1);
     const angle = this.round + (this.i % 2 ? -1 : 1) * 2.6 * (1 - left);
     const radius = this.radius * left;
-    const height = way(V(0, this.p2.y, 0), V(0, -15, 0), V(0, this.gate.y, 0), V(0, -2.4, 0), to - from, t - from).y;
-    return V(this.gate.x + Math.cos(angle) * radius, height, this.gate.z + Math.sin(angle) * radius);
+    const height = way(
+      V(0, this.p2.y, 0),
+      V(0, -15, 0),
+      V(0, this.gate.y, 0),
+      V(0, -2.4, 0),
+      to - from,
+      t - from,
+    ).y;
+    return V(
+      this.gate.x + Math.cos(angle) * radius,
+      height,
+      this.gate.z + Math.sin(angle) * radius,
+    );
   }
 
   #underCanopy(t) {
@@ -140,7 +187,15 @@ export class Jump {
     let position;
     if (since < 1.6) position = way(this.p1, V(6, -72, 4), this.p2, V(2, -15, 1), 1.6, since);
     else if (t < this.land - 3.4) position = this.#glideAt(t);
-    else position = way(this.gate, V(this.i % 2 ? -0.7 : 0.7, -2.4, -0.3), this.seat, V(0, -0.5, 0), 3.4, t - this.land + 3.4);
+    else
+      position = way(
+        this.gate,
+        V(this.i % 2 ? -0.7 : 0.7, -2.4, -0.3),
+        this.seat,
+        V(0, -0.5, 0),
+        3.4,
+        t - this.land + 3.4,
+      );
 
     const glide = Math.max(this.open + 1.7, Math.min(t, this.land - 3.7));
     const heading = this.#heading(glide);
@@ -149,7 +204,9 @@ export class Jump {
     const upright = facing(UP, face);
 
     // The jolt: from head first to hanging, swinging past and back again.
-    const swing = Math.exp(-since * 1.25) * Math.cos(since * 3.6) * 0.95 + Math.sin(t * 1.5 + this.i) * 0.05 * (1 - home);
+    const swing =
+      Math.exp(-since * 1.25) * Math.cos(since * 3.6) * 0.95 +
+      Math.sin(t * 1.5 + this.i) * 0.05 * (1 - home);
     const lean = (this.i % 2 ? -1 : 1) * 0.3 * ease(t, this.open + 2, this.open + 5) * (1 - home);
     const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-swing, 0, lean));
     const flatOut = facing(face, V(0, -1, 0));
@@ -162,23 +219,40 @@ export class Jump {
     body = blend(body, POSES.sit, ease(t, this.land - 1.1, this.land - 0.05));
 
     const out = ease(since, 0.05, 0.95);
-    const pop = since > 0.5 ? 1 + Math.exp(-(since - 0.5) * 3) * Math.sin((since - 0.5) * 9) * 0.12 : 1;
+    const pop =
+      since > 0.5 ? 1 + Math.exp(-(since - 0.5) * 3) * Math.sin((since - 0.5) * 9) * 0.12 : 1;
     const packed = ease(t, this.land - 1.5, this.land - 0.35);
-    return { position, turn, body, canopy: out * pop * (1 - packed), canopyTurn: upright.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-swing * 0.25, 0, lean))) };
+    return {
+      position,
+      turn,
+      body,
+      canopy: out * pop * (1 - packed),
+      canopyTurn: upright
+        .clone()
+        .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-swing * 0.25, 0, lean))),
+    };
   }
 
   #seated(t, everyone) {
     const since = t - this.land;
     // The chair gives a little under the weight.
     const give = Math.exp(-since * 5) * Math.sin(since * 14) * 0.035;
-    const happy = Math.max(ease(since, 0.35, 0.8) * (1 - ease(since, 1.5, 2.2)), ease(t, everyone, everyone + 0.5) * (1 - ease(t, everyone + 2.6, everyone + 3.4)));
+    const happy = Math.max(
+      ease(since, 0.35, 0.8) * (1 - ease(since, 1.5, 2.2)),
+      ease(t, everyone, everyone + 0.5) * (1 - ease(t, everyone + 2.6, everyone + 3.4)),
+    );
     const body = blend(POSES.sit, POSES.cheer, happy);
     if (happy > 0) {
       body.armL[1] += Math.sin(t * 9 + this.i) * 0.16 * happy;
       body.armR[1] += Math.sin(t * 9 + this.i + 1) * 0.16 * happy;
     }
     body.neck += Math.sin(t * 0.8 + this.i * 1.7) * 0.05;
-    return { position: this.seat.clone().setY(SITTING - give), turn: facing(UP, V(0, 0, -1)), body, canopy: 0 };
+    return {
+      position: this.seat.clone().setY(SITTING - give),
+      turn: facing(UP, V(0, 0, -1)),
+      body,
+      canopy: 0,
+    };
   }
 
   at(t, everyone = Infinity) {

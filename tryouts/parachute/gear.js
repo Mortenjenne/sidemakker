@@ -2,7 +2,6 @@
 import * as THREE from "three";
 
 const CELLS = 9;
-const WIDTH = 5.6;
 const DEPTH = 2.3;
 /** How high the canopy flies above the shoulders. */
 export const LINES = 4.1;
@@ -12,7 +11,13 @@ function canopyShape() {
   const points = [];
   const faces = [];
   const profile = [
-    [0.5, -0.02], [0.44, 0.2], [0.2, 0.3], [-0.2, 0.2], [-0.5, 0.02], [-0.2, -0.03], [0.2, -0.06],
+    [0.5, -0.02],
+    [0.44, 0.2],
+    [0.2, 0.3],
+    [-0.2, 0.2],
+    [-0.5, 0.02],
+    [-0.2, -0.03],
+    [0.2, -0.06],
   ];
   const STEPS = CELLS * 4;
   for (let i = 0; i <= STEPS; i++) {
@@ -22,7 +27,11 @@ function canopyShape() {
     const puff = 0.72 + 0.28 * Math.abs(Math.sin((i / 4) * Math.PI));
     for (const [along, up] of profile) {
       const out = 3.2 + (up > 0 ? up * puff : up) * 1.0;
-      points.push(Math.sin(arch) * out, Math.cos(arch) * out - 3.2, along * DEPTH * (1 - 0.28 * (side * 2) ** 2));
+      points.push(
+        Math.sin(arch) * out,
+        Math.cos(arch) * out - 3.2,
+        along * DEPTH * (1 - 0.28 * (side * 2) ** 2),
+      );
     }
   }
   const ring = profile.length;
@@ -66,14 +75,22 @@ function lineShape() {
 export class Parachutes {
   constructor(colours) {
     this.group = new THREE.Group();
-    const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+    const cloth = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.6,
+      side: THREE.DoubleSide,
+    });
     this.canopies = new THREE.InstancedMesh(canopyShape(), cloth, colours.length);
     this.canopies.castShadow = true;
     this.canopies.frustumCulled = false;
     colours.forEach((colour, i) => this.canopies.setColorAt(i, colour));
     this.group.add(this.canopies);
 
-    const thread = new THREE.LineBasicMaterial({ color: 0xf2ede4, transparent: true, opacity: 0.55 });
+    const thread = new THREE.LineBasicMaterial({
+      color: 0xf2ede4,
+      transparent: true,
+      opacity: 0.55,
+    });
     const lines = lineShape();
     this.lines = colours.map(() => {
       const line = new THREE.LineSegments(lines, thread);
@@ -89,7 +106,9 @@ export class Parachutes {
   place(i, position, turn, open) {
     const isOut = open > 0.01;
     this.lines[i].visible = isOut;
-    const size = isOut ? new THREE.Vector3(0.12 + 0.88 * open, 0.35 + 0.65 * open, 0.25 + 0.75 * open) : new THREE.Vector3(0, 0, 0);
+    const size = isOut
+      ? new THREE.Vector3(0.12 + 0.88 * open, 0.35 + 0.65 * open, 0.25 + 0.75 * open)
+      : new THREE.Vector3(0, 0, 0);
     this.at.compose(position, turn, size);
     this.canopies.setMatrixAt(i, this.at);
     this.lines[i].matrix.copy(this.at);
@@ -101,10 +120,16 @@ export class Parachutes {
   }
 }
 
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
 /** The plane flies along +x. The door is on the side towards +z, and the floor is at height 0. */
 export function buildPlane() {
   const plane = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.45, metalness: 0.15 });
+  const paint = new THREE.MeshStandardMaterial({
+    color: 0xeef0f2,
+    roughness: 0.45,
+    metalness: 0.15,
+  });
   const inside = new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: 0.9 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xffd400, roughness: 0.5 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.7 });
@@ -114,7 +139,6 @@ export function buildPlane() {
     plane.add(mesh);
     return mesh;
   };
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const LENGTH = 8;
   const H = 2.15;
   const HALF = 1.05;
@@ -133,9 +157,21 @@ export function buildPlane() {
   }
   add(box(6.4, 0.08, 0.42), dark, -0.3, 0.45, -HALF + 0.24);
 
-  const nose = add(new THREE.SphereGeometry(1, 24, 16).scale(1.75, 1.12, 1.12), paint, 4.62, H / 2, 0);
+  const nose = add(
+    new THREE.SphereGeometry(1, 24, 16).scale(1.75, 1.12, 1.12),
+    paint,
+    4.62,
+    H / 2,
+    0,
+  );
   nose.castShadow = false;
-  const tail = add(new THREE.CylinderGeometry(0.28, 1.12, 5, 20).rotateZ(Math.PI / 2).scale(1, 1, 0.95), paint, -6.55, H / 2 + 0.12, 0);
+  const tail = add(
+    new THREE.CylinderGeometry(0.28, 1.12, 5, 20).rotateZ(Math.PI / 2).scale(1, 1, 0.95),
+    paint,
+    -6.55,
+    H / 2 + 0.12,
+    0,
+  );
   tail.castShadow = false;
   add(box(1.6, 2.3, 0.12), yellow, -8.3, 2.3, 0);
   add(box(1.3, 0.1, 4.6), paint, -8.2, 1.5, 0);
@@ -156,7 +192,13 @@ export function buildPlane() {
 
   const door = add(box(1.8, H, 0.08), yellow, 0, H / 2, HALF + 0.05);
   const lampOf = (colour, x) => {
-    const lamp = add(new THREE.SphereGeometry(0.085, 16, 12), new THREE.MeshBasicMaterial({ color: colour }), x, H - 0.25, HALF - 0.08);
+    const lamp = add(
+      new THREE.SphereGeometry(0.085, 16, 12),
+      new THREE.MeshBasicMaterial({ color: colour }),
+      x,
+      H - 0.25,
+      HALF - 0.08,
+    );
     return lamp;
   };
   add(box(0.52, 0.28, 0.08), dark, 1.35, H - 0.25, HALF - 0.04);

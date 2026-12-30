@@ -68,9 +68,24 @@ export function buildRoom() {
 
   const chairs = TABLES.flatMap((_, i) => [seatOf(i * 2), seatOf(i * 2 + 1)]);
   const yellow = matt(0xffd400);
-  many(group, yellow, [0.42, 0.05, 0.4], chairs.map(({ x, z }) => [x, SEAT_HEIGHT - 0.05, z + 0.03]));
-  many(group, yellow, [0.42, 0.34, 0.05], chairs.map(({ x, z }) => [x, 0.78, z + 0.27]));
-  many(group, matt(0x3b4047), [0.34, 0.42, 0.3], chairs.map(({ x, z }) => [x, 0.2, z + 0.03]));
+  many(
+    group,
+    yellow,
+    [0.42, 0.05, 0.4],
+    chairs.map(({ x, z }) => [x, SEAT_HEIGHT - 0.05, z + 0.03]),
+  );
+  many(
+    group,
+    yellow,
+    [0.42, 0.34, 0.05],
+    chairs.map(({ x, z }) => [x, 0.78, z + 0.27]),
+  );
+  many(
+    group,
+    matt(0x3b4047),
+    [0.34, 0.42, 0.3],
+    chairs.map(({ x, z }) => [x, 0.2, z + 0.03]),
+  );
 
   // Lamps low along the walls, so the room is the brightest thing in the whole city.
   const glow = new THREE.PointLight(0xffe2a0, 60, 26, 1.6);

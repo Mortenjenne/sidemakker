@@ -6,7 +6,7 @@ import { Jump, TIMES, canopyOver, ease, planeAt } from "./jump.js";
 import { FrameTimer } from "./frame-timer.js";
 import { NAMES } from "./names.js";
 import { buildRoom } from "./room.js";
-import { SUN, buildWorld } from "./world.js";
+import { buildWorld } from "./world.js";
 
 const DETAIL = {
   lav: { ratio: 0.75, shadows: 0, houses: 1600, clouds: 14, round: 4 },
@@ -45,7 +45,13 @@ function nameTag(name) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const tag = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false, toneMapped: false }),
+    new THREE.SpriteMaterial({
+      map: texture,
+      depthTest: false,
+      transparent: true,
+      fog: false,
+      toneMapped: false,
+    }),
   );
   tag.scale.set(1.75, 0.383, 1);
   tag.renderOrder = 10;
@@ -56,7 +62,11 @@ function build(count, level) {
   const detail = DETAIL[level];
   const canvas = document.createElement("canvas");
   find("stage").replaceChildren(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: level !== "lav", powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: level !== "lav",
+    powerPreference: "high-performance",
+  });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = detail.shadows > 0;
@@ -92,12 +102,26 @@ function build(count, level) {
       const now = jump.at(t, end + 0.4);
       const position = now.hidden ? away : now.position;
       crowd.place(i, position, now.turn, now.body);
-      parachutes.place(i, now.canopy > 0 ? canopyOver(now, now.canopy) : away, now.canopyTurn ?? now.turn, now.canopy);
+      parachutes.place(
+        i,
+        now.canopy > 0 ? canopyOver(now, now.canopy) : away,
+        now.canopyTurn ?? now.turn,
+        now.canopy,
+      );
       // Seen close by, the big name at the bottom is enough until the end.
-      const shown = count > 2 ? ease(t, jump.land + 0.1, jump.land + 0.5) : ease(t, end + 4, end + 5);
+      const shown =
+        count > 2 ? ease(t, jump.land + 0.1, jump.land + 0.5) : ease(t, end + 4, end + 5);
       tags[i].visible = shown > 0;
       tags[i].material.opacity = shown;
-      tags[i].position.copy(jump.seat).add(new THREE.Vector3(i % 2 ? 0.12 : -0.12, 1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 3, end + 6)), -ease(t, end + 3, end + 6) * (i % 2 ? 0.28 : 0.72)));
+      tags[i].position
+        .copy(jump.seat)
+        .add(
+          new THREE.Vector3(
+            i % 2 ? 0.12 : -0.12,
+            1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 3, end + 6)),
+            -ease(t, end + 3, end + 6) * (i % 2 ? 0.28 : 0.72),
+          ),
+        );
     });
     crowd.done();
     parachutes.done();
@@ -166,7 +190,8 @@ function play(count, level, { from = 0, to } = {}) {
       last = now;
       mine.drawAt(Math.min(t, until));
       const { calls, triangles } = mine.renderer.info.render;
-      find("numbers").textContent = `${timer.now()} billeder/s · langsomst ${timer.slowest()} · ${count} hoppere · detaljer: ${level} · ${calls} kald · ${Math.round(triangles / 1000)}k trekanter`;
+      find("numbers").textContent =
+        `${timer.now()} billeder/s · langsomst ${timer.slowest()} · ${count} hoppere · detaljer: ${level} · ${calls} kald · ${Math.round(triangles / 1000)}k trekanter`;
       if (t < until) mine.request = requestAnimationFrame(frame);
       else resolve(timer.result());
       return undefined;
@@ -189,7 +214,10 @@ function menu(text = "") {
 
 async function watch(count) {
   const result = await play(count, find("level").value);
-  if (result) menu(`Sidste visning: ${result.average} billeder i sekundet i gennemsnit, ${result.slow} i den langsomste tyvendedel.`);
+  if (result)
+    menu(
+      `Sidste visning: ${result.average} billeder i sekundet i gennemsnit, ${result.slow} i den langsomste tyvendedel.`,
+    );
 }
 
 /** Plays the hardest twenty seconds three times, with more to draw each time. */
@@ -198,9 +226,17 @@ async function measure() {
   for (const level of Object.keys(DETAIL)) {
     const result = await play(24, level, MEASURE);
     if (!result) return;
-    rows.push(`${level.padEnd(7)} ${String(result.average).padStart(4)} i snit   ${String(result.slow).padStart(4)} i den langsomste tyvendedel   ${result.slow >= 30 ? "godt nok" : "for langsomt"}`);
+    rows.push(
+      `${level.padEnd(7)} ${String(result.average).padStart(4)} i snit   ${String(result.slow).padStart(4)} i den langsomste tyvendedel   ${result.slow >= 30 ? "godt nok" : "for langsomt"}`,
+    );
   }
-  menu([`24 hoppere, billeder i sekundet, ${innerWidth} x ${innerHeight}`, ...rows, `Grafikkort: ${graphicsCard()}`].join("\n"));
+  menu(
+    [
+      `24 hoppere, billeder i sekundet, ${innerWidth} x ${innerHeight}`,
+      ...rows,
+      `Grafikkort: ${graphicsCard()}`,
+    ].join("\n"),
+  );
 }
 
 find("one").addEventListener("click", () => watch(1));

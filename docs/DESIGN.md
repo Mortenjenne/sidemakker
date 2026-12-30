@@ -42,6 +42,13 @@ Proposed by Claude, not confirmed:
 - **The parachutes** open one after another over the city, and a counter shows how many are still in the air.
 - **The landing** stays slow and clear, two by two, because that is the moment everyone waits for.
 
+All of this can be seen in the tryout in `tryouts/parachute`. The user hasn't judged it yet. What we learned from building it:
+
+- **Look up, not only down.** Seen from above, the class is lost against the city. From just below the first jumper, everyone else falls towards you out of the plane.
+- **One jumper needs the camera close, a class needs it far away.** They are two different films. Only the start and the way down can be shared.
+- **The name belongs at the bottom of the screen, very large.** A name over a chair can't be read from the back row. The small ones only help at the end.
+- **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
+
 ## What makes an app like this feel cheap
 
 Avoid all of these:

@@ -130,3 +130,15 @@ Learned while building, from ticket 5 on:
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 
 Sources: [Node.js schedule](https://github.com/nodejs/Release), [SvelteKit page options](https://svelte.dev/docs/kit/page-options), [Postgres versions](https://www.postgresql.org/support/versioning/), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+The parachute jump, from the tryout in `tryouts/parachute`:
+
+- **Everything alike is drawn in one go** (three.js calls it instancing): all helmets, all arms, all houses. A whole class then takes about as many drawing calls as one jumper.
+- **Every moment is worked out from the time alone,** not from the moment before. A slow computer skips pictures but never falls behind, and any second can be looked at by itself.
+- **Not measured yet: the classroom's computer.** The tryout has a button that does it and three levels of detail to choose from. How to do it is in its [README](../tryouts/parachute/README.md).
+
+| Level        | Slowest twentieth, pictures per second | Average | Good enough |
+| ------------ | -------------------------------------- | ------- | ----------- |
+| Few details  | not measured                           |         |             |
+| Medium       | not measured                           |         |             |
+| Many details | not measured                           |         |             |

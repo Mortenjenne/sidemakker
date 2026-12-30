@@ -23,16 +23,131 @@ export const STAND = {
 
 export const POSES = {
   stand: STAND,
-  ready: pose({ spine: 0.35, neck: -0.3, armL: [-0.5, 0.35], armR: [0.4, 0.3], elbowL: 0.9, elbowR: 0.8, legL: [-0.5, 0.08], legR: [0.25, 0.08], kneeL: 0.75, kneeR: 0.45 }),
-  leap: pose({ spine: 0.1, chest: -0.2, neck: -0.25, armL: [-2.5, 0.5], armR: [-2.2, 0.7], elbowL: 0.25, elbowR: 0.35, legL: [-0.9, 0.1], legR: [0.75, 0.1], kneeL: 0.9, kneeR: 0.5 }),
-  fall: pose({ spine: -0.22, chest: -0.2, neck: -0.45, armL: [-1.5, 1.25], armR: [-1.5, 1.25], elbowL: 1.0, elbowR: 1.0, legL: [0.2, 0.32], legR: [0.2, 0.32], kneeL: 0.85, kneeR: 0.85 }),
-  dive: pose({ spine: -0.05, chest: -0.05, neck: -0.35, armL: [0.42, 0.2], armR: [0.42, 0.2], elbowL: 0.12, elbowR: 0.12, legL: [0.06, 0.05], legR: [0.02, 0.05], kneeL: 0.08, kneeR: 0.14 }),
-  pull: pose({ spine: -0.1, chest: -0.1, neck: -0.1, armL: [-1.5, 1.2], armR: [0.15, 0.5], elbowL: 0.9, elbowR: 1.9, legL: [0.15, 0.3], legR: [0.15, 0.3], kneeL: 0.8, kneeR: 0.8 }),
-  hang: pose({ spine: 0.05, neck: 0.18, armL: [-2.75, 0.32], armR: [-2.75, 0.32], elbowL: 0.55, elbowR: 0.55, legL: [-0.25, 0.09], legR: [-0.05, 0.09], kneeL: 0.4, kneeR: 0.3 }),
-  brake: pose({ spine: 0.12, neck: 0.3, armL: [-0.7, 0.35], armR: [-0.7, 0.35], elbowL: 0.9, elbowR: 0.9, legL: [-0.75, 0.1], legR: [-0.6, 0.1], kneeL: 0.7, kneeR: 0.6 }),
-  touch: pose({ spine: 0.4, neck: -0.1, armL: [-0.6, 0.5], armR: [-0.6, 0.5], elbowL: 0.7, elbowR: 0.7, legL: [-1.0, 0.12], legR: [-1.0, 0.12], kneeL: 1.35, kneeR: 1.35 }),
-  sit: pose({ spine: 0.04, neck: 0.02, armL: [-0.75, 0.12], armR: [-0.75, 0.12], elbowL: 0.95, elbowR: 0.95, legL: [-1.52, 0.1], legR: [-1.52, 0.1], kneeL: 1.5, kneeR: 1.5 }),
-  cheer: pose({ spine: -0.08, chest: -0.1, neck: -0.2, armL: [-2.8, 0.45], armR: [-2.8, 0.45], elbowL: 0.3, elbowR: 0.3, legL: [-1.52, 0.1], legR: [-1.52, 0.1], kneeL: 1.5, kneeR: 1.5 }),
+  ready: pose({
+    spine: 0.35,
+    neck: -0.3,
+    armL: [-0.5, 0.35],
+    armR: [0.4, 0.3],
+    elbowL: 0.9,
+    elbowR: 0.8,
+    legL: [-0.5, 0.08],
+    legR: [0.25, 0.08],
+    kneeL: 0.75,
+    kneeR: 0.45,
+  }),
+  leap: pose({
+    spine: 0.1,
+    chest: -0.2,
+    neck: -0.25,
+    armL: [-2.5, 0.5],
+    armR: [-2.2, 0.7],
+    elbowL: 0.25,
+    elbowR: 0.35,
+    legL: [-0.9, 0.1],
+    legR: [0.75, 0.1],
+    kneeL: 0.9,
+    kneeR: 0.5,
+  }),
+  fall: pose({
+    spine: -0.22,
+    chest: -0.2,
+    neck: -0.45,
+    armL: [-1.5, 1.25],
+    armR: [-1.5, 1.25],
+    elbowL: 1.0,
+    elbowR: 1.0,
+    legL: [0.2, 0.32],
+    legR: [0.2, 0.32],
+    kneeL: 0.85,
+    kneeR: 0.85,
+  }),
+  dive: pose({
+    spine: -0.05,
+    chest: -0.05,
+    neck: -0.35,
+    armL: [0.42, 0.2],
+    armR: [0.42, 0.2],
+    elbowL: 0.12,
+    elbowR: 0.12,
+    legL: [0.06, 0.05],
+    legR: [0.02, 0.05],
+    kneeL: 0.08,
+    kneeR: 0.14,
+  }),
+  pull: pose({
+    spine: -0.1,
+    chest: -0.1,
+    neck: -0.1,
+    armL: [-1.5, 1.2],
+    armR: [0.15, 0.5],
+    elbowL: 0.9,
+    elbowR: 1.9,
+    legL: [0.15, 0.3],
+    legR: [0.15, 0.3],
+    kneeL: 0.8,
+    kneeR: 0.8,
+  }),
+  hang: pose({
+    spine: 0.05,
+    neck: 0.18,
+    armL: [-2.75, 0.32],
+    armR: [-2.75, 0.32],
+    elbowL: 0.55,
+    elbowR: 0.55,
+    legL: [-0.25, 0.09],
+    legR: [-0.05, 0.09],
+    kneeL: 0.4,
+    kneeR: 0.3,
+  }),
+  brake: pose({
+    spine: 0.12,
+    neck: 0.3,
+    armL: [-0.7, 0.35],
+    armR: [-0.7, 0.35],
+    elbowL: 0.9,
+    elbowR: 0.9,
+    legL: [-0.75, 0.1],
+    legR: [-0.6, 0.1],
+    kneeL: 0.7,
+    kneeR: 0.6,
+  }),
+  touch: pose({
+    spine: 0.4,
+    neck: -0.1,
+    armL: [-0.6, 0.5],
+    armR: [-0.6, 0.5],
+    elbowL: 0.7,
+    elbowR: 0.7,
+    legL: [-1.0, 0.12],
+    legR: [-1.0, 0.12],
+    kneeL: 1.35,
+    kneeR: 1.35,
+  }),
+  sit: pose({
+    spine: 0.04,
+    neck: 0.02,
+    armL: [-0.75, 0.12],
+    armR: [-0.75, 0.12],
+    elbowL: 0.95,
+    elbowR: 0.95,
+    legL: [-1.52, 0.1],
+    legR: [-1.52, 0.1],
+    kneeL: 1.5,
+    kneeR: 1.5,
+  }),
+  cheer: pose({
+    spine: -0.08,
+    chest: -0.1,
+    neck: -0.2,
+    armL: [-2.8, 0.45],
+    armR: [-2.8, 0.45],
+    elbowL: 0.3,
+    elbowR: 0.3,
+    legL: [-1.52, 0.1],
+    legR: [-1.52, 0.1],
+    kneeL: 1.5,
+    kneeR: 1.5,
+  }),
 };
 
 function pose(changes) {
@@ -44,10 +159,10 @@ const mix = (a, b, t) => a + (b - a) * t;
 /** Somewhere between two poses. */
 export function blend(a, b, t) {
   const result = {};
-  for (const joint of Object.keys(STAND)) {
-    result[joint] = Array.isArray(a[joint])
-      ? [mix(a[joint][0], b[joint][0], t), mix(a[joint][1], b[joint][1], t)]
-      : mix(a[joint], b[joint], t);
+  for (const name of Object.keys(STAND)) {
+    result[name] = Array.isArray(a[name])
+      ? [mix(a[name][0], b[name][0], t), mix(a[name][1], b[name][1], t)]
+      : mix(a[name], b[name], t);
   }
   return result;
 }
@@ -97,32 +212,72 @@ function buildSkeleton() {
 const capsule = (radius, length, detail) =>
   new THREE.CapsuleGeometry(radius, length, detail, detail * 2);
 
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const at = (geometry, x, y, z) => geometry.translate(x, y, z);
+
 /** What hangs on each joint: shape, where on the joint, and which colour. */
 function partsFor(bones, detail) {
-  const at = (geometry, x, y, z) => geometry.translate(x, y, z);
   const limb = (bone, radius, length, colour) => ({
     bone,
     geometry: at(capsule(radius, length, detail), 0, -length / 2 - radius * 0.4, 0),
     colour,
   });
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const both = (make) => [make(bones.left), make(bones.right)];
   return [
-    { bone: bones.root, geometry: at(capsule(0.135, 0.06, detail).rotateZ(Math.PI / 2), 0, 0, 0), colour: SUIT },
-    { bone: bones.spine, geometry: at(capsule(0.13, 0.16, detail).scale(1.12, 1, 0.86), 0, 0.12, 0), colour: SUIT },
-    { bone: bones.chest, geometry: at(capsule(0.155, 0.15, detail).scale(1.18, 1, 0.84), 0, 0.12, 0), colour: SUIT },
+    {
+      bone: bones.root,
+      geometry: at(capsule(0.135, 0.06, detail).rotateZ(Math.PI / 2), 0, 0, 0),
+      colour: SUIT,
+    },
+    {
+      bone: bones.spine,
+      geometry: at(capsule(0.13, 0.16, detail).scale(1.12, 1, 0.86), 0, 0.12, 0),
+      colour: SUIT,
+    },
+    {
+      bone: bones.chest,
+      geometry: at(capsule(0.155, 0.15, detail).scale(1.18, 1, 0.84), 0, 0.12, 0),
+      colour: SUIT,
+    },
     // The straps and the parachute bag carry the jumper's own colour, and so does the helmet.
     { bone: bones.chest, geometry: at(box(0.27, 0.4, 0.11), 0, 0.04, -0.165), colour: "own" },
     { bone: bones.chest, geometry: at(box(0.055, 0.36, 0.05), 0.09, 0.1, 0.125), colour: "own" },
     { bone: bones.chest, geometry: at(box(0.055, 0.36, 0.05), -0.09, 0.1, 0.125), colour: "own" },
-    { bone: bones.neck, geometry: at(new THREE.SphereGeometry(0.145, detail * 3, detail * 2).scale(0.95, 1.08, 1.06), 0, 0.13, 0), colour: "own" },
-    { bone: bones.neck, geometry: at(new THREE.SphereGeometry(0.132, detail * 3, detail * 2).scale(0.9, 0.62, 0.92), 0, 0.125, 0.046), colour: DARK, shiny: true },
+    {
+      bone: bones.neck,
+      geometry: at(
+        new THREE.SphereGeometry(0.145, detail * 3, detail * 2).scale(0.95, 1.08, 1.06),
+        0,
+        0.13,
+        0,
+      ),
+      colour: "own",
+    },
+    {
+      bone: bones.neck,
+      geometry: at(
+        new THREE.SphereGeometry(0.132, detail * 3, detail * 2).scale(0.9, 0.62, 0.92),
+        0,
+        0.125,
+        0.046,
+      ),
+      colour: DARK,
+      shiny: true,
+    },
     ...both(({ arm }) => limb(arm, 0.063, 0.2, "own")),
     ...both(({ elbow }) => limb(elbow, 0.052, 0.19, SUIT)),
-    ...both(({ elbow }) => ({ bone: elbow, geometry: at(capsule(0.052, 0.05, detail), 0, -0.3, 0.01), colour: DARK })),
+    ...both(({ elbow }) => ({
+      bone: elbow,
+      geometry: at(capsule(0.052, 0.05, detail), 0, -0.3, 0.01),
+      colour: DARK,
+    })),
     ...both(({ leg }) => limb(leg, 0.088, 0.3, SUIT)),
     ...both(({ knee }) => limb(knee, 0.066, 0.3, SUIT)),
-    ...both(({ knee }) => ({ bone: knee, geometry: at(capsule(0.06, 0.14, detail).rotateX(Math.PI / 2), 0, -0.42, 0.055), colour: DARK })),
+    ...both(({ knee }) => ({
+      bone: knee,
+      geometry: at(capsule(0.06, 0.14, detail).rotateX(Math.PI / 2), 0, -0.42, 0.055),
+      colour: DARK,
+    })),
   ];
 }
 

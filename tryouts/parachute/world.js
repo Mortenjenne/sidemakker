@@ -104,9 +104,16 @@ function city(count) {
       // Low houses next to the school, so it can be seen, and lower again towards the edge of the city.
       const tall = far < 2 ? 7 : 26 * Math.max(0.15, 1 - far / 26);
       const height = 6 + next() ** 3 * tall;
-      place.compose(new THREE.Vector3(x, -4.5, z), turn, new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6));
+      place.compose(
+        new THREE.Vector3(x, -4.5, z),
+        turn,
+        new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6),
+      );
       houses.setMatrixAt(i, place);
-      houses.setColorAt(i, colour.setHSL(0.02 + next() * 0.07, 0.22 + next() * 0.2, 0.2 + next() * 0.2));
+      houses.setColorAt(
+        i,
+        colour.setHSL(0.02 + next() * 0.07, 0.22 + next() * 0.2, 0.2 + next() * 0.2),
+      );
       i++;
     }
   }
@@ -140,7 +147,13 @@ function ground() {
   texture.offset.set(0.5 - ((SIZE / 116) % 1) + 0.05, 0.5 - ((SIZE / 116) % 1) + 0.05);
   const plane = new THREE.Mesh(
     new THREE.CircleGeometry(SIZE / 2, 48),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 1, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.18 }),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 1,
+      emissive: 0xffffff,
+      emissiveMap: texture,
+      emissiveIntensity: 0.18,
+    }),
   );
   plane.rotation.x = -Math.PI / 2;
   plane.position.y = -4.5;
@@ -153,7 +166,14 @@ function school() {
   const brick = new THREE.MeshStandardMaterial({ color: 0x8c4a35, roughness: 0.95 });
   const roof = new THREE.MeshStandardMaterial({ color: 0x4b5158, roughness: 0.95 });
   const add = (w, h, d, x, z) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [brick, brick, roof, roof, brick, brick]);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
+      brick,
+      brick,
+      roof,
+      roof,
+      brick,
+      brick,
+    ]);
     mesh.position.set(x, -4.5 + h / 2, z);
     mesh.receiveShadow = true;
     group.add(mesh);
