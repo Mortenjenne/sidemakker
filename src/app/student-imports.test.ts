@@ -1,0 +1,41 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { expect, test } from "vitest";
+
+const src = join(import.meta.dirname, "..");
+/** Any way to name another file: from "x", import "x", import("x"), import(`x`) and require("x"). */
+const IMPORT = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*["'`]([^"'`]+)["'`]/g;
+
+function fileFor(from: string, name: string): string {
+  const base = join(dirname(from), name.replace(/\.js$/, ""));
+  const found = [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")].find(
+    (file) => existsSync(file) && /\.\w+$/.test(file),
+  );
+  if (!found) throw new Error(`${relative(src, from)} imports ${name}, and there is no such file`);
+  return found;
+}
+
+/** Every file of ours that a page is made of, however far away it is imported. */
+function everythingBehind(start: string): string[] {
+  const seen = new Set([start]);
+  for (const file of seen) {
+    for (const [, name] of readFileSync(file, "utf8").matchAll(IMPORT)) {
+      if (name?.startsWith(".")) seen.add(fileFor(file, name));
+    }
+  }
+  return [...seen].map((file) => relative(src, file));
+}
+
+test("the student page can't reach the teacher's rules, not even through another file", () => {
+  const files = everythingBehind(join(src, "app/plan/[code]/route.tsx"));
+  expect(files).toContain("app/seat-drawing.tsx");
+  expect(files).toContain("room/room.ts");
+  const forbidden = files.filter((file) => /^seating\/|\/laerer\/|^server\/planner/.test(file));
+  expect(forbidden).toEqual([]);
+});
+
+test("the search above does find the rules when they are there", () => {
+  const files = everythingBehind(join(src, "app/laerer/page.tsx"));
+  expect(files).toContain("seating/arrange.ts");
+  expect(files).toContain("server/planner.ts");
+});

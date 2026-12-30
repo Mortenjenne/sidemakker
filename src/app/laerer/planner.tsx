@@ -25,6 +25,7 @@ export function Planner({
   );
   const [problem, setProblem] = useState<Problem | null>(null);
   const { saving, savePlan } = useSaving(save);
+  const [presses, setPresses] = useState(0);
 
   const names = new Map(students.map(({ id, name }) => [id, name]));
   const nameAt = (seat: number) => names.get(seats[seat] ?? "") ?? null;
@@ -32,6 +33,7 @@ export function Planner({
   const isSeated = waiting.length < students.length;
 
   function seatEveryone() {
+    setPresses(presses + 1);
     const result = arrange({
       students: students.map(({ id }) => id),
       tables: tables.length,
@@ -59,7 +61,8 @@ export function Planner({
       />
 
       <section className="class">
-        <div className="answer">
+        {/* A new one for every press, so a screen reader reads it again when the words are the same. */}
+        <div className="answer" key={presses}>
           {problem ? (
             <p role="alert">{explain(problem, tables.length * 2, students.length)}</p>
           ) : (

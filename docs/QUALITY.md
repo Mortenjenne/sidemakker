@@ -153,7 +153,7 @@ The gate grows with the app, and each check is added together with the first fea
 
 | When         | What                                                                                                                                                                                                                    |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every commit | Formatting, lint, types, the rules for which parts may know each other, tests, and a search for passwords, keys and private words                                                                                       |
+| Every commit | Formatting, lint, types, the rules for which parts may know each other, a search through everything the student page is made of, tests, and a search for passwords, keys and private words                              |
 | Pull request | The same checks except private words, tests against a real Postgres, a build of the app and journeys through it in Chrome in phone and computer size, CodeQL, a check of new packages, and a stop if last night was red |
 | Every night  | The tests, those of the database and the browser journeys ten times over, and a check of all packages for known security holes. A red night opens one issue, and a green night closes it                                |
 
