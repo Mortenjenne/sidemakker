@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { texts } from "../texts";
 import "./app.css";
+import { look } from "./look";
 
 export const metadata: Metadata = {
   title: texts.name,
@@ -15,7 +16,10 @@ export const viewport: Viewport = { themeColor: "#f3efe6" };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang={texts.language}>
-      <body>{children}</body>
+      <body>
+        <style>{look}</style>
+        {children}
+      </body>
     </html>
   );
 }

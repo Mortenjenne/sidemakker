@@ -9,6 +9,16 @@ export const da = {
     empty: "Skriv klassens kode i feltet først.",
     unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
   },
+  plan: {
+    title: "Find din plads",
+    board: "Tavle",
+    everyone: "Alle fra A til Å",
+    table: (number: number) => `Bord ${number}`,
+    nextTo: (name: string) => `med ${name}`,
+    alone: "alene",
+    none: "Her er ingen plan",
+    noneText: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+  },
   notFound: {
     title: "Her er ingen plads",
     text: "Siden findes ikke. Måske er der en fejl i adressen.",

@@ -24,12 +24,28 @@ const headers = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
 ];
 
+// The plan is finished HTML. Even if a script got into it, the browser would refuse to run it.
+const nothingButHtml = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const config: NextConfig = {
   poweredByHeader: false,
   // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
   agentRules: false,
   experimental: { agentUpgrade: false },
-  headers: async () => [{ source: "/:path*", headers }],
+  headers: async () => [
+    { source: "/:path*", headers },
+    {
+      source: "/plan/:path*",
+      headers: [{ key: "Content-Security-Policy", value: nothingButHtml }],
+    },
+  ],
 };
 
 export default config;

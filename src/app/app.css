@@ -1,36 +1,12 @@
-:root {
-  --paper: #f3efe6;
-  --table: #fffdf8;
-  --ink: #1d2a35;
-  --faint: #b9b7ab;
-  --quiet: #56616a;
-  --red: #c8321f;
-  --wall: 7px;
-  color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-}
-
 body {
   min-height: 100dvh;
   padding: clamp(12px, 3vmin, 32px);
   display: grid;
-  background: var(--paper);
-  color: var(--ink);
-  font:
-    1.0625rem/1.5 "Avenir Next",
-    Avenir,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    sans-serif;
 }
 
 /* Two thin lines, the way a wall is drawn on a plan. One metre is 80 pixels in here. */
 .room {
+  --wall: 7px;
   --metre: 80px;
   position: relative;
   display: grid;

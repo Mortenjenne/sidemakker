@@ -1,0 +1,43 @@
+import type { CSSProperties } from "react";
+import { FOOTPRINT, roomToGrow, type Room, type Spot } from "../room/room";
+import { texts } from "../texts";
+import { textWidth } from "./text-width";
+
+type Seated = Spot & { names: readonly [string | null, string | null] };
+
+const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
+/** The room from above, with the names on the tables. The board is at the top. */
+export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Seated[] }) {
+  // A little less than all of it, so there is still air between the tables.
+  const grow = Math.max(1, roomToGrow(room, tables) * 0.97);
+  const size = {
+    aspectRatio: `${room.width} / ${room.depth}`,
+    "--life-size": (FOOTPRINT.width / room.width) * 100,
+    "--grow": grow,
+  } as CSSProperties;
+
+  return (
+    <div className="drawing" aria-hidden="true">
+      <p className="board">{texts.plan.board}</p>
+      <div className="walls" style={size}>
+        {tables.map(({ x, y, names }, i) => (
+          <div
+            key={i}
+            className="desk"
+            style={{ left: percent(x, room.width), top: percent(y, room.depth) }}
+          >
+            <div className="top">
+              {names.map((name, seat) => (
+                <span key={seat} className={name ? "name" : "name nobody"}>
+                  <b style={{ "--letters": textWidth(name ?? "") } as CSSProperties}>{name}</b>
+                </span>
+              ))}
+            </div>
+            <span className="number">{i + 1}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

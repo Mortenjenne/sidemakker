@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+
+const address = "/plan/eksempel";
+
+test("every name can be read at its table, without scrolling sideways", async ({ page }) => {
+  await page.goto(address);
+  const names = page.locator(".desk .name b");
+  await expect(names).toHaveCount(24);
+
+  const wrong = await names.evaluateAll((all) =>
+    all.flatMap((name) => {
+      const text = name.getBoundingClientRect();
+      const table = name.closest(".top")!.getBoundingClientRect();
+      const inside =
+        text.left >= table.left &&
+        text.right <= table.right &&
+        text.top >= table.top &&
+        text.bottom <= table.bottom;
+      const readable = parseFloat(getComputedStyle(name).fontSize) >= 11;
+      return inside && readable ? [] : [name.textContent];
+    }),
+  );
+  expect(wrong).toEqual([]);
+
+  const tooWide = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(tooWide).toBe(false);
+});
+
+test("the tables stand apart, inside the walls", async ({ page }) => {
+  await page.goto(address);
+  const crowded = await page.evaluate(() => {
+    const walls = document.querySelector(".walls")!.getBoundingClientRect();
+    const desks = [...document.querySelectorAll(".desk")].map((d) => d.getBoundingClientRect());
+    const outside = desks.filter(
+      (d) =>
+        d.left < walls.left ||
+        d.right > walls.right ||
+        d.top < walls.top ||
+        d.bottom > walls.bottom,
+    );
+    const touching = desks.filter((a, i) =>
+      desks
+        .slice(i + 1)
+        .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+    );
+    return outside.length + touching.length;
+  });
+  expect(crowded).toBe(0);
+});
+
+test("a screen reader gets every name once, in order, with the table", async ({ page }) => {
+  await page.goto(address);
+  const items = page.getByRole("listitem");
+  await expect(items).toHaveCount(24);
+  await expect(items.first()).toHaveText("Alma Bord 1 med Noah");
+  await expect(items.last()).toHaveText("Åse Bord 5 med Emil");
+  await expect(page.locator(".drawing")).toHaveAttribute("aria-hidden", "true");
+});
+
+test("the page is one small piece of HTML without JavaScript", async ({ page }) => {
+  const bodies: Promise<{ url: string; type: string; size: number }>[] = [];
+  page.on("response", (response) => {
+    bodies.push(
+      response.body().then((body) => ({
+        url: response.url(),
+        type: response.request().resourceType(),
+        size: body.length,
+      })),
+    );
+  });
+  const problems: string[] = [];
+  page.on("console", (message) => problems.push(message.text()));
+  const response = await page.goto(address, { waitUntil: "networkidle" });
+  const sent = await Promise.all(bodies);
+
+  expect(sent.filter(({ type }) => type === "script")).toEqual([]);
+  expect(sent.reduce((sum, { size }) => sum + size, 0)).toBeLessThan(60_000);
+  expect(problems).toEqual([]);
+
+  const html = (await response?.text()) ?? "";
+  expect(html).toContain("Christoffer");
+  expect(html).not.toMatch(/<script|javascript:|\son\w+=|modulepreload|\.js\b/i);
+  expect(response?.headers()["content-security-policy"]).toContain("default-src 'none'");
+  expect(response?.headers()["content-security-policy"]).not.toContain("script-src");
+});
+
+test("search engines are told not to list the plan", async ({ request }) => {
+  const response = await request.get(address);
+  expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  expect(await response.text()).toContain('name="robots" content="noindex');
+});
+
+test("a code without a plan leads back to the box", async ({ page }) => {
+  const response = await page.goto("/plan/abcd2345");
+  expect(response?.status()).toBe(404);
+  await page.getByRole("link", { name: "Skriv en kode" }).click();
+  await expect(page.getByRole("textbox", { name: "Klassens kode" })).toBeVisible();
+});
