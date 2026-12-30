@@ -151,6 +151,20 @@ server/deploy.sh "$B"
 [[ $(running) == *"$B"* ]] || fail "version B isn't live"
 node scripts/measure.mjs "http://$RANGE.10:3000"
 
+step "A version that was stopped halfway is started again, however long ago it passed"
+docker stop "$NAME" >/dev/null
+touch -d "40 days ago" "$work"/logs/*
+must_fail server/deploy.sh "$BAD_CHANGE"
+[[ $(running) == *"$B"* ]] || fail "version B wasn't started again"
+[ "$(cat "$work/logs/passed")" = "$NAME:$B" ] || fail "nobody remembers which version was good"
+
+step "The same version can be sent out twice, also if the second time fails"
+sed -i "s/^ADDRESS=/WAS=/; \$ a ADDRESS=$OUTSIDE.1" "$SIDEMAKKER_SETTINGS"
+must_fail server/deploy.sh "$B"
+sed -i '/^ADDRESS=/d; s/^WAS=/ADDRESS=/' "$SIDEMAKKER_SETTINGS"
+server/deploy.sh "$B"
+[[ $(running) == *"$B"* ]] || fail "version B was lost"
+
 step "The check notices if the app can reach something else"
 docker network connect bridge "$NAME"
 must_fail server/check.sh "$B"

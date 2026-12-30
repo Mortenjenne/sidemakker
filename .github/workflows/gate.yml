@@ -135,11 +135,28 @@ jobs:
             exit 1
           done
 
+  # Asked before the queue below, because GitHub keeps only one waiting job there, and an old
+  # version could push the newest one out of it.
+  newest:
+    if: ${{ !cancelled() && github.event_name == 'push' && vars.GO_LIVE == 'yes' && needs.gate.result == 'success' }}
+    needs: [gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      yes: ${{ steps.newest.outputs.yes }}
+    steps:
+      - id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [ "$newest" != "$GITHUB_SHA" ] || echo "yes=true" >> "$GITHUB_OUTPUT"
+
   # Off until the user has made a server ready and set the variable GO_LIVE to "yes". See
   # docs/SERVER.md. It runs only for main, and only after the whole gate.
   live:
-    if: ${{ !cancelled() && github.event_name == 'push' && vars.GO_LIVE == 'yes' && needs.gate.result == 'success' }}
-    needs: [gate]
+    if: ${{ !cancelled() && github.event_name == 'push' && vars.GO_LIVE == 'yes' && needs.gate.result == 'success' && needs.newest.outputs.yes == 'true' }}
+    needs: [gate, newest]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: live
