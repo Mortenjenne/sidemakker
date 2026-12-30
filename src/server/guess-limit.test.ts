@@ -77,3 +77,11 @@ test("a lookup that fails gives its place in the line back", async () => {
   }
   expect((await timed(limit.lookUp("school", right))).answer).toBe("plan");
 });
+
+test("late wrong guesses count too, so the penalty lasts as long as the guessing", async () => {
+  const limit = new GuessLimit({ ...limits, penalty: 600 });
+  await guessWrong(limit, 3);
+  await guessWrong(limit, 3);
+  await vi.advanceTimersByTimeAsync(300);
+  expect((await timed(limit.lookUp("school", wrong))).took).toBe(600);
+});

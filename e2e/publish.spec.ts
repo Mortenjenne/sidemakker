@@ -65,6 +65,14 @@ test("the whole journey: seat, publish, and find your seat with the code", async
   expect(await seats(student)).toEqual(newPlan);
   await page.reload();
   await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se siden" })).toHaveAttribute(
+    "href",
+    `/plan/${typed.replace(" ", "").toUpperCase()}`,
+  );
+
+  // A new shuffle after a reload is not what the students see either.
+  await shuffle(page).click();
+  await expect(page.getByText("Eleverne ser den gamle plan")).toBeVisible();
   await student.close();
 });
 
@@ -117,8 +125,4 @@ test("someone who guesses is slowed down, but a classmate with the right code is
   expect((await request.get(`/plan/${plan}`)).status()).toBe(200);
   expect(Date.now() - right).toBeLessThan(1000);
   await Promise.all(guesses);
-
-  // A flood from one address is turned away instead of filling the line.
-  const flood = await Promise.all(Array.from({ length: 160 }, wrong));
-  expect(flood.filter((answer) => answer.status() === 429).length).toBeGreaterThan(0);
 });

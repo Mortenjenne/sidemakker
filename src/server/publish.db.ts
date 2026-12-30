@@ -66,6 +66,24 @@ test("a plan that can't be right is not published, and the old one stays", async
   expect(await loadPublishedPlan(student, code)).toEqual(before);
 });
 
+test("only the known fields of a table are copied, whatever else a room may hold one day", async () => {
+  await sql`update rooms set tables = (
+    select jsonb_agg(spot || '{"note": "quiet corner"}') from jsonb_array_elements(tables) spot)`;
+  const code = (await publish(
+    sql,
+    3,
+    (await seatsFor(3)).map(() => null),
+  ))!;
+  expect(JSON.stringify(await loadPublishedPlan(student, code))).not.toContain("quiet");
+});
+
+test("if the copy can't be made, the draft isn't changed either", async () => {
+  await sql`alter table published add constraint never check (class_id <> 4)`;
+  await expect(publish(sql, 4, await seatsFor(4))).rejects.toThrow("never");
+  expect((await loadPlanner(sql, 4))?.seats).toEqual([]);
+  await sql`alter table published drop constraint never`;
+});
+
 test("the student page's user is refused everything but looking up a plan", async () => {
   const code = (await publish(sql, 1, await seatsFor(1)))!;
   const refused = [
@@ -92,7 +110,16 @@ test("the student page's user is refused everything but looking up a plan", asyn
   expect(await loadPublishedPlan(student, code)).not.toBe(null);
 });
 
-test("no table is forgotten in the list above", async () => {
+test("no table or right is forgotten in the list above", async () => {
+  const rights = await sql`
+    select table_name, wanted from information_schema.tables,
+      unnest(array['insert', 'update', 'delete', 'truncate', 'references', 'trigger']) wanted
+    where table_schema = 'public'
+      and (has_table_privilege('sidemakker_student', table_name::regclass, wanted)
+        or (wanted in ('insert', 'update', 'references')
+          and has_any_column_privilege('sidemakker_student', table_name::regclass, wanted)))`;
+  expect([...rights]).toEqual([]);
+
   const open = await sql`
     select table_name, column_name from information_schema.columns
     where table_schema = 'public'
@@ -126,7 +153,7 @@ test("someone else on the same server can't even open this database", async () =
 });
 
 test("a name can't hide letters or turn the text around", async () => {
-  for (const name of ["Al\u202ema", "Al\u200bma", "Al\nma", " Alma", ""]) {
+  for (const name of ["Al\u202ema", "Al\u2066ma", "Al\u200bma", "Al\nma", " Alma", ""]) {
     const add = sql`insert into students (class_id, name) values (1, ${name})`;
     await expect(add, JSON.stringify(name)).rejects.toThrow("check constraint");
   }
