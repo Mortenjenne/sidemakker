@@ -19,6 +19,7 @@ All on 2026-12-30.
 - **First names only**, plus a letter when two students in a class share a name ("Emma K", "Emma S"). Full names are never stored.
 - **Classmates get a public view** showing where they sit. They don't log in.
 - **The app lives on a web address of its own**, and that is how classmates reach it.
+- **It works on both phone and computer**, for the teacher as well as the students.
 - **Each class has its own code**, with a link and a QR code that open its plan directly. The bare subdomain only shows a box for typing a code, never a list of classes.
 
 ### Seating
@@ -67,7 +68,7 @@ All on 2026-12-30.
 ## Assumed, not confirmed
 
 - The teacher can change a class's code, which stops the old link and QR code from working.
-- It runs in the browser, on phones for classmates and on a computer for the teacher.
+- It runs in the browser. "Works on both" means the planner and the student page. The show is made for the big screen and played from a computer.
 - The big screen is an interactive whiteboard (smartboard), so the teacher may use the planner by touch as well as with a mouse.
 - "Should not sit together" means not at the same table, and "should sit together" means at the same table.
 - "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.
@@ -78,11 +79,7 @@ All on 2026-12-30.
 
 ## Open questions
 
-1. When the teacher moves a student by hand and that breaks a rule, does the app warn or refuse?
-2. When randomizing, can some students be locked in place? Should it avoid giving people the same neighbour as last time?
-3. Are old plans kept?
-4. What languages does the app need?
-5. How long is student data kept, and how is it deleted?
+None right now. The first ones, about broken rules, locked students, repeated neighbours, old plans, language and deletion, were answered by the user on 2026-12-30. The answers are in the [spec](../SPEC.md#answers-to-the-first-open-questions).
 
 ## Ideas for later
 

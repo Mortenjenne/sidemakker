@@ -2,8 +2,10 @@
 
 A web app where a teacher makes seating plans and students can see where they sit.
 
-**Status: the plan, the tech stack and the quality gate are in place. No app code yet.** Start the app only when the user says so.
+**Status: the spec, the plan and the quality gate are in place. No app code yet.** Start the app only when the user says so.
 
+- The short contract for version one: [SPEC.md](SPEC.md)
+- What we build next, in order: [tasks/plan.md](tasks/plan.md). The tickets are GitHub issues
 - What we're building, what's decided and what's still open: [docs/PRODUCT.md](docs/PRODUCT.md)
 - How it should look and feel, and what inspired it: [docs/DESIGN.md](docs/DESIGN.md)
 - Technology, security, speed and build order: [docs/TECH.md](docs/TECH.md)

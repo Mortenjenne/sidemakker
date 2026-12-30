@@ -51,7 +51,7 @@ Everything runs at the same time, and all of it must be green:
 
 - Types, lint, complexity and architecture rules. For example: seating logic may not know about screens, and shows may not know about rules.
 - All logic tests, and database tests against a real Postgres, including every migration.
-- A production build, and a few journeys in a real browser: log in, randomize, publish, find your seat.
+- A production build, and a few journeys in a real browser: log in, randomize, publish, find your seat. Each one runs in phone and computer size.
 - **The privacy test:** the teacher's rules are not in the student page or in the show's data.
 - CodeQL security scan, a check of new packages and a search for secrets.
 - **The speed test:** each screen is opened with 2 students and with 30, and must use the same number of database queries. The student page uses one. Counting queries gives the same answer on every machine; counting seconds doesn't.
@@ -86,7 +86,31 @@ Backlog, Ready, In progress, **Measure**, Done. **At most two issues in progress
 
 **On main is not done.** An issue waits in Measure until the change is live and has met its goals on the real server. Small changes are measured by the script alone, so the column doesn't become a new queue. A whole feature is also played through by a person. If the numbers don't hold, the feature is switched off and gets a new issue.
 
-Two questions before an issue is started: does it go through all layers, and can someone use the result today?
+A pull request says "Part of #5", not "Closes #5", because GitHub would otherwise close the issue at the merge, before it is measured.
+
+### Ready to start
+
+Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follows Addy Osmani's format for tasks, with a user story and the problem, solution and value on top. It is ready when:
+
+- it goes through all layers, and someone can use the result the same day
+- it has at most three acceptance criteria, each answered with yes or no, and the verification covers what happens when something goes wrong
+- it is size M or smaller, and has no open questions
+- the issues it waits for are done
+
+### Labels, size and milestone
+
+- **Labels** say which part of the app an issue is about: `planner`, `student page`, `show` or `server`. `security review` means that a fresh agent tries to break the change before the merge. A label that would sit on nearly every issue is not worth having.
+- **Size** is XS, S or M.
+- **Milestone** is the larger goal that the issue is part of.
+- **Priority** is the order on the board. The top card in Ready comes first.
+
+### Done for every ticket
+
+- All acceptance criteria are met, and new behaviour has a test that fails without the change.
+- It works on both phone and computer, by touch, mouse and keyboard.
+- The gate is green, and the user has approved the change.
+- It has been tried where it is really used. Until the app is live, that is the finished build on the user's own computer.
+- The docs say how things are now.
 
 ## Who says yes
 
