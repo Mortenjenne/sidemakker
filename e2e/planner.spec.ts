@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { classOfItsOwn } from "./class-of-its-own";
 
 const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
-const saving = "/laerer?*";
+const saving = "/laerer/gem";
 const seated = (page: Page) => page.locator(".desk .name b");
 const waiting = (page: Page) => page.getByRole("listitem");
 

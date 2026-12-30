@@ -135,6 +135,7 @@ Learned while building, from ticket 5 on:
 
 - **The database is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once, all of them or none, and two runs never overlap. Never change a file that has been merged: add a new one.
 - A plan is one row per class, saved in one statement. The same statement refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
+- **Saving has an address of its own** (`/laerer/gem`) and is not a server action. Next.js sends server actions one at a time and can't cancel them, so after one that got lost, "Gem igen" sent nothing. Now the browser gives up after ten seconds and really cancels. Each save carries a number, so an older one that was held up on the way can't replace a newer one.
 - Students have a random id of their own, so a name can be corrected without losing the plan, and saving a plan sends no names.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.

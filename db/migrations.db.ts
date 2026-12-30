@@ -41,7 +41,8 @@ test("a migration that fails halfway leaves nothing behind, and can be tried aga
 });
 
 test("deleting a class removes everything that belongs to it, and nothing else", async () => {
-  await sql`insert into drafts (class_id, seats) values (1, array[null]::uuid[]), (2, array[null]::uuid[])`;
+  await sql`insert into drafts (class_id, seats, page, number)
+    select id, array[null]::uuid[], gen_random_uuid(), 1 from classes where id in (1, 2)`;
   await sql`delete from classes where id = 1`;
   const tables = await sql<{ name: string }[]>`
     select table_name as name from information_schema.columns

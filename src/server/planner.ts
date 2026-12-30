@@ -55,14 +55,22 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
   };
 }
 
+export type NewPlan = {
+  classId: number;
+  seats: Seats;
+  /** The opened page it comes from, and a number that grows each time that page saves. */
+  turn: { page: string; number: number };
+};
+
 /**
  * Saves the whole plan in one go, or nothing at all. Says no to a plan with someone from another
- * class, the same student twice or another number of seats than the room has.
+ * class, the same student twice or another number of seats than the room has, and to one that
+ * arrives after a newer one from the same page.
  */
-export async function saveDraft(sql: Sql, classId: number, seats: Seats): Promise<boolean> {
+export async function saveDraft(sql: Sql, { classId, seats, turn }: NewPlan): Promise<boolean> {
   const saved = await sql`
-    insert into drafts (class_id, seats)
-    select classes.id, ${seats}::uuid[]
+    insert into drafts (class_id, seats, page, number)
+    select classes.id, ${seats}::uuid[], ${turn.page}::uuid, ${turn.number}
     from classes join rooms on rooms.id = classes.room_id
     where classes.id = ${classId}
       and jsonb_array_length(rooms.tables) * 2 = ${seats.length}
@@ -70,7 +78,9 @@ export async function saveDraft(sql: Sql, classId: number, seats: Seats): Promis
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
-    on conflict (class_id) do update set seats = excluded.seats, saved_at = now()
+    on conflict (class_id) do update set
+      seats = excluded.seats, page = excluded.page, number = excluded.number, saved_at = now()
+      where drafts.page <> excluded.page or drafts.number < excluded.number
     returning class_id`;
   return saved.length === 1;
 }

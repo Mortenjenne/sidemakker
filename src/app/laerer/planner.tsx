@@ -3,28 +3,35 @@
 import { useRef, useState } from "react";
 import { arrange, type Arrangement } from "../../seating/arrange";
 import { neighbours } from "../../seating/pairs";
-import type { PlannerData, Seats } from "../../server/planner";
+import type { NewPlan, PlannerData, Seats } from "../../server/planner";
 import { texts } from "../../texts";
 import { SeatDrawing } from "../seat-drawing";
+import { askServer } from "./ask-server";
 import { glide } from "./glide";
-import { savePlan as save } from "./save-plan";
 import { useSaving } from "./use-saving";
 
 type Problem = Extract<Arrangement, { ok: false }>;
 
+/** `page` is a name for this opening of the page, so the server can put its saves in order. */
+type Props = PlannerData & { page: string };
+
+const save = async (plan: NewPlan) => (await askServer<true>("/laerer/gem", plan)) === true;
+
 export function Planner({
+  page,
   classId,
   students,
   rules,
   room,
   tables,
   seats: savedSeats,
-}: PlannerData) {
+}: Props) {
   const [seats, setSeats] = useState<Seats>(() =>
     Array.from({ length: tables.length * 2 }, (_, i) => savedSeats[i] ?? null),
   );
   const [problem, setProblem] = useState<Problem | null>(null);
   const { saving, savePlan } = useSaving(save);
+  const saves = useRef(0);
   const mainButton = useRef<HTMLButtonElement>(null);
   const [presses, setPresses] = useState(0);
 
@@ -46,13 +53,17 @@ export function Planner({
       setProblem(null);
       setSeats(result.seats);
     });
-    void savePlan({ classId, seats: result.seats });
+    savePage(result.seats);
+  }
+
+  function savePage(newest: Seats) {
+    void savePlan({ classId, seats: newest, turn: { page, number: ++saves.current } });
   }
 
   function trySavingAgain() {
     // This button disappears now, and the keyboard needs somewhere to be.
     mainButton.current?.focus();
-    void savePlan({ classId, seats });
+    savePage(seats);
   }
 
   return (
