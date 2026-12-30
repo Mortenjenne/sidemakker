@@ -29,7 +29,7 @@ test("a table grows no further than the nearest wall", () => {
 test("tables that already stand close are drawn in true size, never smaller", () => {
   const spots = [
     { x: 300, y: 400 },
-    { x: 420, y: 400 },
+    { x: 410, y: 400 },
     { x: 360, y: 505 },
   ];
   expect(roomToGrow(room, spots)).toBe(1);

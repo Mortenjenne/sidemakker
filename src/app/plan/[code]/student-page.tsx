@@ -15,7 +15,7 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
           {listNames(plan).map(({ name, table, nextTo }) => (
             <li key={name}>
               <b>{name}</b> <span className="where">{texts.plan.table(table)}</span>{" "}
-              <span>{nextTo ? texts.plan.nextTo(nextTo) : texts.plan.alone}</span>
+              <span className="mate">{nextTo ? texts.plan.nextTo(nextTo) : texts.plan.alone}</span>
             </li>
           ))}
         </ul>
@@ -27,9 +27,10 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
 export function NoPlanPage() {
   return (
     <Document title={texts.plan.none}>
-      <p>
-        {texts.plan.noneText} <a href="/">{texts.notFound.back}</a>
-      </p>
+      <p className="none">{texts.plan.noneText}</p>
+      <a className="press" href="/">
+        {texts.notFound.back}
+      </a>
     </Document>
   );
 }
@@ -39,9 +40,9 @@ function Document({ title, children }: { title: string; children: ReactNode }) {
     <html lang={texts.language}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#f3efe6" />
+        <meta name="theme-color" content="#f3efe7" />
         <title>{`${title} · ${texts.name}`}</title>
         <link rel="icon" href="/icon.svg" />
         <style dangerouslySetInnerHTML={{ __html: styles }} />

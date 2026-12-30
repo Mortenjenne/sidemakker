@@ -8,7 +8,7 @@ export default function Failed() {
   return (
     <Room title={texts.failed.title}>
       <p>{texts.failed.text}</p>
-      <a className="way-back" href="/">
+      <a className="press" href="/">
         {texts.failed.back}
       </a>
     </Room>

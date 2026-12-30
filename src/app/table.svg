@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 86" fill="none" stroke="#b9b7ab" stroke-width="1.5">
-  <rect x="32" y="4" width="36" height="16" rx="5"/>
-  <rect x="92" y="4" width="36" height="16" rx="5"/>
-  <rect x="20" y="25" width="120" height="60"/>
-  <path d="M80 25V85" stroke-dasharray="3 4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 92">
+  <defs>
+    <linearGradient id="birch" x2="1" y2=".3"><stop stop-color="#f8ead0"/><stop offset="1" stop-color="#f0dbb6"/></linearGradient>
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="4" y="3" width="154" height="89"><feDropShadow dx="4" dy="6" stdDeviation="5" flood-color="#463012" flood-opacity=".22"/></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="34" y="6" width="34" height="15" rx="6" fill="#35606b"/>
+    <rect x="92" y="6" width="34" height="15" rx="6" fill="#35606b"/>
+    <rect x="20" y="25" width="120" height="80" rx="6" fill="url(#birch)"/>
+  </g>
 </svg>

@@ -22,7 +22,7 @@ const NAMES = [
 ] as const;
 
 const COLUMNS = [135, 400, 665];
-const ROWS = [112, 308, 504, 700];
+const ROWS = [118, 312, 506, 700];
 
 const example: PublishedPlan = {
   room: { width: 800, depth: 800 },

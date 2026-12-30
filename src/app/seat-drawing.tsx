@@ -21,11 +21,15 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
     <div className="drawing" aria-hidden="true">
       <p className="board">{texts.plan.board}</p>
       <div className="walls" style={size}>
+        <div className="windows" />
+        <div className="daylight" />
         {tables.map(({ x, y, names }, i) => (
           <div
             key={i}
             className="desk"
-            style={{ left: percent(x, room.width), top: percent(y, room.depth) }}
+            style={
+              { "--x": percent(x, room.width), "--y": percent(y, room.depth) } as CSSProperties
+            }
           >
             <div className="top">
               {names.map((name, seat) => (

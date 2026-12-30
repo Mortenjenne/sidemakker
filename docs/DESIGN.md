@@ -8,6 +8,17 @@
 - **Simple Scandinavian design**, creative and clearly better than the existing apps.
 - **One room, two moods.** The planner looks like a calm, precise architect's drawing. When the show starts, the same room goes dark and becomes a stage.
 
+- **Better looking counts more than being done fast** (2026-12-30). Every screen is built with the skills `emil-design-eng` by Emil Kowalski and `apple-design`, which are in `.claude/skills`.
+
+## How the pages look
+
+The user asked for a much better look on 2026-12-30. This is Claude's answer to it, for the user to judge.
+
+- **A real room, seen from above.** Solid walls, birch tables, petrol chairs and a green board. Three windows let in daylight, always from the left, so every shadow falls to the right.
+- **One strong colour.** Red is only for what you can press, the chair you are using and what went wrong.
+- **The system's own letters**, large and tight in headings. Colours, letters and movements are in one place, `src/app/look.ts`.
+- **Movement has a reason.** Buttons give way when pressed, and a chair is pulled in when you use it. Nothing moves just because the page opens. People who have asked for less movement get none of it.
+
 ## Proposed by Claude, not confirmed
 
 All of this was tried in a throwaway prototype with made-up names. It shows the real school, so it stays on the user's own computer and is not in this repository. It is not the start of the app.

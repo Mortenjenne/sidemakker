@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { texts } from "../texts";
 
-/** The page as an architect's drawing: walls, a door, and a row of tables along the far wall. */
+/** The page as a classroom seen from above, with daylight from the windows and the rest of the class. */
 export function Room({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="room">
-      <p className="name">{texts.name}</p>
+      <div className="daylight" aria-hidden="true" />
+      <div className="windows" aria-hidden="true" />
+      <p className="app-name">{texts.name}</p>
       <div className="middle">
         <h1>{title}</h1>
         {children}

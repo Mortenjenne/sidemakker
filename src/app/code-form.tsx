@@ -35,9 +35,11 @@ export function CodeForm() {
             aria-describedby="help"
           />
         </div>
-        <button className="seat" disabled={waiting}>
-          {texts.start.find}
-        </button>
+        <div className="seat">
+          <button className="press" disabled={waiting}>
+            {texts.start.find}
+          </button>
+        </div>
       </div>
       <div id="help" className="help">
         {/* Gone while waiting, so a second wrong code is seen, and read aloud, as a new answer. */}

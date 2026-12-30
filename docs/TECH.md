@@ -127,7 +127,7 @@ Learned while building, from ticket 5 on:
 - Next.js 16.5 builds and checks types with TypeScript 7.1 without any workaround.
 - The header `Referrer-Policy: no-referrer` makes browsers hide where a form comes from, and Next.js then refuses the form when JavaScript hasn't loaded. We use `same-origin`, which still never passes a class code on to another site.
 
-- **The student page works without JavaScript in Next.js.** An ordinary page always gets scripts, so the plan is a route handler (`route.tsx`) that turns React into finished HTML. Next.js only allows `react-dom/server` there when it is imported while the app runs. That is one line, in `src/app/plain-html.ts`. The page with 24 names is about 8 KB in total. The start page is an ordinary page and has JavaScript.
+- **The student page works without JavaScript in Next.js.** An ordinary page always gets scripts, so the plan is a route handler (`route.tsx`) that turns React into finished HTML. Next.js only allows `react-dom/server` there when it is imported while the app runs. That is one line, in `src/app/plain-html.ts`. The page with 24 names is about 12 KB in total. The start page is an ordinary page and has JavaScript.
 - On a phone, a table in true size is too small for a name. The positions are true, but the tables are drawn larger, as far as the space between them allows. Rooms with less space between the tables need another look when the real drawings arrive.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.

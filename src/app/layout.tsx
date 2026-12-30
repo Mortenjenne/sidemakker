@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#f3efe6" };
+export const viewport: Viewport = { themeColor: "#f3efe7", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -4,77 +4,90 @@ export const seatDrawingStyles = /* CSS */ `
   container-type: inline-size;
 }
 .board {
-  width: 46%;
+  width: 44%;
   margin: 0 auto;
-  border: 1.5px solid var(--ink);
-  border-bottom: 0;
-  color: var(--quiet);
-  font-size: 0.8125rem;
-  line-height: 1.7;
+  border-radius: 5px 5px 0 0;
+  background: #24433b;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
+  color: #e6efe9;
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1.75;
+  letter-spacing: 0.03em;
   text-align: center;
 }
 .walls {
   position: relative;
-  border: 1.5px solid var(--ink);
-  outline: 1.5px solid var(--ink);
-  outline-offset: 4px;
-  background:
-    linear-gradient(to right, rgb(29 42 53 / 5%) 1px, transparent 1px) 0 0 / 12.5% 100%,
-    linear-gradient(rgb(29 42 53 / 5%) 1px, transparent 1px) 0 0 / 100% 12.5%;
+  border: 6px solid var(--ink);
+  border-radius: 3px;
+  background: var(--floor);
+  box-shadow: 8px 18px 40px -18px rgb(70 48 18 / 35%);
 }
+/* Placed without a transform, so that nothing in the room gets a layer of its own. */
 .desk {
   --width: max(
     var(--life-size) * 1cqw,
     min(var(--life-size) * var(--grow) * 1cqw, 8.75rem)
   );
   position: absolute;
+  left: calc(var(--x) - var(--width) / 2);
+  top: calc(var(--y) - var(--width) * 0.4375);
   width: var(--width);
-  aspect-ratio: 120 / 105;
-  translate: -50% -50%;
 }
 .top {
   position: relative;
   display: grid;
   aspect-ratio: 2;
-  border: 1.5px solid var(--ink);
-  background: var(--table);
+  border-radius: 5px;
+  background: var(--birch);
+  box-shadow: var(--on-floor);
 }
 .name {
   display: grid;
   align-items: center;
-  padding: 0 4%;
+  padding: 0 5%;
   line-height: 1.1;
 }
 .name + .name {
   justify-items: end;
 }
 .name b {
-  font-size: min(1.125rem, var(--width) * 0.19, var(--width) * 0.92 / max(var(--letters), 1));
-  font-weight: 600;
+  position: relative;
+  z-index: 1;
+  font-size: min(1.125rem, var(--width) * 0.19, var(--width) * 0.9 / max(var(--letters), 1));
+  font-weight: 650;
+  letter-spacing: -0.012em;
   white-space: nowrap;
 }
+/* The chairs. A free one is only an outline. */
 .name::after {
   content: "";
   position: absolute;
   top: calc(100% + 3px);
   left: 9%;
-  width: 25%;
-  height: 26%;
-  border: 1.5px solid var(--ink);
-  border-radius: 3px 3px 30% 30%;
+  width: 26%;
+  height: 25%;
+  border-radius: 3px 3px 7px 7px;
+  background: var(--petrol);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    2px 4px 6px -2px rgb(28 37 41 / 32%);
 }
 .name + .name::after {
   left: auto;
   right: 9%;
 }
 .nobody::after {
-  border: 1.5px dashed var(--faint);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .number {
   display: block;
-  color: var(--red);
+  padding-top: 1px;
+  color: var(--quiet);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
   line-height: 1.5;
   text-align: center;
 }

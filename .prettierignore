@@ -7,3 +7,5 @@ pnpm-lock.yaml
 .claude/skills/performance-optimization
 .claude/skills/debugging-and-error-recovery
 .claude/agents
+.claude/skills/emil-design-eng
+.claude/skills/apple-design

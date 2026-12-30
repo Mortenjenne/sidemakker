@@ -50,6 +50,24 @@ test("the tables stand apart, inside the walls", async ({ page }) => {
   expect(crowded).toBe(0);
 });
 
+test("the drawing shows the same tables as the list, seen towards the board", async ({ page }) => {
+  await page.goto(address);
+  const number = page.locator(".desk").filter({ hasText: "Alma" }).locator(".number");
+  await expect(number).toBeVisible();
+  await expect(number).toHaveText("1");
+
+  const at = async (name: string) =>
+    (await page.locator(".desk b", { hasText: name }).boundingBox())!;
+  const [alma, noah, emma, oyvind] = await Promise.all(
+    ["Alma", "Noah", "Emma K", "Øyvind"].map(at),
+  );
+  expect(alma!.x).toBeLessThan(noah!.x);
+  expect(noah!.x).toBeLessThan(emma!.x);
+  expect(alma!.y).toBeLessThan(oyvind!.y);
+  const board = (await page.getByText("Tavle").boundingBox())!;
+  expect(board.y).toBeLessThan(alma!.y);
+});
+
 test("a screen reader gets every name once, in order, with the table", async ({ page }) => {
   await page.goto(address);
   const items = page.getByRole("listitem");
@@ -87,8 +105,9 @@ test("the page is one small piece of HTML without JavaScript", async ({ page }) 
 });
 
 test("search engines are told not to list the plan", async ({ request }) => {
-  const response = await request.get(address);
+  const response = await request.get("/plan/EKSE%20MPEL");
   expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  expect(response.headers()["cache-control"]).toBe("no-store");
   expect(await response.text()).toContain('name="robots" content="noindex');
 });
 
@@ -105,9 +124,10 @@ test("an address that was cut off gives the app's ordinary page", async ({ page 
   for (const cutOff of ["/plan", "/plan/eksempel/mere"]) {
     const response = await page.goto(cutOff, { waitUntil: "networkidle" });
     expect(response?.status()).toBe(404);
-    await expect(page.getByRole("link", { name: "Skriv en kode" })).toHaveCSS(
-      "display",
-      "inline-block",
+    await expect(page.getByRole("link", { name: "Skriv en kode" })).toBeVisible();
+    await expect(page.getByRole("main"), "the styles are gone").toHaveCSS(
+      "border-top-width",
+      "7px",
     );
   }
   expect(problems.filter((text) => !text.includes("404"))).toEqual([]);

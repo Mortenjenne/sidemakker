@@ -6,25 +6,26 @@ ${look}
 body {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 16px 12px 40px;
+  padding: max(16px, env(safe-area-inset-top)) 12px max(40px, env(safe-area-inset-bottom));
 }
 header p {
+  color: var(--quiet);
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 h1 {
   margin: 2px 0 18px;
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
 }
 h2 {
-  margin: 34px 0 8px;
-  font-size: 1.0625rem;
-  font-weight: 600;
+  margin: 36px 0 10px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
-a {
-  color: inherit;
+.none {
+  max-width: 32ch;
+  margin-bottom: 24px;
 }
 ul {
   padding: 0;
@@ -32,34 +33,43 @@ ul {
 }
 li {
   display: grid;
-  grid-template-columns: minmax(0, 7.5rem) 4.2rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7.6rem) 4.4rem minmax(0, 1fr);
   gap: 0 8px;
-  padding: 7px 0;
-  border-top: 1px solid rgb(29 42 53 / 14%);
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 li b {
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 .where {
-  color: var(--red);
-  font-weight: 600;
+  color: var(--petrol);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.mate {
+  color: var(--quiet);
 }
 ${seatDrawingStyles}
 @media (min-width: 1040px) {
   body {
-    padding: 28px 40px 48px;
+    padding: 32px 40px 56px;
   }
-  main {
+  main:has(ul) {
     display: grid;
-    grid-template-columns: minmax(0, min(58%, 100vh - 170px)) minmax(0, 1fr);
-    gap: 48px;
+    grid-template-columns: minmax(0, min(58%, 100vh - 190px)) minmax(0, 1fr);
+    gap: 56px;
+  }
+  h1 {
+    margin-bottom: 26px;
   }
   h2 {
     margin-top: 0;
   }
   li {
-    padding: 3px 0;
+    padding: 4px 0;
   }
 }
 `;
