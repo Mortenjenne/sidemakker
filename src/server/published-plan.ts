@@ -1,7 +1,7 @@
 import type { Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import { isClassCode, readClassCode } from "./class-code";
-import { studentDatabase } from "./database";
+import { inTime, studentDatabase } from "./database";
 import { GuessLimit } from "./guess-limit";
 
 /** The whole of what a student may see: first names, tables, seats and the shape of the room. */
@@ -24,7 +24,7 @@ export async function findPublishedPlan(typed: unknown, headers: Headers) {
   const code = readClassCode(typed);
   // Something that can't be a code is a typing mistake, not a guess.
   if (!isClassCode(code)) return null;
-  return limit.lookUp(callerOf(headers), () => loadPublishedPlan(studentDatabase(), code));
+  return limit.lookUp(callerOf(headers), () => inTime(loadPublishedPlan(studentDatabase(), code)));
 }
 
 /**

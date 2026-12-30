@@ -5,6 +5,7 @@ const { studentDatabase } = vi.hoisted(() => ({
   studentDatabase: vi.fn(() => async () => [] as unknown[]),
 }));
 vi.mock("./database", () => ({
+  inTime: <T>(asked: Promise<T>) => asked,
   studentDatabase,
   database: () => {
     throw new Error("The student page must not use the teacher's connection");

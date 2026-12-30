@@ -107,7 +107,10 @@ test("names fit at their tables, and nothing scrolls sideways", async ({ page })
   await page.goto(await classOfItsOwn("Eksempel"));
   await button(page).click();
   await expect(seated(page)).toHaveCount(24);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)));
+  // Settled, because a movement also ends when the page replaces what was moving.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map(({ finished }) => finished)),
+  );
   const wrong = await seated(page).evaluateAll((all) =>
     all.flatMap((name) => {
       const text = name.getBoundingClientRect();
