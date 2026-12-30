@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { buildLakes, isTaken } from "./lakes.js";
 import { buildSchool } from "./school.js";
 import { buildSpires } from "./spires.js";
-import { GROUND, HAZE, SKY_COLOUR, SUN, random, windows } from "./look.js";
+import { GROUND, HAZE, SKY_COLOUR, SUN, random, surface, windows } from "./look.js";
 
 function sky() {
   const material = new THREE.ShaderMaterial({
@@ -21,10 +21,11 @@ function sky() {
       uniform vec3 sun;
       ${SKY_COLOUR}
       void main() {
-        vec3 colour = skyColour(normalize(way), sun);
         // A little noise, so the big screen shows no stripes.
         float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-        gl_FragColor = vec4(colour + (grain - 0.5) / 160.0, 1.0);
+        gl_FragColor = vec4(skyColour(normalize(way), sun) * (1.0 + (grain - 0.5) * 0.03), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4800, 32, 24), material);
@@ -36,15 +37,12 @@ function city(count) {
   const next = random(42);
   // The four sides show windows, the roof doesn't.
   const lit = windows();
-  const wall = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.95,
+  const wall = surface("brick-pale", 2.2, {
     emissive: 0xffffff,
     emissiveMap: lit,
-    emissiveIntensity: 0.75,
+    emissiveIntensity: 1.2,
   });
-  // Tiles, on yellow and red houses alike.
-  const roof = new THREE.MeshStandardMaterial({ color: 0xd98a70, roughness: 1 });
+  const roof = surface("tiles", 4);
   const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const houses = new THREE.InstancedMesh(shape, [wall, wall, roof, roof, wall, wall], count);
   const place = new THREE.Matrix4();
@@ -160,9 +158,16 @@ function clouds(count) {
   return group;
 }
 
-export function buildWorld(scene, detail) {
+export function buildWorld(scene, detail, renderer) {
   scene.fog = new THREE.Fog(HAZE, 350, 2900);
   const dome = sky();
+  // What shiny and matt things alike get their light from: the same evening sky.
+  const maker = new THREE.PMREMGenerator(renderer);
+  const around = new THREE.Scene();
+  around.add(dome);
+  scene.environment = maker.fromScene(around, 0, 1, 6000).texture;
+  scene.environmentIntensity = 0.75;
+  maker.dispose();
   const { group: lakes, time } = buildLakes(detail);
   scene.add(
     dome,
@@ -173,16 +178,23 @@ export function buildWorld(scene, detail) {
     city(detail.houses),
     clouds(detail.clouds),
   );
-  scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 1.5));
+  scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 0.9));
 
   const sun = new THREE.DirectionalLight(0xffb676, 3.1);
-  sun.position.copy(SUN).multiplyScalar(60).setY(26);
+  sun.position.copy(SUN).multiplyScalar(90).setY(40);
   if (detail.shadows > 0) {
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(detail.shadows);
-    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 5, far: 120 });
+    Object.assign(sun.shadow.camera, {
+      left: -46,
+      right: 46,
+      top: 46,
+      bottom: -46,
+      near: 5,
+      far: 200,
+    });
     sun.shadow.bias = -0.0008;
-    sun.shadow.normalBias = 0.02;
+    sun.shadow.normalBias = 0.05;
   }
   scene.add(sun);
   // A soft light from where we look, so a jumper is never only a shadow against the sky.

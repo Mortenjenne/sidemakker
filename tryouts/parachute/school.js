@@ -3,15 +3,45 @@
 // newer house of old bricks behind a screen of rusty steel. The classroom is an open box in the low
 // wing. The street and the lake are at -z. Everything is in metres.
 import * as THREE from "three";
-import { GROUND, random } from "./look.js";
+import { GROUND, random, surface } from "./look.js";
 
 const STEEL = new THREE.MeshStandardMaterial({ color: 0x4a2a27, roughness: 0.8 });
 const FLAT_ROOF = new THREE.MeshStandardMaterial({ color: 0x53565a, roughness: 0.95 });
-const RED_BRICK = new THREE.MeshStandardMaterial({ color: 0x8a5644, roughness: 0.95 });
+const RED_BRICK = surface("brick", 1.7, { bumps: "brick-bumps", color: 0xffc9b4 });
+/** A window with a white frame and four panes, lit from inside. */
 const LIT = new THREE.MeshStandardMaterial({
-  color: 0x2b2420,
-  emissive: 0xffc877,
-  emissiveIntensity: 0.85,
+  color: 0xffffff,
+  map: picture(64, 96, (draw) => {
+    draw.fillStyle = "#e9e6df";
+    draw.fillRect(0, 0, 64, 96);
+    draw.fillStyle = "#20262e";
+    for (const [x, y, h] of [
+      [6, 6, 24],
+      [35, 6, 24],
+      [6, 36, 54],
+      [35, 36, 54],
+    ])
+      draw.fillRect(x, y, 23, h);
+  }),
+  emissiveMap: picture(64, 96, (draw) => {
+    draw.fillStyle = "#000";
+    draw.fillRect(0, 0, 64, 96);
+    for (const [x, y, h] of [
+      [6, 6, 24],
+      [35, 6, 24],
+      [6, 36, 54],
+      [35, 36, 54],
+    ]) {
+      const light = draw.createLinearGradient(0, y, 0, y + h);
+      light.addColorStop(0, "#ffd9a0");
+      light.addColorStop(1, "#a8622c");
+      draw.fillStyle = light;
+      draw.fillRect(x, y, 23, h);
+    }
+  }),
+  emissive: 0xffffff,
+  emissiveIntensity: 1.5,
+  roughness: 0.3,
 });
 const WHITE = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.95 });
 
@@ -42,7 +72,7 @@ function oldBricks() {
       }
     }
   });
-  map.repeat.set(4, 3);
+  map.repeat.set(11, 7);
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
 }
 
@@ -67,6 +97,7 @@ function block(group, material, [w, h, d], [x, y, z], roof = FLAT_ROOF) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sides);
   mesh.position.set(x, GROUND + y + h / 2, z);
   mesh.receiveShadow = true;
+  mesh.castShadow = true;
   group.add(mesh);
 }
 
@@ -80,6 +111,8 @@ function many(group, material, boxes) {
     mesh.setMatrixAt(i, place.compose(at, turn, new THREE.Vector3(w, h, d)));
   });
   mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   group.add(mesh);
 }
 
@@ -97,8 +130,17 @@ export function buildSchool() {
   const group = new THREE.Group();
 
   // The yard and the pavement in front of it, lighter than the streets.
-  const yard = new THREE.MeshStandardMaterial({ color: 0x77726c, roughness: 1 });
+  const yard = surface("pavement", 2.4);
   block(group, yard, [112, 0.2, 54], [4, 0, 14], yard);
+  const street = surface("asphalt", 5);
+  block(group, street, [700, 0.16, 13], [4, 0, -20], street);
+  const kerb = surface("pavement", 2.4);
+  block(group, kerb, [700, 0.24, 5], [4, 0, -29.5], kerb);
+  many(
+    group,
+    WHITE,
+    Array.from({ length: 80 }, (_, i) => [2.4, 0.02, 0.14, (i - 40) * 7, 0.18, -20]),
+  );
 
   // The low wing. It is a little higher at the far end, and the band follows the step.
   block(group, RED_BRICK, [8.6, 4.48, 8.6], [0, 0, 0]);
@@ -124,7 +166,7 @@ export function buildSchool() {
   // The neighbour is a block of flats, and its bare white gable is seen above the school.
   block(
     group,
-    new THREE.MeshStandardMaterial({ color: 0x7f4a3c, roughness: 0.95 }),
+    surface("brick", 1.7, { bumps: "brick-bumps", color: 0xffa98c }),
     [26, 19, 12],
     [39.2, 0, 1],
   );

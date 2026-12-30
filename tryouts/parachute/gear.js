@@ -204,10 +204,10 @@ export function buildPlane() {
   add(box(0.52, 0.28, 0.08), dark, 1.35, H - 0.25, HALF - 0.04);
   const red = lampOf(0xff2a1a, 1.24);
   const green = lampOf(0x1cff6a, 1.47);
-  const light = new THREE.PointLight(0xff3322, 5, 9, 1.4);
+  const light = new THREE.PointLight(0xff3322, 2, 9, 1.4);
   light.position.set(0.9, H - 0.4, 0.3);
   plane.add(light);
-  const cabin = new THREE.PointLight(0xffe8c8, 5, 9, 1.4);
+  const cabin = new THREE.PointLight(0xffe8c8, 1.6, 9, 1.4);
   cabin.position.set(-1.6, H - 0.35, -0.3);
   plane.add(cabin);
 

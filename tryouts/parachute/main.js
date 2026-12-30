@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { direct } from "./camera.js";
-import { Crowd } from "./figure.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { Crowd, loadJumper } from "./jumper.js";
+import { picturesAreHere } from "./look.js";
 import { Parachutes, buildPlane } from "./gear.js";
 import { Jump, TIMES, canopyOver, ease, planeAt } from "./jump.js";
 import { FrameTimer } from "./frame-timer.js";
@@ -9,9 +14,9 @@ import { buildRoom } from "./room.js";
 import { buildWorld } from "./world.js";
 
 const DETAIL = {
-  lav: { ratio: 0.75, shadows: 0, houses: 1600, clouds: 14, trees: 90, round: 4 },
-  mellem: { ratio: 1, shadows: 1024, houses: 4000, clouds: 26, trees: 170, round: 6 },
-  høj: { ratio: 1.5, shadows: 2048, houses: 9000, clouds: 40, trees: 260, round: 8 },
+  lav: { ratio: 0.75, glow: false, shadows: 0, houses: 1600, clouds: 14, trees: 90, round: 4 },
+  mellem: { ratio: 1, glow: true, shadows: 2048, houses: 4000, clouds: 26, trees: 170, round: 6 },
+  høj: { ratio: 1.5, glow: true, shadows: 4096, houses: 9000, clouds: 40, trees: 260, round: 8 },
 };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
 const MEASURE = { from: 12, to: 32 };
@@ -58,6 +63,15 @@ function nameTag(name) {
   return tag;
 }
 
+function glowing(renderer, scene, camera) {
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.55, 1));
+  composer.addPass(new OutputPass());
+  return composer;
+}
+
 function build(count, level) {
   const detail = DETAIL[level];
   const canvas = document.createElement("canvas");
@@ -67,14 +81,15 @@ function build(count, level) {
     antialias: level !== "lav",
     powerPreference: "high-performance",
   });
+  renderer.info.autoReset = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = detail.shadows > 0;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
-  const { dome, fill, time } = buildWorld(scene, detail);
+  const { dome, fill, time } = buildWorld(scene, detail, renderer);
   const plane = buildPlane();
   const colours = coloursFor(count);
   const crowd = new Crowd(colours, detail.round);
@@ -85,9 +100,14 @@ function build(count, level) {
   const jumps = colours.map((_, i) => new Jump(i));
   const end = Math.max(...jumps.map(({ land }) => land));
 
+  // Lamps, windows and the sun glow a little, as they do in a camera.
+  const composer = detail.glow ? glowing(renderer, scene, camera) : null;
+
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * detail.ratio);
     renderer.setSize(innerWidth, innerHeight, false);
+    composer?.setPixelRatio(renderer.getPixelRatio());
+    composer?.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
   };
   resize();
@@ -130,7 +150,9 @@ function build(count, level) {
     dome.position.copy(camera.position);
     fill.position.copy(camera.position);
     camera.getWorldDirection(fill.target.position).add(camera.position);
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
     tell(t, jumps);
   }
 
@@ -143,6 +165,8 @@ function build(count, level) {
         one?.dispose?.();
       }
     });
+    scene.environment.dispose();
+    composer?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }
@@ -251,10 +275,15 @@ addEventListener("keydown", ({ key }) => {
   if (key === "f") document.documentElement.requestFullscreen?.();
 });
 
+await loadJumper();
+for (const button of document.querySelectorAll("button")) button.disabled = false;
+
 // ?t=12&n=24 shows a single moment, for looking closely at it.
 if (settings.has("t")) {
   show = build(Number(settings.get("n") ?? 1), settings.get("detail") ?? "mellem");
   find("menu").hidden = true;
+  show.drawAt(Number(settings.get("t")));
+  await picturesAreHere();
   show.drawAt(Number(settings.get("t")));
   document.title = "ready";
 }

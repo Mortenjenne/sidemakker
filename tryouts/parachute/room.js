@@ -44,10 +44,10 @@ function many(parent, material, [w, h, d], places) {
 
 export function buildRoom() {
   const group = new THREE.Group();
-  const white = matt(0xf6f7f8);
+  const white = matt(0xd9d6d0);
   const half = ROOM / 2;
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), matt(0xcfd4da));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), matt(0xa9a49c));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.01;
   floor.receiveShadow = true;
@@ -88,7 +88,7 @@ export function buildRoom() {
   );
 
   // Lamps low along the walls, so the room is the brightest thing in the whole city.
-  const glow = new THREE.PointLight(0xffe2a0, 60, 26, 1.6);
+  const glow = new THREE.PointLight(0xffe2a0, 13, 26, 1.6);
   glow.position.set(0, 5.2, 0.4);
   group.add(glow);
   return group;

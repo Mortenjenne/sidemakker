@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Faldskærmshoppet</title>
     <script type="importmap">
-      { "imports": { "three": "/three/three.module.js" } }
+      { "imports": { "three": "/three/three.module.js", "three/addons/": "/addons/" } }
     </script>
     <style>
       * {
@@ -147,9 +147,9 @@
         stoppe.
       </p>
       <div class="choices">
-        <button id="one">Ét hop</button>
-        <button id="class">Hele klassen, 24 hop</button>
-        <button id="measure">Mål computeren (et minut)</button>
+        <button id="one" disabled>Ét hop</button>
+        <button id="class" disabled>Hele klassen, 24 hop</button>
+        <button id="measure" disabled>Mål computeren (et minut)</button>
         <select id="level" aria-label="Detaljer">
           <option value="lav">Få detaljer</option>
           <option value="mellem" selected>Mellem</option>
