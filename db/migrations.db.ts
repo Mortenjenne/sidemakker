@@ -68,22 +68,20 @@ test("the database refuses a rule about someone in another class, or two rules f
   await expect(add(mine!.id, mate!.id, "together")).rejects.toThrow("duplicate key");
 });
 
-/** How many rules are left in the class where everyone has one about Noah. */
-async function rulesLeft(): Promise<number> {
-  const [row] = await sql`select count(*)::int as rules from rules where class_id = 4`;
-  return row!["rules"];
-}
-
 test("a student's rules go when the student does, on whichever side of the pair", async () => {
-  expect(await rulesLeft()).toBe(23);
-  // Everyone has a rule about Noah, who comes first in some pairs and last in others.
-  for (const side of ["one", "other"]) {
-    const before = await rulesLeft();
-    await sql`delete from students where id = (
-      select ${sql(side)} from rules join students noah on noah.name = 'Noah' and noah.class_id = 4
-      where rules.class_id = 4 and ${sql(side)} <> noah.id limit 1)`;
-    expect(await rulesLeft(), side).toBe(before - 1);
-  }
+  const [first, middle, last] = ["1", "8", "f"].map(
+    (digit) => `${digit.repeat(8)}-0000-4000-8000-000000000000`,
+  );
+  await sql`insert into students (class_id, id, name)
+    values (3, ${first!}, 'Første'), (3, ${middle!}, 'Midterst'), (3, ${last!}, 'Sidst')`;
+  await sql`insert into rules (class_id, one, other, kind)
+    values (3, ${first!}, ${middle!}, 'apart'), (3, ${middle!}, ${last!}, 'apart')`;
+  const about = () => sql`select one from rules where ${middle!} in (one, other)`;
+  expect(await about()).toHaveLength(2);
+  await sql`delete from students where id = ${first!}`;
+  expect(await about()).toHaveLength(1);
+  await sql`delete from students where id = ${last!}`;
+  expect(await about()).toHaveLength(0);
 });
 
 test("the database refuses what makes no sense", async () => {
