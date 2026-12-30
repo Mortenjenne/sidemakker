@@ -86,7 +86,24 @@ Backlog, Ready, In progress, **Measure**, Done. **At most two issues in progress
 
 **On main is not done.** An issue waits in Measure until the change is live and has met its goals on the real server. Small changes are measured by the script alone, so the column doesn't become a new queue. A whole feature is also played through by a person. If the numbers don't hold, the feature is switched off and gets a new issue.
 
-Two questions before an issue is started: does it go through all layers, and can someone use the result today?
+A pull request says "Part of #5", not "Closes #5", because GitHub would otherwise close the issue at the merge, before it is measured.
+
+### Ready to start
+
+Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md): a user story, acceptance criteria as given, when, then, what is not included, and how we check it. It is ready when:
+
+- it goes through all layers, and someone can use the result the same day
+- every criterion can be answered with yes or no, and at least one covers what happens when something goes wrong
+- it is size M or smaller, and has no open questions
+- the issues it waits for are done
+
+### Done for every ticket
+
+- All acceptance criteria are met, and new behaviour has a test that fails without the change.
+- It works on both phone and computer, by touch, mouse and keyboard.
+- The gate is green, and the user has approved the change.
+- It has been tried where it is really used. Until the app is live, that is the finished build on the user's own computer.
+- The docs say how things are now.
 
 ## Who says yes
 

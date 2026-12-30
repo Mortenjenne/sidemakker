@@ -42,9 +42,9 @@ One teacher makes seating plans for their classes in seconds. The class watches 
 | --------------- | --------------------------------------------------------------- | ----------------- |
 | `pnpm check`    | Format, lint, tests and the search for private words            | Now               |
 | `pnpm format`   | Fixes the formatting                                            | Now               |
-| `pnpm dev`      | Runs the app on this computer                                   | Ticket 1          |
-| `pnpm build`    | Builds the app as it will run on the server                     | Ticket 1          |
-| `pnpm test:e2e` | Clicks through the app in a browser, in phone and computer size | Ticket 1          |
+| `pnpm dev`      | Runs the app on this computer                                   | Ticket 5          |
+| `pnpm build`    | Builds the app as it will run on the server                     | Ticket 5          |
+| `pnpm test:e2e` | Clicks through the app in a browser, in phone and computer size | Ticket 5          |
 | `pnpm test:db`  | Tests against a real Postgres                                   | With the database |
 
 ## Project structure
