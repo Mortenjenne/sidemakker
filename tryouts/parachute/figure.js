@@ -131,18 +131,6 @@ export const POSES = {
     kneeL: 0.7,
     kneeR: 0.6,
   }),
-  touch: pose({
-    spine: 0.4,
-    neck: -0.1,
-    armL: [-0.6, 0.5],
-    armR: [-0.6, 0.5],
-    elbowL: 0.7,
-    elbowR: 0.7,
-    legL: [-1.0, 0.12],
-    legR: [-1.0, 0.12],
-    kneeL: 1.35,
-    kneeR: 1.35,
-  }),
   sit: pose({
     spine: 0.04,
     neck: 0.02,

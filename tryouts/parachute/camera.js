@@ -76,13 +76,13 @@ function theFall(t, jumps, last) {
   const high = THREE.MathUtils.lerp(first.y, 1 + away * 0.55, close);
   const from = middle.clone().add(V(Math.cos(round) * far, high, Math.sin(round) * far));
   const look = middle.clone().addScaledVector(forward, s).sub(from).normalize();
-  look.lerp(inside.look, 1 - ease(t, last.exit - 0.25, last.exit + 1)).normalize();
+  look.lerp(inside.look, 1 - ease(t, last.exit - 0.5, last.exit + 1.3)).normalize();
   return view(from, from.clone().addScaledVector(look, 20), inside.fov + (fov - inside.fov) * s);
 }
 
 /** Behind and above the one we follow, on the way to the school. */
 function follow(t, lead, who, wide) {
-  const forward = who.clone().negate().setY(0).normalize();
+  const forward = lead.inwards(t);
   const open = ease(t, lead.open - 0.4, lead.open + 2.4);
   // The camera falls on for a moment when the parachute opens, so you feel the jolt.
   const jolt =
@@ -116,7 +116,7 @@ function landing(t, lead, start, end, wide) {
   }
   const s = ease(t, start, lead.land + 1);
   return view(
-    between(V(0.6, 4.6, 2.2), V(-1.1, 1.55, -3.5), s),
+    between(V(0.6, 4.6, 2.2), V(-0.7, 1.5, -2.7), s),
     seat.clone().add(V(0.1, 0.42 + 2.6 * (1 - ease(t, start, lead.land)), 0)),
     50,
   );

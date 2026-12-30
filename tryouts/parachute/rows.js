@@ -1,4 +1,4 @@
-// The old workers' row houses beside the school: twenty rows of narrow yellow brick houses with red
+// The old workers' row houses beside the school: long rows of narrow yellow brick houses with red
 // bands, slate roofs and a gable in every roof, small gardens in front and yards behind.
 import * as THREE from "three";
 import { joined, many } from "./furniture.js";
