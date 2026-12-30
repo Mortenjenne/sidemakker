@@ -3,9 +3,13 @@ import { dirname, join, relative } from "node:path";
 import { expect, test } from "vitest";
 
 const src = join(import.meta.dirname, "..");
+/** Spaces and comments. Each letter can be read in one way only, so the search is always quick. */
+const GAP = String.raw`(?:\s|/\*(?:[^*]|\*(?!/))*\*/|//[^\n]*\n)*`;
 /** Any way to name another file: from "x", import "x", import("x"), require("x"), also after a comment. */
-const IMPORT =
-  /(?:\bfrom|\bimport|\brequire)\s*\(?\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/.*\n\s*)*["'`]([^"'`]+)["'`]/g;
+const IMPORT = new RegExp(
+  String.raw`\b(?:from|import|require)${GAP}(?:\(${GAP})?["'\`]([^"'\`]+)["'\`]`,
+  "g",
+);
 
 function fileFor(from: string, name: string): string {
   const base = join(dirname(from), name.replace(/\.js$/, ""));
@@ -44,6 +48,20 @@ test.each(["page", "layout", "error", "not-found"])(
     expect(everythingBehind(join(src, `app/${page}.tsx`)).filter(isTeachersOwn)).toEqual([]);
   },
 );
+
+test("an import is found however it is written", () => {
+  const written = [
+    'import a from "x"',
+    "export * from 'x'",
+    'import "x"',
+    "await import(`x`)",
+    'require ( "x" )',
+    'import(/* a * note */ /* two */ "x")',
+    'import( // a note\n "x")',
+  ];
+  for (const text of written) expect([...text.matchAll(IMPORT)][0]?.[1], text).toBe("x");
+  expect([...`import${"/**/".repeat(50_000)}`.matchAll(IMPORT)]).toEqual([]);
+});
 
 test("the search above does find the rules when they are there", () => {
   const files = everythingBehind(join(src, "app/laerer/page.tsx"));
