@@ -30,10 +30,20 @@ test("a code without a plan gets a friendly answer, and can be corrected right a
   await expect(box(page)).toBeFocused();
   await expect(box(page)).toHaveAccessibleDescription(/ingen plan med den kode/);
 
+  // Hold the second answer back for a moment, so the first one can't be mistaken for it.
+  const release = Promise.withResolvers<void>();
+  await page.route("/", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
   await box(page).fill("efgh 6789");
   await button(page).click();
-  await expect(box(page)).toHaveValue("efgh 6789");
+  await expect(message(page)).toHaveCount(0);
+  await expect(box(page)).not.toBeEditable();
+  release.resolve();
   await expect(message(page)).toContainText("ingen plan med den kode");
+  await expect(box(page)).toHaveValue("efgh 6789");
+  await expect(box(page)).toBeEditable();
 });
 
 test("an empty box says what to do", async ({ page }) => {

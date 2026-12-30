@@ -132,7 +132,7 @@ input {
   background: none;
   color: inherit;
   font:
-    500 clamp(1.25rem, 1rem + 1.4vw, 1.7rem) / 1 ui-monospace,
+    500 clamp(1.05rem, 0.75rem + 2vw, 1.7rem) / 1 ui-monospace,
     "SF Mono",
     Consolas,
     monospace;

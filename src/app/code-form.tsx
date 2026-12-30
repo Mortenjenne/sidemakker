@@ -24,6 +24,7 @@ export function CodeForm() {
             name="code"
             defaultValue={answer?.typed}
             maxLength={40}
+            readOnly={waiting}
             autoFocus={answer !== null}
             autoComplete="off"
             autoCapitalize="characters"
@@ -39,7 +40,9 @@ export function CodeForm() {
         </button>
       </div>
       <div id="help" className="help">
-        {answer ? <p role="alert">{texts.start[answer.problem]}</p> : <p>{texts.start.hint}</p>}
+        {/* Gone while waiting, so a second wrong code is seen, and read aloud, as a new answer. */}
+        {!waiting &&
+          (answer ? <p role="alert">{texts.start[answer.problem]}</p> : <p>{texts.start.hint}</p>)}
       </div>
     </form>
   );
