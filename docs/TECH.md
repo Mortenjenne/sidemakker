@@ -73,7 +73,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 | Where         | Goal                                                                                                                                                             |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Student page  | Under 60 KB in total, no JavaScript, visible within 1 second on a phone. With 30 students opening it at once, 95% of answers leave the server within 0.2 seconds |
-| Planner       | Ready within 2 seconds. Randomizing takes under 0.1 seconds. Dragging never waits for the server                                                                 |
+| Planner       | Ready within 2 seconds on both phone and computer. Randomizing takes under 0.1 seconds. Dragging never waits for the server                                      |
 | Show          | 60 frames per second on the classroom's computer, never below 30. Lowers its own detail if the computer is slow                                                  |
 | Show download | Under 1.5 MB, fetched in advance so it starts at once                                                                                                            |
 
