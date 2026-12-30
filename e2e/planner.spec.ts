@@ -246,6 +246,37 @@ test("when saving fails I am told, the plan stays, and I can try again", async (
   expect(await tables(page)).toEqual(plan);
 });
 
+test("if no answer ever comes, I am told after ten seconds", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await page.route("/laerer?*", () => {});
+  await button(page).click();
+  await page.clock.runFor(9_000);
+  await expect(page.getByText("Planen blev ikke gemt")).toHaveCount(0);
+  await page.clock.runFor(1_500);
+  await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
+});
+
+test("the browser asks before closing only while something isn't saved", async ({ page }) => {
+  /** What the browser would do if the page was closed now. */
+  const asks = () =>
+    page.evaluate(() => {
+      const closing = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(closing);
+      return closing.defaultPrevented;
+    });
+  await page.goto(await classOfItsOwn("Eksempel"));
+  expect(await asks()).toBe(false);
+  await page.route("/laerer?*", (route) => route.abort());
+  await button(page).click();
+  await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
+  expect(await asks()).toBe(true);
+  await page.unroute("/laerer?*");
+  await page.getByRole("button", { name: "Gem igen" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  expect(await asks()).toBe(false);
+});
+
 test("a class that doesn't exist gives the ordinary page for a wrong address", async ({ page }) => {
   for (const klasse of ["999999", "abc", "1&klasse=2", "99999999999999999999"]) {
     const response = await page.goto(`/laerer?klasse=${klasse}`);
