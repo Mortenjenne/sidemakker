@@ -35,10 +35,10 @@ export function direct(camera, t, lead, count, end) {
     const s = ease(t, 6.5, 9.2);
     return set(who.position.clone().add(between(V(2.7, -1.2, 2.5), V(1.5, -2.1, 1.9), s)), who.position.clone().add(V(0, 0.4, 0)), 56);
   }
-  // With a whole class the camera falls in the middle of it, and then sees every parachute open.
+  // With a whole class the camera falls in the middle of it, and then sees every parachute open. It looks up, because the others are catching up from above.
   if (wide && t < 13.2) {
     const s = ease(t, 9.2, 13.2);
-    return set(who.position.clone().add(between(V(-5, 13, -4), V(-9, 4.5, -8), s)), who.position.clone().add(between(V(2, -14, 2), V(5, -4, 6), s)), 70);
+    return set(who.position.clone().add(between(V(2.1, -2.7, 1.9), V(-3.4, -3.6, 3.4), s)), who.position.clone().add(between(V(-0.7, 2.4, -0.6), V(0.9, 4.2, -0.9), s)), 72);
   }
   if (wide && t < 18.6) {
     const s = ease(t, 13.2, 18.6);
