@@ -1,6 +1,8 @@
 # Building in the cloud
 
-We build in a [Claude Project](https://code.claude.com/docs/en/claude-projects.md): one conversation that hands out tickets to threads. Each thread is its own cloud session, with its own branch and pull request, and follows the [ticket skill](../.claude/skills/ticket/SKILL.md).
+Each ticket is built by its own cloud session, with its own branch and pull request. The session follows the [ticket skill](../.claude/skills/ticket/SKILL.md).
+
+One conversation hands out the tickets. For now that is a Claude Code session on the user's computer, which starts one cloud session per ticket and follows the text below. A [Claude Project](https://code.claude.com/docs/en/claude-projects.md) can do the same without the computer, but on 2026-12-30 Projects wasn't turned on for the user's account.
 
 ## Set it up once
 
@@ -8,8 +10,8 @@ Only the user can do these:
 
 1. Give the [Claude GitHub App](https://github.com/apps/claude) access to this repository.
 2. Turn on "Keep my email addresses private" in [GitHub's email settings](https://github.com/settings/emails). GitHub writes the user's address on every merge, and this repository is public.
-3. Create a project called Sidemakker with this repository, and leave the project coordinator on.
-4. Paste the text below into Project settings, General, Project instructions.
+3. When Projects is available: create a project called Sidemakker with this repository, and leave the project coordinator on.
+4. Paste the text below into Project settings, General, Project instructions. In it, a thread means a cloud session.
 
 ```text
 This project builds Sidemakker, version one, from the tickets in Mortenjenne/sidemakker. The order is in tasks/plan.md.
