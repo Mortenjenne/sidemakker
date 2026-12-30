@@ -1,4 +1,4 @@
-import type { Sql } from "postgres";
+import type { ISql, Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 
@@ -14,6 +14,8 @@ export type PlannerData = {
   tables: Spot[];
   /** Empty when the class has no plan yet. */
   seats: Seats;
+  /** Null until the class has a published plan. */
+  published: { code: string; isNewest: boolean } | null;
 };
 
 /** Always the same three queries, sent at the same time, however large the class is. */
@@ -37,7 +39,10 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
     sql<{ width: number; depth: number; tables: Spot[] }[]>`
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${classId})`,
-    sql<{ seats: Seats }[]>`select seats from drafts where class_id = ${classId}`,
+    sql<{ seats: Seats; code: string | null; isNewest: boolean }[]>`
+      select seats, code, published_at >= saved_at as "isNewest"
+      from drafts left join published using (class_id)
+      where class_id = ${classId}`,
   ]);
   if (!people || !room) return null;
 
@@ -50,6 +55,7 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
     room: { width, depth },
     tables,
     seats: draft?.seats ?? [],
+    published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
   };
 }
 
@@ -57,7 +63,7 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
  * Saves the whole plan in one go, or nothing at all. Says no to a plan with someone from another
  * class, the same student twice or another number of seats than the room has.
  */
-export async function saveDraft(sql: Sql, classId: number, seats: Seats): Promise<boolean> {
+export async function saveDraft(sql: ISql, classId: number, seats: Seats): Promise<boolean> {
   const saved = await sql`
     insert into drafts (class_id, seats)
     select classes.id, ${seats}::uuid[]

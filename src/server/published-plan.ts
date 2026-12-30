@@ -1,5 +1,8 @@
+import type { Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
-import { squareRoom } from "../room/square-room";
+import { isClassCode, readClassCode } from "./class-code";
+import { studentDatabase } from "./database";
+import { GuessLimit } from "./guess-limit";
 
 /** The whole of what a student may see: first names, tables, seats and the shape of the room. */
 export type PublishedPlan = {
@@ -7,27 +10,27 @@ export type PublishedPlan = {
   tables: (Spot & { names: [string | null, string | null] })[];
 };
 
-const names: [string, string][] = [
-  ["Alma", "Noah"],
-  ["Emma K", "Oskar"],
-  ["Christoffer", "Ida"],
-  ["Maja", "Valdemar"],
-  ["Åse", "Emil"],
-  ["Emma S", "Yusuf"],
-  ["Wilhelmina", "Bo"],
-  ["Freja", "Anne-Sophie"],
-  ["Mohammed", "Zoe"],
-  ["Laura", "Ægir"],
-  ["Amina", "Sebastian"],
-  ["Øyvind", "Clara"],
-];
+const limit = new GuessLimit();
 
-const example: PublishedPlan = {
-  room: squareRoom.room,
-  tables: squareRoom.tables.map((spot, i) => ({ ...spot, names: names[i] ?? [null, null] })),
-};
+/** One question to the database, answered through the index on the code. */
+export async function loadPublishedPlan(sql: Sql, code: string): Promise<PublishedPlan | null> {
+  const [row] = await sql<{ plan: PublishedPlan }[]>`
+    select plan from published where code = ${code}`;
+  return row?.plan ?? null;
+}
 
-/** Until teachers can publish, one made-up plan can be opened. */
-export function findPublishedPlan(code: string): PublishedPlan | null {
-  return code === "EKSEMPEL" ? example : null;
+/** The plan behind what someone typed, null if there is none, or "busy" if they guess too much. */
+export function findPublishedPlan(typed: unknown, headers: Headers) {
+  const code = readClassCode(typed);
+  return limit.lookUp(addressOf(headers), async () =>
+    isClassCode(code) ? loadPublishedPlan(studentDatabase(), code) : null,
+  );
+}
+
+/**
+ * The web server in front of the app adds the address it was called from as the last one. What
+ * comes before it was sent by the browser and can be made up.
+ */
+function addressOf(headers: Headers): string {
+  return headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown";
 }

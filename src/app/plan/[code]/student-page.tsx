@@ -38,14 +38,22 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
   );
 }
 
-export function NoPlanPage() {
+/** The same room as the start page, when there is no plan to show. */
+export function MessagePage({ about }: { about: "none" | "busy" | "failed" }) {
+  const { title, text } = texts.plan[about];
   return (
-    <Document title={texts.plan.none}>
-      <Room title={texts.plan.none}>
-        <p>{texts.plan.noneText}</p>
-        <a className="press" href="/">
-          {texts.notFound.back}
-        </a>
+    <Document title={title}>
+      <Room title={title}>
+        <p>{text}</p>
+        {about === "none" ? (
+          <a className="press" href="/">
+            {texts.notFound.back}
+          </a>
+        ) : (
+          <a className="press" href="">
+            {texts.failed.back}
+          </a>
+        )}
       </Room>
     </Document>
   );

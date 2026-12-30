@@ -7,6 +7,7 @@ export const da = {
     hint: "Du får koden af din lærer.",
     find: "Find min plads",
     empty: "Skriv klassens kode i feltet først.",
+    busy: "Der bliver prøvet mange koder lige nu. Vent lidt, og prøv igen.",
     unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
   },
   plan: {
@@ -16,8 +17,18 @@ export const da = {
     table: (number: number) => `Bord ${number}`,
     nextTo: (name: string) => `med ${name}`,
     alone: "alene",
-    none: "Her er ingen plan",
-    noneText: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+    none: {
+      title: "Her er ingen plan",
+      text: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+    },
+    busy: {
+      title: "Vent et øjeblik",
+      text: "Der bliver prøvet mange koder lige nu. Prøv igen om lidt.",
+    },
+    failed: {
+      title: "Vi kan ikke hente planen",
+      text: "Det er ikke dig, der har gjort noget forkert. Prøv igen om lidt.",
+    },
   },
   planner: {
     title: "Hvem sidder hvor?",
@@ -31,6 +42,15 @@ export const da = {
     saved: "Gemt.",
     failed: "Planen blev ikke gemt. Den er her, til du lukker siden.",
     retry: "Gem igen",
+    hidden: "Eleverne kan ikke se planen endnu.",
+    outdated: "Eleverne ser stadig den plan, du udgav sidst.",
+    visible: "Eleverne kan se planen.",
+    publish: "Udgiv",
+    publishAgain: "Udgiv den nye",
+    publishing: "Udgiver …",
+    notPublished: "Planen blev ikke udgivet. Prøv igen.",
+    code: "Klassens kode",
+    open: "Se det, eleverne ser",
     missing: (missing: number, seats: number, students: number) =>
       `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
       `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,

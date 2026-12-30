@@ -1,0 +1,132 @@
+import postgres from "postgres";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { freshDatabase } from "../../scripts/fresh-database.mjs";
+import { isFree } from "../room/placing";
+import { isClassCode } from "./class-code";
+import { loadPlanner, saveDraft, type Seats } from "./planner";
+import { publish } from "./publish";
+import { loadPublishedPlan } from "./published-plan";
+
+let sql: postgres.Sql;
+let student: postgres.Sql;
+let queries = 0;
+
+beforeAll(async () => {
+  const url = await freshDatabase("sidemakker_publish_test");
+  const quiet = { onnotice: () => {} };
+  sql = postgres(url, quiet);
+  const asStudent = url.replace("//postgres@", "//sidemakker_student@");
+  student = postgres(asStudent, { ...quiet, debug: () => void queries++ });
+});
+afterAll(() => Promise.all([sql.end(), student.end()]));
+
+async function seatsFor(classId: number): Promise<Seats> {
+  const { students, tables } = (await loadPlanner(sql, classId))!;
+  return Array.from({ length: tables.length * 2 }, (_, i) => students[i]?.id ?? null);
+}
+
+test("the student page gets names, tables, seats and the room, and nothing else", async () => {
+  const seats = await seatsFor(2);
+  const code = (await publish(sql, 2, seats))!;
+  expect(isClassCode(code)).toBe(true);
+
+  const plan = (await loadPublishedPlan(student, code))!;
+  expect(Object.keys(plan).toSorted()).toEqual(["room", "tables"]);
+  expect(plan.room).toEqual({ width: 800, depth: 800 });
+  expect(plan.tables).toHaveLength(12);
+  for (const table of plan.tables) {
+    expect(Object.keys(table).toSorted()).toEqual(["names", "x", "y"]);
+  }
+  const { students } = (await loadPlanner(sql, 2))!;
+  const names = new Map(students.map(({ id, name }) => [id, name]));
+  expect(plan.tables.flatMap((table) => table.names)).toEqual(
+    seats.map((id) => (id ? names.get(id) : null)),
+  );
+});
+
+test("a newer draft stays hidden until it is published, and the code stays the same", async () => {
+  const seats = await seatsFor(1);
+  const code = (await publish(sql, 1, seats))!;
+  const before = await loadPublishedPlan(student, code);
+  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
+
+  const turned = seats.toReversed();
+  await saveDraft(sql, 1, turned);
+  expect(await loadPublishedPlan(student, code)).toEqual(before);
+  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: false });
+
+  expect(await publish(sql, 1, turned)).toBe(code);
+  expect(await loadPublishedPlan(student, code)).not.toEqual(before);
+});
+
+test("a plan that can't be right is not published, and the old one stays", async () => {
+  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  const before = await loadPublishedPlan(student, code);
+  expect(await publish(sql, 1, await seatsFor(2))).toBe(null);
+  expect(await loadPublishedPlan(student, code)).toEqual(before);
+});
+
+test("the student page's user is refused everything but looking up a plan", async () => {
+  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  const refused = [
+    "select * from rules",
+    "select * from students",
+    "select * from classes",
+    "select * from drafts",
+    "select * from rooms",
+    "select * from migrations",
+    "select * from published",
+    "select class_id from published",
+    "delete from published",
+    "update published set code = code",
+    "insert into published (code) values ('ABCD2345')",
+    "create table mine (id integer)",
+  ];
+  for (const query of refused) {
+    await expect(
+      student.begin("read write", (tx) => tx.unsafe(query)),
+      query,
+    ).rejects.toThrow("permission denied");
+  }
+  expect(await loadPublishedPlan(student, code)).not.toBe(null);
+});
+
+test("no table is forgotten in the list above", async () => {
+  const open = await sql`
+    select table_name, column_name from information_schema.columns
+    where table_schema = 'public'
+      and has_column_privilege('sidemakker_student', table_name::regclass, column_name, 'select')
+    order by column_name`;
+  expect(open.map((row) => `${row["table_name"]}.${row["column_name"]}`)).toEqual([
+    "published.code",
+    "published.plan",
+  ]);
+});
+
+test("30 students at once: one query each, through the index", async () => {
+  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  queries = 0;
+  await Promise.all(Array.from({ length: 30 }, () => loadPublishedPlan(student, code)));
+  expect(queries).toBe(30);
+  const plan = await sql.begin(async (tx) => {
+    // With so few rows Postgres would rather read them all. This asks if it could use the index.
+    await tx`set local enable_seqscan = off`;
+    return tx`explain select plan from published where code = ${code}`;
+  });
+  expect(JSON.stringify(plan)).toContain("published_pkey");
+});
+
+test("a name can't hide letters or turn the text around", async () => {
+  for (const name of ["Al\u202ema", "Al\u200bma", "Al\nma", " Alma", ""]) {
+    const add = sql`insert into students (class_id, name) values (1, ${name})`;
+    await expect(add, JSON.stringify(name)).rejects.toThrow("check constraint");
+  }
+});
+
+test("no table in the made-up room overlaps another or goes through a wall", async () => {
+  const { room, tables } = (await loadPlanner(sql, 1))!;
+  const placed = tables.map((spot) => ({ ...spot, angle: 0 }));
+  placed.forEach((table, i) => {
+    expect(isFree(table, placed.toSpliced(i, 1), room)).toBe(true);
+  });
+});
