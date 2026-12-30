@@ -1,0 +1,127 @@
+# Technology
+
+**Status: agreed by the user on 2026-12-30.** Nothing is built.
+
+## The stack
+
+| Part                | Choice                                                                        | Why                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Database            | **Postgres, on the user's own server** (decided by the user)                  | Already running there. The student page can get its own database user that is unable to read the rules.            |
+| Language            | TypeScript 7                                                                  | Catches mistakes before the app runs. One language everywhere.                                                     |
+| Runtime             | Node.js 26                                                                    | Long-term support until April 2029.                                                                                |
+| Framework           | **Next.js 16 with React 19**                                                  | The user knows it, so they can read, review and fix the code. One app for planner, show, student view and backend. |
+| The show            | three.js                                                                      | What the prototype uses. A game engine would mean a much larger download, for a show nobody steers.                |
+| Talking to Postgres | The `postgres` package and plain SQL                                          | Small, no dependencies of its own, and values are always kept apart from the SQL.                                  |
+| Checking input      | Valibot                                                                       | Everything sent to the server is checked against a fixed shape.                                                    |
+| Lint                | Oxlint                                                                        | Fast, and works with TypeScript 7. ESLint's TypeScript tools only support versions below 6.1 so far.               |
+| Tests               | Vitest for logic, Playwright for the running app                              | Playwright clicks through the real thing in a browser.                                                             |
+| Hosting             | One Docker container behind the web server already running there              | It handles HTTPS. The app is kept apart from everything else on the server.                                        |
+| Own computer        | Node and pnpm installed directly, **no dev containers** (decided by the user) | Simple and light. Locked versions keep it the same everywhere.                                                     |
+| Code                | GitHub (**public**, decided by the user), pnpm, GitHub Actions                | Every change is tested before the user merges it.                                                                  |
+
+**Next.js or SvelteKit?** Both have a backend, use TypeScript and run on the server. Claude first proposed SvelteKit because it can switch off JavaScript for a page with one line and usually needs less code. Those gains are small here. Code the user can review themselves is worth more.
+
+What Next.js asks of us:
+
+- **Fast security updates.** In December 2025 a flaw in React Server Components let attackers run code on Next.js servers ([advisory](https://nextjs.org/blog/CVE-2025-66478)). It is fixed, but updates must go live quickly.
+- **Login is checked where data is read and changed**, not only at the front door.
+- **Only what a screen needs is sent to the browser**, because anything handed to an interactive part of the page can be read there.
+- **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. To be tested in step 1.
+
+**Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics and a component library. One teacher and a few classes need none of them.
+
+## How it fits together
+
+One app with four parts that are kept apart:
+
+1. **Seating and room logic.** Plain functions that know nothing about screens or the database. Tested first and hardest.
+2. **Server.** The only part that talks to Postgres.
+3. **Planner and student view.** The screens.
+4. **Shows.** Each show is its own module and is only downloaded when used. It receives names, seats, tables and the room, never the rules. The other three shows can be added later without touching the first.
+
+Publishing writes a separate copy of the plan that holds only first names, tables and seats. The student page reads that copy and nothing else.
+
+## Security
+
+What we protect: names and seats of 13-16-year-olds, the teacher's rules (the most sensitive part) and the teacher's login. The likeliest attacker is a curious student.
+
+| Risk                                                | What we do                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A student sees the rules                            | The student page's own database user has no access to them. A test also searches the page and the show data for them.                                              |
+| A student gets into the planner                     | Long password stored with Argon2id, plus a code from an authenticator app the first time on each device. Wrong attempts are slowed down. There is no sign-up page. |
+| Someone guesses a class code                        | Random codes, about 380 billion possible. Only wrong guesses count towards the limit, because a whole class shares the school's one internet address.              |
+| A link spreads                                      | The teacher can change the code. Pages are hidden from search engines and do not name the school.                                                                  |
+| The planner shows on the big screen                 | The show has its own page. The rules stay closed until the teacher opens them.                                                                                     |
+| The app is used to reach other things on the server | Its own database, limited database users and its own container.                                                                                                    |
+| Names end up in logs                                | Names, codes and passwords are never logged.                                                                                                                       |
+| Harmful or outdated packages                        | Few packages, locked versions, no install scripts without approval, and a check on every change.                                                                   |
+
+**The school is OK with it**, according to the user on 2026-12-30. Datatilsynet says a "fri grundskole" is itself responsible for the apps used in its teaching ([checklist, advice 5](https://www.datatilsynet.dk/Media/638091909929979891/Tjekliste_skoler.pdf)). It also reminds schools of children with a protected name and address, so the teacher must be able to use another name or leave a student off the student page.
+
+Before launch: check that there is a data processing agreement with the hosting company, that backups are encrypted and stored elsewhere, and that a restore has been tried.
+
+**The repository is public**, so anyone can read all of it, including its history:
+
+- No passwords, keys or server details in the code. They live only on the server and in GitHub's secret settings.
+- No real names or class codes, not even in old commits or screenshots.
+- The school's name, its map and the app's address are settings on the server, never in the code.
+- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic and tests move into the app without the map.
+- The app must be safe even for someone who has read all the code.
+
+## Speed
+
+| Where         | Goal                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Student page  | Under 60 KB in total, no JavaScript, visible within 1 second on a phone. With 30 students opening it at once, 95% of answers leave the server within 0.2 seconds |
+| Planner       | Ready within 2 seconds. Randomizing takes under 0.1 seconds. Dragging never waits for the server                                                                 |
+| Show          | 60 frames per second on the classroom's computer, never below 30. Lowers its own detail if the computer is slow                                                  |
+| Show download | Under 1.5 MB, fetched in advance so it starts at once                                                                                                            |
+
+The show is the biggest risk. The prototype ran at about 30 frames per second on the development computer, so it must be tried on the real classroom computer early.
+
+### Why an earlier project was slow
+
+Its busiest page had calls of about 4.5 seconds and one report took 8 to 10, while every check was green. Three causes, and what we do instead:
+
+| What went wrong                                                             | Rule here                                                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| The report asked the database once per restaurant.                          | **The number of database queries is fixed.** It may not grow with the number of students, tables or classes. |
+| Prices and totals were worked out again every time someone opened the page. | **Work is done when the teacher saves or publishes, not when someone looks.**                                |
+| The test allowed 2 seconds, on a faster machine with little data.           | **Time is measured on the real server**, with more data than we expect to have.                              |
+
+### Data rules
+
+- **The student page is one query.** Publishing stores the finished plan as one row, found by its class code through an index.
+- **The planner opens with at most three queries**, sent at the same time: the class with its students and rules, the room, and the latest plan.
+- **Randomizing happens in memory.** Rules are turned into a lookup per student first, so checking a seat never means searching through a list. The database is not involved until the result is saved, in one go.
+- **Dragging shows at once** and is saved when the student or table is dropped. If saving fails, the teacher is told and nothing is lost.
+- **Every column we search by has an index**, including links between tables. A test checks it.
+- **Only the needed columns are read.** No "fetch everything and filter afterwards".
+- **No cache to begin with.** One indexed row is already fast, and a cache can show an old plan.
+
+## How we build it
+
+Small steps. For each one: write the test, build it, check it in the running app, open a pull request, and the user merges. Login, student data and deletion also get a separate security review.
+
+Every step after the first is a **vertical slice**: it goes through all layers, and someone can use the result the same day. A whole but thin journey comes first, so we see early if the idea works.
+
+1. **Foundation.** The [quality gate](QUALITY.md) and an empty page live on the server, including a test of the student page as plain HTML.
+2. **The whole journey, thin.** One made-up class in one square room: press randomize, publish, and open the plan with a code on a phone. The planner is closed to the outside with a simple server password until step 3.
+3. **Login and own classes.** The teacher makes classes, writes in students and gets a code and QR for each class.
+4. **Rules.** Who must sit apart and who must sit together.
+5. **By hand.** Drag tables and students, real measurements, no overlaps.
+6. **The parachute jump.** The new animation starts as a prototype alongside step 2, so it can be tried in the classroom early.
+7. **Before real names.** Security review, backup and restore test.
+
+## What was tried
+
+Throwaway trials outside the project, on 2026-12-30:
+
+- These trials used SvelteKit, before the recommendation changed. Next.js has not been tried yet.
+- SvelteKit 3.7, Svelte 5, Vite 8 and TypeScript 7.1 install and build together, and run on Node 26 in a container using about 65 MB of memory.
+- A small student page with 24 made-up names was 1.8 KB plus styles, with no JavaScript. With 30 visitors at once, half the answers came within 66 ms. It did not use Postgres.
+- In Postgres 17, the student page's user could read the published plan, but was refused the rules, the classes and any change. Deleting a class also removed its rules and published plan.
+
+The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
+
+Sources: [Node.js schedule](https://github.com/nodejs/Release), [SvelteKit page options](https://svelte.dev/docs/kit/page-options), [Postgres versions](https://www.postgresql.org/support/versioning/), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).

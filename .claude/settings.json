@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "medusa-dev@medusa": false,
+    "agent-skills@addy-agent-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "addy-agent-skills": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/addyosmani/agent-skills.git"
+      }
+    }
+  }
+}

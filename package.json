@@ -1,0 +1,22 @@
+{
+  "name": "sidemakker",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "format": "prettier --write .",
+    "check": "pnpm check:format && pnpm check:lint && pnpm test && pnpm check:private",
+    "check:format": "prettier --check .",
+    "check:lint": "oxlint --deny-warnings",
+    "check:private": "node scripts/check-private.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3"
+  }
+}

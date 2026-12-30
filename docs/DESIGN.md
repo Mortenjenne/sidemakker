@@ -1,0 +1,71 @@
+# Design
+
+## Decided by the user
+
+- **Not another cheap app.** It must not look or feel like the free seating chart generators that already exist.
+- **The reveal show should be impressive.** It plays on the big screen for 13-16-year-olds.
+- **Tables and students are dragged** directly in the room.
+- **Simple Scandinavian design**, creative and clearly better than the existing apps.
+- **One room, two moods.** The planner looks like a calm, precise architect's drawing. When the show starts, the same room goes dark and becomes a stage.
+
+## Proposed by Claude, not confirmed
+
+All of this was tried in a throwaway prototype with made-up names. It shows the real school, so it stays on the user's own computer and is not in this repository. It is not the start of the app.
+
+- **The lamp.** In the dark room, one red pendant lamp swings over the tables, searching. Where it stops, two names leave the blackboard and land at that table, and its light stays on. At the end the whole room glows.
+- **The drawing rises.** When the show starts, the flat plan becomes a real room in three dimensions.
+- **The room is the app.** Forms and lists only support it.
+- **Touch and mouse are equal.** Everything that can be dragged also has a way to do it without dragging.
+- **Nothing private on the big screen.** Keep-apart rules only appear in the teacher's own view.
+
+## The show: four shows, the parachute jump first
+
+The user on the first prototype (2026-12-30): good and funny, but all of it must be made much better, and what else could the show be? They then asked for every idea as a playable prototype. **They like all four and want them all in time. The first version has only the parachute jump.** All four take about 50 seconds for 24 students, and use the same seating rules.
+
+- **The parachute jump** (the user's idea). The drawing pulls out to the teacher's own school, seen from the air. An old propeller plane comes in at sunset, the students jump, the classroom roof slides open and they land two by two. It ends over the city at night. The streets and the outlines of the buildings are real (OpenStreetMap, which must be credited on screen). Some heights, and all windows, colours and roofs, are our own drawing. The position of the classroom inside the school is a guess.
+- **The marble run.** The room becomes a wooden labyrinth game that tilts. Every student is a ball with a name, and all of them roll at once. The run is worked out in secret first and the names are put on the balls afterwards, so it looks like pure chance but always follows the rules.
+- **The departure board.** An old airport board. Letters flip and stop one at a time, so the class guesses the name before it is finished.
+- **The lamp.** The first prototype, described above.
+
+Dropped by the user: the night sky.
+
+### Making the jump better
+
+The user wants it better animated, with a jump more like the start of a battle royale game such as Fortnite. We take the feeling, not the look: no copied figures, vehicles, music or sounds, and no weapons or elimination.
+
+Proposed by Claude, not confirmed:
+
+- **Real bodies.** Figures with arms and legs that run, leap, dive, steer, brake and sit down, instead of today's stiff wooden pieces.
+- **Helmets and flight suits.** Nobody is given a skin colour, hair or gender by chance. Students tell figures apart by name and colour.
+- **The build-up.** Inside the plane: the door opens, a red lamp turns green, and everyone runs out.
+- **The dive.** The whole class falls head first towards the school, overtaking each other, with the camera in the middle of it.
+- **The parachutes** open one after another over the city, and a counter shows how many are still in the air.
+- **The landing** stays slow and clear, two by two, because that is the moment everyone waits for.
+
+## What makes an app like this feel cheap
+
+Avoid all of these:
+
+- A grid of boxes with names instead of a real room.
+- A result that just appears, with no moment to it.
+- Clip-art people, cartoon animals, wheels of fortune.
+- Tables that jump, overlap or ignore the walls.
+- Ads, sign-up banners and marketing around the tool.
+- Default colours, gradients and rounded cards that could belong to any product.
+
+## Other apps, for reference only
+
+Nothing here is decided or to be copied. Looked at on 2026-12-30: on screen, except Coddy, which was only read. Only Albert's randomize button was tried.
+
+| App                                                                                                    | What we saw                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Albert](https://www.albert.io/blog/seating-chart-generator/)                                          | Useful rules and locks, but the room is a grid of boxes inside a web article. Names simply change when you randomize.                                                                          |
+| [planning.wedding](https://planning.wedding/seating-chart/app)                                         | Strong. The room fills the screen, tables sit anywhere, and walls have real measurements. Clip-art guests and a dated look.                                                                    |
+| [AhaSlides](https://ahaslides.com/features/random-name-picker/)                                        | Real suspense in its duck race, but a cartoon style, and it produces an order, not seats.                                                                                                      |
+| [Coddy](https://coddy.tech/tools/group-generator/seating-chart-maker)                                  | Similar to Albert, with separate student and teacher views.                                                                                                                                    |
+| [Seating Plan](https://seatingplan.com/)                                                               | Strong. Says 170,991 teachers use it. Furniture of any shape can be placed and turned, and it makes thousands of plans and picks the best. Built for schools' data: photos, grades, behaviour. |
+| [Floorplanner](https://floorplanner.com/da)                                                            | A flat plan and a 3D room of the same place.                                                                                                                                                   |
+| [HAY](https://www.hay.com/), [Muuto](https://www.muuto.com/), [Fritz Hansen](https://fritzhansen.com/) | Calm surfaces, few elements, one confident colour, warm light.                                                                                                                                 |
+| [Teenage Engineering](https://teenage.engineering/)                                                    | One object, lit in the dark. Dramatic with almost nothing on screen.                                                                                                                           |
+
+None of the pages described revealing a seating plan seat by seat as a show, or stopping tables from overlapping.
