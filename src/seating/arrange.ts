@@ -5,7 +5,7 @@ export type Task = {
   students: readonly StudentId[];
   tables: number;
   rules: Rules;
-  /** Who shared a table last time. */
+  /** Who shared a table last time. One plan only: with several, the search could take seconds. */
   previous?: readonly Pair[];
   /** Students who keep their seat. */
   locked?: ReadonlyMap<StudentId, number>;

@@ -29,10 +29,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # The finished app in a real browser. The runner already has Chrome.
+  # The database, and the finished app in a real browser. The runner already has Chrome.
   app:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    services:
+      # A new, empty database for every run. It holds only made-up data and nobody else can reach it.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 20
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
@@ -45,6 +53,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test:db
       - run: pnpm build
       - run: pnpm test:e2e
 

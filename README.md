@@ -13,10 +13,12 @@ A web app where a teacher makes seating plans, and the class watches the seats b
 
 ## Run it
 
-You need Node 24 or newer, pnpm and Chrome.
+You need Node 24 or newer, pnpm, Chrome and Postgres 16 or newer. `docs/TRY-IT.md` shows a quick way to get Postgres.
 
 ```sh
 pnpm install
+cp .env.example .env
+pnpm db:migrate
 pnpm dev
 ```
 
@@ -26,6 +28,7 @@ Then open http://localhost:3000.
 
 ```sh
 pnpm check
+pnpm test:db
 pnpm build
 pnpm test:e2e
 ```

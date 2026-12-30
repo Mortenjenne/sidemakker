@@ -33,7 +33,7 @@ function everythingBehind(start: string): string[] {
   return [...seen].map((file) => relative(src, file));
 }
 
-const isTeachersOwn = (file: string) => /^seating\/|\/laerer\/|example-classes/.test(file);
+const isTeachersOwn = (file: string) => /^seating\/|\/laerer\/|^server\/planner/.test(file);
 
 test("the student page can't reach the teacher's rules, not even through another file", () => {
   const files = everythingBehind(join(src, "app/plan/[code]/route.tsx"));
@@ -66,5 +66,5 @@ test("an import is found however it is written", () => {
 test("the search above does find the rules when they are there", () => {
   const files = everythingBehind(join(src, "app/laerer/page.tsx"));
   expect(files).toContain("seating/arrange.ts");
-  expect(files).toContain("server/example-classes.ts");
+  expect(files).toContain("server/planner.ts");
 });

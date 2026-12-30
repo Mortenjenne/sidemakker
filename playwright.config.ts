@@ -1,6 +1,9 @@
 import { defineConfig } from "@playwright/test";
+import { databaseServer } from "./scripts/fresh-database.mjs";
 
 const port = 3210;
+
+const databaseUrl = `${databaseServer}/sidemakker_e2e_test`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -15,7 +18,9 @@ export default defineConfig({
     { name: "computer", use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
-    command: `pnpm start --port ${port}`,
+    // Every run starts with a new database, so it also shows that an empty one can be set up.
+    command: `node scripts/fresh-database.mjs sidemakker_e2e_test && pnpm start --port ${port}`,
+    env: { DATABASE_URL: databaseUrl },
     url: `http://localhost:${port}`,
   },
 });
