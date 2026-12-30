@@ -197,16 +197,37 @@ function stop() {
   show = null;
 }
 
+const nextPicture = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+/**
+ * Draws moments from all of it behind the menu before anything is timed. The first time something
+ * is seen, the computer has to get it ready, and that says nothing about how well it plays.
+ */
+async function getReady(mine, from, until) {
+  find("menu").hidden = false;
+  find("result").textContent = "Gør klar …";
+  await picturesAreHere();
+  const moments = 24;
+  for (let i = 0; i < moments; i++) {
+    if (show !== mine) return false;
+    mine.drawAt(from + ((until - from) * i) / (moments - 1));
+    await nextPicture();
+  }
+  mine.drawAt(from);
+  await nextPicture();
+  return show === mine;
+}
+
 /** Plays from one time to another. Resolves with how smooth it was, or null if it was stopped. */
-function play(count, level, { from = 0, to } = {}) {
+async function play(count, level, { from = 0, to } = {}) {
   stop();
   const mine = build(count, level);
   show = mine;
   const until = to ?? mine.length;
   const timer = new FrameTimer();
+  if (!(await getReady(mine, from, until))) return null;
   find("menu").hidden = true;
   find("numbers").hidden = false;
-  mine.drawAt(from);
   return new Promise((resolve) => {
     let start = null;
     let last = null;
