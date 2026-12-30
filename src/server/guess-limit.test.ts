@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GuessLimit } from "./guess-limit";
 
-const limits = { free: 3, window: 1000, pause: 50, line: 4, penalty: 200 };
+const limits = { free: 3, window: 1000, penalty: 200, waiting: 4 };
 const wrong = () => Promise.resolve(null);
 const right = () => Promise.resolve("plan");
 const broken = () => Promise.reject(new Error("no database"));
@@ -42,16 +42,25 @@ test("right codes never count, however many there are", async () => {
   expect((await timed(limit.lookUp("school", wrong))).took).toBe(0);
 });
 
-test("many guesses at the same time are taken one by one, and the rest are turned away", async () => {
+test("the right code is answered at once in the middle of a flood of guesses", async () => {
   const limit = new GuessLimit(limits);
-  await guessWrong(limit, 3);
-  const find = vi.fn(wrong);
-  const answers = Promise.all(Array.from({ length: 10 }, () => limit.lookUp("school", find)));
-  await vi.advanceTimersByTimeAsync(60);
-  expect(find).toHaveBeenCalledTimes(2);
+  for (let i = 0; i < 300; i++) {
+    void limit.lookUp("school", wrong);
+    await vi.advanceTimersByTimeAsync(3);
+    const start = Date.now();
+    expect(await limit.lookUp("school", right)).toBe("plan");
+    expect(Date.now()).toBe(start);
+  }
   await vi.runAllTimersAsync();
-  expect((await answers).filter((answer) => answer === "busy")).toHaveLength(6);
-  expect(find).toHaveBeenCalledTimes(4);
+});
+
+test("guesses at the same moment are all counted, and too many are turned away", async () => {
+  const limit = new GuessLimit(limits);
+  const answers = Promise.all(Array.from({ length: 10 }, () => limit.lookUp("school", wrong)));
+  await vi.runAllTimersAsync();
+  // Three are free, four wait, and three are turned away.
+  expect((await answers).filter((answer) => answer === "busy")).toHaveLength(3);
+  expect((await timed(limit.lookUp("school", wrong))).took).toBe(200);
 });
 
 test("a guesser doesn't bother anyone at another address", async () => {
@@ -67,21 +76,17 @@ test("wrong guesses are forgotten after a while", async () => {
   expect((await timed(limit.lookUp("school", wrong))).took).toBe(0);
 });
 
-test("a lookup that fails gives its place in the line back", async () => {
+test("a lookup that fails is not a wrong guess", async () => {
   const limit = new GuessLimit(limits);
-  await guessWrong(limit, 3);
   for (let i = 0; i < 6; i++) {
-    const answer = expect(limit.lookUp("school", broken)).rejects.toThrow("no database");
-    await vi.runAllTimersAsync();
-    await answer;
+    await expect(limit.lookUp("school", broken)).rejects.toThrow("no database");
   }
-  expect((await timed(limit.lookUp("school", right))).answer).toBe("plan");
+  expect((await timed(limit.lookUp("school", wrong))).took).toBe(0);
 });
 
-test("late wrong guesses count too, so the penalty lasts as long as the guessing", async () => {
-  const limit = new GuessLimit({ ...limits, penalty: 600 });
+test("the penalty lasts as long as the guessing, also when the first guesses are forgotten", async () => {
+  const limit = new GuessLimit({ ...limits, window: 3000, penalty: 600 });
   await guessWrong(limit, 3);
-  await guessWrong(limit, 3);
-  await vi.advanceTimersByTimeAsync(300);
+  await guessWrong(limit, 20);
   expect((await timed(limit.lookUp("school", wrong))).took).toBe(600);
 });

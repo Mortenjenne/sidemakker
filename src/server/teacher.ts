@@ -5,7 +5,13 @@ import { GuessLimit } from "./guess-limit";
 export type Entry = "yes" | "no" | "busy" | "closed";
 
 /** Nobody types their own password wrong ten times in ten minutes. */
-const limit = new GuessLimit({ free: 10, window: 600_000, pause: 100, line: 20, penalty: 3_000 });
+const limit = new GuessLimit({ free: 10, window: 600_000, penalty: 3_000, waiting: 20 });
+
+/**
+ * Wrong answers wait, but a right one never does, so this is what stops someone who tries many
+ * passwords at once. A sentence of a few words is long enough.
+ */
+const SHORTEST = 20;
 
 const digest = (text: string) => createHash("sha256").update(text).digest();
 
@@ -20,11 +26,11 @@ function passwordIn(headers: Headers): string | null {
 
 /**
  * Stands in for a real login until there is one. Without a password in the settings the teacher's
- * page is closed, so forgetting it can never leave the door open.
+ * page is closed, so forgetting it can never leave the door open. The same goes for a short one.
  */
 export async function teacherEntry(headers: Headers): Promise<Entry> {
   const right = process.env.TEACHER_PASSWORD;
-  if (!right) return "closed";
+  if (!right || right.length < SHORTEST) return "closed";
   const sent = passwordIn(headers);
   // Asking to be let in without a password is how every visit begins, and is no guess.
   if (sent === null) return "no";

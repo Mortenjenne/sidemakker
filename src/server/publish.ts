@@ -1,18 +1,18 @@
 import type { Sql } from "postgres";
 import { newClassCode } from "./class-code";
-import { saveDraft, type Seats } from "./planner";
+import { saveDraft, type NewPlan } from "./planner";
 
 /**
  * Saves the plan and makes the copy that the students see, both or neither. Gives the class's code,
  * which is made the first time and then stays the same, or null if the plan can't be right.
  */
-export async function publish(sql: Sql, classId: number, seats: Seats): Promise<string | null> {
+export async function publish(sql: Sql, plan: NewPlan): Promise<string | null> {
   return sql.begin(async (tx) => {
-    if (!(await saveDraft(tx, classId, seats))) return null;
+    if (!(await saveDraft(tx, plan))) return null;
     // Only names, tables, seats and the room are copied. Nothing else may be added here.
     const [row] = await tx<{ code: string }[]>`
-      insert into published (class_id, code, plan)
-      select classes.id, ${newClassCode()}, jsonb_build_object(
+      insert into published (class_id, code, published_at, plan)
+      select classes.id, ${newClassCode()}, clock_timestamp(), jsonb_build_object(
         'room', jsonb_build_object('width', rooms.width, 'depth', rooms.depth),
         'tables', (
           select jsonb_agg(
@@ -27,8 +27,8 @@ export async function publish(sql: Sql, classId: number, seats: Seats): Promise<
       from classes
       join rooms on rooms.id = classes.room_id
       join drafts on drafts.class_id = classes.id
-      where classes.id = ${classId}
-      on conflict (class_id) do update set plan = excluded.plan, published_at = now()
+      where classes.id = ${plan.classId}
+      on conflict (class_id) do update set plan = excluded.plan, published_at = excluded.published_at
       returning code`;
     return row?.code ?? null;
   });

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
@@ -20,6 +21,16 @@ beforeAll(async () => {
 });
 afterAll(() => Promise.all([sql.end(), student.end()]));
 
+const page = randomUUID();
+let number = 0;
+const inOrder = (classId: number, seats: Seats) => ({
+  classId,
+  seats,
+  turn: { page, number: ++number },
+});
+const publishFor = (classId: number, seats: Seats) => publish(sql, inOrder(classId, seats));
+const saveFor = (classId: number, seats: Seats) => saveDraft(sql, inOrder(classId, seats));
+
 async function seatsFor(classId: number): Promise<Seats> {
   const { students, tables } = (await loadPlanner(sql, classId))!;
   return Array.from({ length: tables.length * 2 }, (_, i) => students[i]?.id ?? null);
@@ -27,7 +38,7 @@ async function seatsFor(classId: number): Promise<Seats> {
 
 test("the student page gets names, tables, seats and the room, and nothing else", async () => {
   const seats = await seatsFor(2);
-  const code = (await publish(sql, 2, seats))!;
+  const code = (await publishFor(2, seats))!;
   expect(isClassCode(code)).toBe(true);
 
   const plan = (await loadPublishedPlan(student, code))!;
@@ -46,34 +57,42 @@ test("the student page gets names, tables, seats and the room, and nothing else"
 
 test("a newer draft stays hidden until it is published, and the code stays the same", async () => {
   const seats = await seatsFor(1);
-  const code = (await publish(sql, 1, seats))!;
+  const code = (await publishFor(1, seats))!;
   const before = await loadPublishedPlan(student, code);
   expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
   // Saving the same plan once more doesn't make it a newer one.
-  await saveDraft(sql, 1, seats);
+  await saveFor(1, seats);
   expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
 
   const turned = seats.toReversed();
-  await saveDraft(sql, 1, turned);
+  await saveFor(1, turned);
   expect(await loadPublishedPlan(student, code)).toEqual(before);
   expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: false });
 
-  expect(await publish(sql, 1, turned)).toBe(code);
+  expect(await publishFor(1, turned)).toBe(code);
   expect(await loadPublishedPlan(student, code)).not.toEqual(before);
 });
 
+test("publishing that was held up on the way doesn't replace a newer plan", async () => {
+  const seats = await seatsFor(1);
+  const late = inOrder(1, seats);
+  const code = (await publishFor(1, seats.toReversed()))!;
+  const newest = await loadPublishedPlan(student, code);
+  expect(await publish(sql, late)).toBe(null);
+  expect(await loadPublishedPlan(student, code)).toEqual(newest);
+});
+
 test("a plan that can't be right is not published, and the old one stays", async () => {
-  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  const code = (await publishFor(1, await seatsFor(1)))!;
   const before = await loadPublishedPlan(student, code);
-  expect(await publish(sql, 1, await seatsFor(2))).toBe(null);
+  expect(await publishFor(1, await seatsFor(2))).toBe(null);
   expect(await loadPublishedPlan(student, code)).toEqual(before);
 });
 
 test("only the known fields of a table are copied, whatever else a room may hold one day", async () => {
   await sql`update rooms set tables = (
     select jsonb_agg(spot || '{"note": "quiet corner"}') from jsonb_array_elements(tables) spot)`;
-  const code = (await publish(
-    sql,
+  const code = (await publishFor(
     3,
     (await seatsFor(3)).map(() => null),
   ))!;
@@ -82,13 +101,13 @@ test("only the known fields of a table are copied, whatever else a room may hold
 
 test("if the copy can't be made, the draft isn't changed either", async () => {
   await sql`alter table published add constraint never check (class_id <> 4)`;
-  await expect(publish(sql, 4, await seatsFor(4))).rejects.toThrow("never");
+  await expect(publishFor(4, await seatsFor(4))).rejects.toThrow("never");
   expect((await loadPlanner(sql, 4))?.seats).toEqual([]);
   await sql`alter table published drop constraint never`;
 });
 
 test("the student page's user is refused everything but looking up a plan", async () => {
-  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  const code = (await publishFor(1, await seatsFor(1)))!;
   const refused = [
     "select * from rules",
     "select * from students",
@@ -135,7 +154,7 @@ test("no table or right is forgotten in the list above", async () => {
 });
 
 test("30 students at once: one query each, through the index", async () => {
-  const code = (await publish(sql, 1, await seatsFor(1)))!;
+  const code = (await publishFor(1, await seatsFor(1)))!;
   queries = 0;
   await Promise.all(Array.from({ length: 30 }, () => loadPublishedPlan(student, code)));
   expect(queries).toBe(30);

@@ -19,27 +19,26 @@ test("the teacher's page asks for the password, and tells nothing without it", a
   }
 });
 
-test("what the buttons do can't be done from outside, not even through another page", async ({
-  page,
-  baseURL,
-}) => {
+test("what the buttons do can't be done from outside", async ({ page, baseURL }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
   await page.getByRole("button", { name: "Giv alle en plads" }).click();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
-  const asked = page.waitForRequest((request) => request.method() === "POST");
+  const asked = page.waitForRequest("/laerer/udgiv");
   await page.getByRole("button", { name: "Udgiv" }).click();
-  const request = await asked;
+  const sent = (await asked).postDataJSON();
   await expect(page.locator(".has-code strong")).toBeVisible();
 
-  // Someone has seen what the button sends, and sends the same with an empty plan.
-  const body = request.postData()!.replaceAll(/"[0-9a-f-]{36}"/g, "null");
-  // Everything the browser sent, apart from the password.
-  const { authorization, ...headers } = await request.allHeaders();
-  expect(authorization).toContain("Basic");
-  for (const name of Object.keys(headers))
-    if (/^:|^(host|connection|content-length)$/.test(name)) delete headers[name];
-  const answer = await fetch(`${baseURL}/`, { method: "POST", body, headers });
-  expect(await answer.text()).not.toMatch(/[2-9A-Z]{8}/);
+  // Someone has seen what the button sends, and sends the same with an empty plan and a later number.
+  sent.seats = sent.seats.map(() => null);
+  sent.turn.number += 100;
+  for (const address of ["/laerer/gem", "/laerer/udgiv", "/Laerer/udgiv", "//laerer/udgiv"]) {
+    const answer = await fetch(baseURL + address, {
+      method: "POST",
+      body: JSON.stringify(sent),
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(answer.ok, address).toBe(false);
+  }
 
   await page.reload();
   await expect(page.locator(".desk .name b")).toHaveCount(24);

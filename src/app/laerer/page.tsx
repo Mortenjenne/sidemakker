@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { database } from "../../server/database";
+import { database, inTime } from "../../server/database";
 import { logFailure } from "../../server/log";
 import { loadPlanner } from "../../server/planner";
 import { isTeacher } from "../../server/teacher";
@@ -14,7 +15,7 @@ export default async function TeacherPage({ searchParams }: PageProps<"/laerer">
   const { klasse = "1" } = await searchParams;
   // Longer numbers than this don't fit in the database.
   if (typeof klasse !== "string" || !/^\d{1,9}$/.test(klasse)) notFound();
-  const planner = await loadPlanner(database(), Number(klasse)).catch((error: unknown) => {
+  const planner = await inTime(loadPlanner(database(), Number(klasse))).catch((error: unknown) => {
     logFailure("Opening a class", error);
     throw new Error("The class could not be opened");
   });
@@ -22,7 +23,7 @@ export default async function TeacherPage({ searchParams }: PageProps<"/laerer">
   return (
     <>
       <style>{seatDrawingStyles}</style>
-      <Planner key={klasse} {...planner} />
+      <Planner key={klasse} page={randomUUID()} {...planner} />
     </>
   );
 }

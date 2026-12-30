@@ -50,6 +50,14 @@ test("says how many are missing a seat", () => {
   });
 });
 
+test("one student too many is one missing seat", () => {
+  expect(run({ students: names(5), tables: 2 })).toMatchObject({ reason: "seats", missing: 1 });
+});
+
+test("the same student twice is a mistake, and never makes someone disappear", () => {
+  expect(() => run({ students: ["s0", "s0", "s1"] })).toThrow("twice");
+});
+
 test("a locked student keeps the seat", () => {
   for (let i = 0; i < 100; i++) {
     expect(seatsOf({ students: names(10), locked: new Map([["s7", 3]]) })[3]).toBe("s7");

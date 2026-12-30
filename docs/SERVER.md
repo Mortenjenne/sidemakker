@@ -58,7 +58,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    - refuses requests larger than 1 MB, and limits how many one address can send at once
    - doesn't write the addresses under `/plan/` in its log, because they hold the class codes
 
-7. A teacher's password of at least 20 letters. It stands in for a real login, which is a later ticket.
+7. A teacher's password of at least 20 characters. With a shorter one the page stays closed. It stands in for a real login, which is a later ticket.
 8. GitHub's key in `authorized_keys`, with the line from the top of `key-command.sh`.
 
 **On GitHub**

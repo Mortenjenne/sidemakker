@@ -5,7 +5,7 @@ const port = 3210;
 
 const databaseUrl = `${databaseServer}/sidemakker_e2e_test`;
 
-const teacherPassword = "kun til test";
+const teacherPassword = "kun til test, aldrig andet";
 const httpCredentials = { username: "lærer", password: teacherPassword };
 
 export default defineConfig({

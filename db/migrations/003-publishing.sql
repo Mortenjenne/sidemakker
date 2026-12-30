@@ -35,5 +35,15 @@ do $$
 begin
   execute format('revoke all on database %I from public', current_database());
   execute format('grant connect on database %I to sidemakker_student', current_database());
+  -- Someone who doesn't own the database only gets a warning, and nothing is closed.
+  if has_database_privilege('public', current_database(), 'connect')
+    or has_schema_privilege('public', 'public', 'usage') then
+    raise exception 'The user who runs this must own the database';
+  end if;
+  -- An administrator who made the student page's user must not have given it more than this.
+  if exists (select from pg_roles where rolname = 'sidemakker_student' and (rolsuper or rolbypassrls))
+    or exists (select from pg_auth_members where member = 'sidemakker_student'::regrole) then
+    raise exception 'sidemakker_student must not have other rights';
+  end if;
 end
 $$;

@@ -45,5 +45,9 @@ create table drafts (
   class_id integer primary key references classes on delete cascade,
   -- Seats 1 and 2 are the first table, 3 and 4 the second. Null is an empty seat.
   seats uuid[] not null,
+  -- Which opened page saved it, and that page's number for the save. A save that was held up on the
+  -- way must not replace a newer one from the same page.
+  page uuid not null,
+  number integer not null,
   saved_at timestamptz not null default now()
 );

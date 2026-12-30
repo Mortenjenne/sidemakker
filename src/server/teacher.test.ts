@@ -42,6 +42,9 @@ test("without a password in the settings the page is closed, also for an empty o
   vi.stubEnv("TEACHER_PASSWORD", "");
   expect(await teacherEntry(visit(""))).toBe("closed");
   expect(await isTeacher(visit(""))).toBe(false);
+  // One that is short enough to be found by trying is as bad as none.
+  vi.stubEnv("TEACHER_PASSWORD", "nitten tegn er kort");
+  expect(await teacherEntry(visit("nitten tegn er kort"))).toBe("closed");
 });
 
 test("someone who guesses is slowed down, but the teacher at the same address gets in", async () => {
@@ -50,7 +53,5 @@ test("someone who guesses is slowed down, but the teacher at the same address ge
   void teacherEntry(visit("forkert", "school")).then(answered);
   await vi.advanceTimersByTimeAsync(2_900);
   expect(answered).not.toHaveBeenCalled();
-  const teacher = teacherEntry(visit(PASSWORD, "school"));
-  await vi.advanceTimersByTimeAsync(200);
-  expect(await teacher).toBe("yes");
+  expect(await teacherEntry(visit(PASSWORD, "school"))).toBe("yes");
 });

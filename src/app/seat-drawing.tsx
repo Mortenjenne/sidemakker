@@ -27,6 +27,8 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
           <div
             key={i}
             className="desk"
+            role="group"
+            aria-label={texts.plan.table(i + 1)}
             style={
               { "--x": percent(x, room.width), "--y": percent(y, room.depth) } as CSSProperties
             }
@@ -38,7 +40,9 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
                 </span>
               ))}
             </div>
-            <span className="number">{i + 1}</span>
+            <span className="number" aria-hidden>
+              {i + 1}
+            </span>
           </div>
         ))}
       </div>
