@@ -22,7 +22,8 @@
     "check:release": "node scripts/release.mjs",
     "test": "vitest run && node --test \"scripts/**/*.test.mjs\"",
     "test:db": "vitest run --config vitest.db.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "tryout:parachute": "node tryouts/parachute/serve.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -31,6 +32,7 @@
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.99.0",
     "prettier": "^3.10.3",
+    "three": "~0.187.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

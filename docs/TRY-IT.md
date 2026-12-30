@@ -105,3 +105,18 @@ sudo --preserve-env=PATH server/rehearsal.sh
 You will see a broken version being replaced by the one before it, a failed change to the database that never reaches the running app, and a backup being restored. [Going live](SERVER.md) says what only you can do before it is switched on.
 
 Not checked: a real server, HTTPS, the web server in front, and the step that goes live on GitHub.
+
+## Ticket 11: the parachute jump
+
+It is a tryout beside the app, and needs neither a database nor a build.
+
+1. `pnpm install`, then `pnpm tryout:parachute`, and open http://localhost:4000 in Chrome. Press F for full screen.
+2. Watch "Ét hop", and then "Hele klassen, 24 hop". You fly in over the lakes and land in the classroom.
+3. In the classroom, on the big screen: press "Mål computeren", and take a picture of the table. Stand at the back wall and see if you can read the names. [The README](../tryouts/parachute/README.md) says more.
+
+Not checked: a computer with a real graphics card, and the classroom's own.
+
+Ideas that weren't built:
+
+- The landing follows a real plan, so everyone comes down in their own seat.
+- Lamps along the lakes that light up as it gets dark.
