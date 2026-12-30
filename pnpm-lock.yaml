@@ -213,6 +213,9 @@ importers:
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
+      three:
+        specifier: ~0.187.0
+        version: 0.187.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1173,6 +1176,9 @@ packages:
       babel-plugin-macros:
         optional: true
 
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
+
   tinybench@6.2.6:
     resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
     engines: {node: '>=20.0.0'}
@@ -1932,6 +1938,8 @@ snapshots:
     dependencies:
       client-only: 0.0.1
       react: 19.3.1
+
+  three@0.187.0: {}
 
   tinybench@6.2.6: {}
 

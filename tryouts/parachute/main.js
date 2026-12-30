@@ -1,0 +1,220 @@
+import * as THREE from "three";
+import { direct } from "./camera.js";
+import { Crowd } from "./figure.js";
+import { Parachutes, buildPlane } from "./gear.js";
+import { Jump, TIMES, canopyOver, ease, planeAt } from "./jump.js";
+import { FrameTimer } from "./frame-timer.js";
+import { NAMES } from "./names.js";
+import { buildRoom } from "./room.js";
+import { SUN, buildWorld } from "./world.js";
+
+const DETAIL = {
+  lav: { ratio: 0.75, shadows: 0, houses: 700, clouds: 14, round: 4 },
+  mellem: { ratio: 1, shadows: 1024, houses: 1600, clouds: 26, round: 6 },
+  høj: { ratio: 1.5, shadows: 2048, houses: 3000, clouds: 40, round: 8 },
+};
+/** The part with most to draw: everyone in the air over the city, and the first ones landing. */
+const MEASURE = { from: 12, to: 32 };
+
+const find = (id) => document.getElementById(id);
+const settings = new URLSearchParams(location.search);
+let show = null;
+
+function coloursFor(count) {
+  // Yellow first, and then around the circle in steps that keep neighbours far apart.
+  return Array.from({ length: count }, (_, i) =>
+    new THREE.Color().setHSL((0.135 + i * 0.381966) % 1, 0.86, i % 2 ? 0.5 : 0.53),
+  );
+}
+
+function nameTag(name) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 112;
+  const draw = canvas.getContext("2d");
+  draw.font = "600 74px system-ui, sans-serif";
+  const width = Math.min(500, draw.measureText(name).width + 52);
+  draw.fillStyle = "rgb(16 17 20 / 82%)";
+  draw.beginPath();
+  draw.roundRect(256 - width / 2, 6, width, 100, 30);
+  draw.fill();
+  draw.fillStyle = "#fff";
+  draw.textAlign = "center";
+  draw.textBaseline = "middle";
+  draw.fillText(name, 256, 60, 460);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const tag = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false, toneMapped: false }),
+  );
+  tag.scale.set(1.75, 0.383, 1);
+  tag.renderOrder = 10;
+  return tag;
+}
+
+function build(count, level) {
+  const detail = DETAIL[level];
+  const canvas = document.createElement("canvas");
+  find("stage").replaceChildren(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: level !== "lav", powerPreference: "high-performance" });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = detail.shadows > 0;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 5000);
+  const { dome } = buildWorld(scene, detail);
+  const plane = buildPlane();
+  const colours = coloursFor(count);
+  const crowd = new Crowd(colours, detail.round);
+  const parachutes = new Parachutes(colours);
+  const tags = NAMES.slice(0, count).map(nameTag);
+  scene.add(buildRoom(), plane.group, crowd.group, parachutes.group, ...tags);
+
+  const jumps = colours.map((_, i) => new Jump(i));
+  const end = Math.max(...jumps.map(({ land }) => land));
+
+  const resize = () => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * detail.ratio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+  };
+  resize();
+  addEventListener("resize", resize);
+
+  function drawAt(t) {
+    plane.group.position.copy(planeAt(t));
+    plane.group.visible = t < 22;
+    plane.set(ease(t, ...TIMES.door), ease(t, ...TIMES.lamp), t);
+    const away = new THREE.Vector3(0, -9999, 0);
+    jumps.forEach((jump, i) => {
+      const now = jump.at(t, end + 0.4);
+      const position = now.hidden ? away : now.position;
+      crowd.place(i, position, now.turn, now.body);
+      parachutes.place(i, now.canopy > 0 ? canopyOver(now, now.canopy) : away, now.canopyTurn ?? now.turn, now.canopy);
+      const shown = ease(t, jump.land + 0.1, jump.land + 0.5);
+      tags[i].visible = shown > 0;
+      tags[i].material.opacity = shown;
+      tags[i].position.copy(jump.seat).add(new THREE.Vector3(i % 2 ? 0.12 : -0.12, 1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 3, end + 6)), -ease(t, end + 3, end + 6) * (i % 2 ? 0.28 : 0.72)));
+    });
+    crowd.done();
+    parachutes.done();
+    direct(camera, t, jumps[0], count, end);
+    dome.position.copy(camera.position);
+    renderer.render(scene, camera);
+    tell(t, jumps);
+  }
+
+  function dispose() {
+    removeEventListener("resize", resize);
+    scene.traverse(({ geometry, material }) => {
+      geometry?.dispose();
+      for (const one of [material].flat()) {
+        one?.map?.dispose();
+        one?.dispose?.();
+      }
+    });
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+
+  return { renderer, drawAt, dispose, length: end + 9 };
+}
+
+/** The words on top of the picture: how many are still in the air, and who has just landed. */
+function tell(t, jumps) {
+  const inAir = jumps.filter((jump) => t >= jump.exit && t < jump.land).length;
+  find("in-air").textContent = inAir > 0 && jumps.length > 1 ? `${inAir} i luften` : "";
+  const landed = jumps.findLast((jump) => t >= jump.land - 0.25);
+  const isNew = landed && t < landed.land + 2.6;
+  const pair = isNew ? Math.floor(landed.i / 2) * 2 : -1;
+  const names = isNew ? NAMES.slice(pair, Math.min(landed.i + 1, jumps.length)).join("  +  ") : "";
+  const box = find("landed");
+  if (names && box.textContent !== names) box.textContent = names;
+  box.classList.toggle("on", Boolean(names));
+}
+
+function stop() {
+  if (!show) return;
+  cancelAnimationFrame(show.request);
+  show.dispose();
+  show = null;
+}
+
+/** Plays from one time to another. Resolves with how smooth it was, or null if it was stopped. */
+function play(count, level, { from = 0, to } = {}) {
+  stop();
+  const mine = build(count, level);
+  show = mine;
+  const until = to ?? mine.length;
+  const timer = new FrameTimer();
+  find("menu").hidden = true;
+  find("numbers").hidden = false;
+  mine.drawAt(from);
+  return new Promise((resolve) => {
+    let start = null;
+    let last = null;
+    const frame = (now) => {
+      if (show !== mine) return resolve(null);
+      start ??= now;
+      const t = from + (now - start) / 1000;
+      if (last !== null) timer.add(now - last);
+      last = now;
+      mine.drawAt(Math.min(t, until));
+      const { calls, triangles } = mine.renderer.info.render;
+      find("numbers").textContent = `${timer.now()} billeder/s · langsomst ${timer.slowest()} · ${count} hoppere · detaljer: ${level} · ${calls} kald · ${Math.round(triangles / 1000)}k trekanter`;
+      if (t < until) mine.request = requestAnimationFrame(frame);
+      else resolve(timer.result());
+      return undefined;
+    };
+    mine.request = requestAnimationFrame(frame);
+  });
+}
+
+function graphicsCard() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "ukendt";
+}
+
+function menu(text = "") {
+  find("menu").hidden = false;
+  find("numbers").hidden = true;
+  find("result").textContent = text;
+}
+
+async function watch(count) {
+  const result = await play(count, find("level").value);
+  if (result) menu(`Sidste visning: ${result.average} billeder i sekundet i gennemsnit, ${result.slow} i den langsomste tyvendedel.`);
+}
+
+/** Plays the hardest twenty seconds three times, with more to draw each time. */
+async function measure() {
+  const rows = [];
+  for (const level of Object.keys(DETAIL)) {
+    const result = await play(24, level, MEASURE);
+    if (!result) return;
+    rows.push(`${level.padEnd(7)} ${String(result.average).padStart(4)} i snit   ${String(result.slow).padStart(4)} i den langsomste tyvendedel   ${result.slow >= 30 ? "godt nok" : "for langsomt"}`);
+  }
+  menu([`24 hoppere, billeder i sekundet, ${innerWidth} x ${innerHeight}`, ...rows, `Grafikkort: ${graphicsCard()}`].join("\n"));
+}
+
+find("one").addEventListener("click", () => watch(1));
+find("class").addEventListener("click", () => watch(24));
+find("measure").addEventListener("click", measure);
+addEventListener("keydown", ({ key }) => {
+  if (key === "Escape") {
+    stop();
+    menu();
+  }
+  if (key === "f") document.documentElement.requestFullscreen?.();
+});
+
+// ?t=12&n=24 shows a single moment, for looking closely at it.
+if (settings.has("t")) {
+  show = build(Number(settings.get("n") ?? 1), settings.get("detail") ?? "mellem");
+  find("menu").hidden = true;
+  show.drawAt(Number(settings.get("t")));
+  document.title = "ready";
+}

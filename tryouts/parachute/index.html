@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Faldskærmshoppet</title>
+    <script type="importmap">
+      { "imports": { "three": "/three/three.module.js" } }
+    </script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: #101114;
+        color: #fff;
+        font: 1.0625rem/1.5 system-ui, sans-serif;
+      }
+      #stage canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #menu {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: 22px;
+        padding: 8vmin;
+        background: rgb(16 17 20 / 88%);
+      }
+      h1 {
+        font-size: clamp(2.4rem, 7vw, 5.5rem);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      #menu p {
+        max-width: 52ch;
+        color: #b9bdc6;
+      }
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      button,
+      select {
+        min-height: 54px;
+        padding: 10px 24px;
+        border: 0;
+        border-radius: 14px;
+        background: #2b2d33;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      #one,
+      #class {
+        background: #ffd400;
+        color: #101114;
+      }
+      :focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+      #result {
+        font: 0.95rem/1.7 ui-monospace, Consolas, monospace;
+        white-space: pre-wrap;
+      }
+      #numbers {
+        position: fixed;
+        top: 0;
+        left: 0;
+        padding: 6px 12px;
+        background: rgb(16 17 20 / 70%);
+        font: 0.9rem/1.5 ui-monospace, Consolas, monospace;
+      }
+      #in-air {
+        position: fixed;
+        top: 5vh;
+        right: 4vw;
+        font-size: 4.5vh;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        text-shadow: 0 2px 18px rgb(0 0 0 / 55%);
+      }
+      /* Large enough for the back row: about a seventh of the height of the screen. */
+      #landed {
+        position: fixed;
+        right: 0;
+        bottom: 5vh;
+        left: 0;
+        font-size: min(14vh, 8.5vw);
+        font-weight: 650;
+        line-height: 1.1;
+        letter-spacing: -0.045em;
+        text-align: center;
+        white-space: pre;
+        text-shadow:
+          0 3px 34px rgb(0 0 0 / 75%),
+          0 1px 3px rgb(0 0 0 / 60%);
+        opacity: 0;
+        transform: translateY(12%);
+        transition:
+          opacity 260ms ease,
+          transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      #landed.on {
+        opacity: 1;
+        transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="in-air"></div>
+    <div id="landed" aria-live="polite"></div>
+    <div id="numbers" hidden></div>
+    <main id="menu">
+      <h1>Faldskærmshoppet</h1>
+      <p>
+        En prøve, der skal ses på den store skærm. Den har høj fart og store fald, så lad være med at
+        vise den for nogen, der får det dårligt af bevægelse. Tryk F for fuld skærm og Esc for at
+        stoppe.
+      </p>
+      <div class="choices">
+        <button id="one">Ét hop</button>
+        <button id="class">Hele klassen, 24 hop</button>
+        <button id="measure">Mål computeren (et minut)</button>
+        <select id="level" aria-label="Detaljer">
+          <option value="lav">Få detaljer</option>
+          <option value="mellem" selected>Mellem</option>
+          <option value="høj">Mange detaljer</option>
+        </select>
+      </div>
+      <p id="result" role="status"></p>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

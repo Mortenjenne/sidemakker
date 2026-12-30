@@ -1,0 +1,69 @@
+// The director: which picture is shown when. Cuts between pictures, and slow moves inside them.
+import * as THREE from "three";
+import { ease, planeAt } from "./jump.js";
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const between = (a, b, s) => a.clone().lerp(b, s);
+
+/**
+ * Places the camera. `lead` is the jumper we follow, `end` is when the last one has landed.
+ * With one jumper the landing is seen close by, with a whole class the whole room is in the picture.
+ */
+export function direct(camera, t, lead, count, end) {
+  const landing = lead.land - 3.6;
+  const plane = planeAt(t);
+  const who = lead.at(t);
+  const set = (from, to, fov) => {
+    camera.position.copy(from);
+    camera.up.set(0, 1, 0);
+    camera.fov = fov;
+    camera.lookAt(to);
+    camera.updateProjectionMatrix();
+  };
+
+  if (t < 4.35) {
+    const s = ease(t, 0, 4.35);
+    return set(plane.clone().add(between(V(2.75, 1.45, -0.6), V(2.2, 1.35, -0.62), s)), plane.clone().add(between(V(-0.4, 1.3, 0.75), V(-1, 1.1, 0.2), s)), 62);
+  }
+  if (t < 6.5) {
+    const s = ease(t, 4.35, 6.5);
+    const door = plane.clone().add(V(0, 1.1, 1));
+    return set(plane.clone().add(between(V(2.6, 0.5, 6.4), V(3.6, -0.9, 6.8), s)), between(door, who.position, ease(t, 5.4, 6.3)), 50);
+  }
+  if (t < 9.2) {
+    const s = ease(t, 6.5, 9.2);
+    return set(who.position.clone().add(between(V(4.4, -2.7, 4.2), V(2.2, -3.4, 3.1), s)), who.position.clone().add(V(0, 0.4, 0)), 56);
+  }
+  if (t < 12.7) {
+    const s = ease(t, 9.2, 12.7);
+    return set(who.position.clone().add(between(V(-2.6, 4.6, 2.4), V(-1.2, 3.1, 2.9), s)), who.position.clone().add(V(0.4, -5, -1.6)), 66);
+  }
+  if (t < 17.4) {
+    // The camera falls on for a moment when the parachute opens, so you feel the jolt.
+    const jolt = ease(t, lead.open, lead.open + 0.9) * (1 - ease(t, lead.open + 1.2, lead.open + 3.2));
+    const s = ease(t, 12.7, 17.4);
+    const from = between(V(-5.2, -1.4, 5.4), V(-8.5, -0.5, 9.5), s).add(V(0, -7 * jolt, 0));
+    return set(who.position.clone().add(from), who.position.clone().add(V(0, 1.2 + 1.2 * s, 0)), 56);
+  }
+  if (t < landing) {
+    const s = ease(t, 17.4, landing);
+    const away = who.position.clone().setY(0).normalize();
+    const from = who.position.clone().addScaledVector(away, 13).add(V(0, 6.5 - s * 2, 0));
+    return set(from, between(who.position.clone().add(V(0, 0.5, 0)), V(0, 2, 0), 0.32), 54);
+  }
+
+  const seat = lead.seat;
+  const wide = count > 2;
+  const s = ease(t, landing, wide ? end : lead.land + 1);
+  const from = wide ? between(V(5.6, 7.2, -9.6), V(-2.2, 6.4, -9.3), s) : between(V(2.4, 3.5, -4.6), V(-1.1, 1.75, -3.75), s);
+  const to = wide ? between(V(0, 1.6, -0.3), V(0, 0.3, 0), s) : between(seat.clone().add(V(0.4, 3.4, 0)), seat.clone().add(V(0.15, 0.42, 0)), ease(t, landing, lead.land));
+
+  // At the end the room becomes the drawing that it came from.
+  const up = ease(t, end + 3, end + 6.5);
+  set(between(from, V(0, 13.2, 0.02), up), between(to, V(0, 0, 0), up), wide ? 50 : 46);
+  if (up > 0) {
+    camera.up.set(0, 1 - up * 0.999, -up).normalize();
+    camera.lookAt(between(to, V(0, 0, 0), up));
+  }
+  return undefined;
+}
