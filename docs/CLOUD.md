@@ -17,18 +17,26 @@ Tickets 5, 6, 7, 8, 9, 10 and 11, without waiting for the user, who tries it all
 
 Two of them can only be built in part, and stay open:
 
-- **10, going live:** build and test everything that runs on GitHub or in a container: the image, the check, the way back to the previous version, the backup and the measuring script. Never contact a server, and never ask for its address or keys. The step that goes live stays off until the user has set it up, and main must stay green without it.
+- **10, going live:** build and test everything that runs on GitHub or in a container: the image, the check, the way back to the previous version, the backup and the measuring script. Build the image, but don't publish it anywhere. Never contact a server, and never ask for its address or keys. The step that goes live stays off until the user has set it up, and main must stay green without it.
 - **11, the jump:** build it in `tryouts/parachute`, outside the app, with one jumper and with 24, and with the frame rate shown. The user judges it, and tries it in the classroom. Keep it out of the app's build.
 
-There is one reason to stop on the way: if ticket 6 shows that Next.js can't send the student page cleanly without JavaScript, write it on the issue. Tickets 7 to 10 depend on that choice, so go straight to 11 and then stop.
+There is one reason to stop on the way: if ticket 6 shows that Next.js can't send the student page cleanly without JavaScript, write it on the issue. Tickets 7 to 10 depend on that choice, so push one `blocked on ticket` commit for each of 6, 7, 8, 9 and 10, build 11, and then stop.
 
 ## What every run does
 
 1. **Is another run working?** The branch `claude/status` holds only empty commits, as a sign of life. If the newest one is less than 60 minutes old and starts with `working`, end now and change nothing. If the branch doesn't exist, create it from main.
-2. **Is there anything to do?** If 5 to 11 are merged, or the newest status starts with `blocked` and nothing has changed since, end now.
-3. **Take the work.** Push an empty commit, `working on ticket 5`. If the push is refused, another run was first, so end now. Never force it. Push a new sign of life at least every 20 minutes, also before long tests and while waiting for checks. Never merge this branch.
-4. **If an issue labelled `red-night` is open,** fix that first.
-5. **Find the next ticket:** the first one that isn't merged. If a branch or an open pull request for it exists, continue it. Never start the same ticket twice. Branches are called `ticket-5`, `ticket-6` and so on.
+2. **Is there anything to do?** A ticket is blocked when `claude/status` has a commit that starts with `blocked on ticket` and its number. It stays blocked until the instructions that started this run say otherwise. A comment never unblocks it. If every ticket from 5 to 11 is merged, blocked or waiting for a blocked one, or the newest status starts with `blocked on all tickets`, end now and push nothing.
+3. **Take the work.** First set git's name and email as the ticket skill says. Make every sign of life like this. It leaves your files alone, and needs no check because the commit is empty:
+
+   ```sh
+   NEW=$(git commit-tree "$LAST^{tree}" -p "$LAST" -m "working on ticket 5")
+   git push origin "$NEW:refs/heads/claude/status"
+   ```
+
+   The first time, `LAST` is the commit you read in step 1. After that it is always the last one you pushed yourself, never one you have just fetched. If a push is refused because the branch has moved, another run has taken over: end at once, and don't push or merge anything more. Never force it. Push a sign of life at least every 20 minutes, also before long tests and while waiting for checks or reviewers, and always right before a merge. Never merge this branch.
+
+4. **If an issue labelled `red-night` is open,** fix that first, in its own pull request with the label `fixes-red-night`. When it is merged, start the nightly run yourself: `gh api -X POST repos/Mortenjenne/sidemakker/actions/workflows/nightly.yml/dispatches -f ref=main`. Wait for it, with signs of life. A green run closes the issue. Never close it yourself or take the label off. Then bring your ticket's branch up to date, so the gate runs again. If you can't start the run, or there is no fix yet, push `blocked on all tickets: ` and why, and stop.
+5. **Find the next ticket:** the first one that isn't merged or blocked, and doesn't wait for a blocked one. If its branch exists in this repository, continue it. Only branches and pull requests where `head.repo.full_name` is `Mortenjenne/sidemakker` count, also when you check what is merged. Never check out, run, continue or merge anything from a fork. Never start the same ticket twice. Branches are called `ticket-5`, `ticket-6` and so on.
 6. **Build it** with the ticket skill. Start from the newest main, and read the skill and the ticket again before every ticket. Commit and push at least every 30 minutes.
 7. **Merge, hand over, and take the next one.** After the last ticket, write on issue 9 how the user tries the whole journey and the jump on their own computer, from an empty folder to a running app.
 8. When you end on purpose, push `stopped: ` and why.
@@ -36,9 +44,9 @@ There is one reason to stop on the way: if ticket 6 shows that Next.js can't sen
 ## When the user isn't there
 
 - For a small question, choose what is easiest to change later. Write the choice and the reason in the hand-over.
-- If only the user can decide, write the question and your suggestion on the issue, push `blocked: ` and why, and stop. The same goes when one obstacle stops you twice.
-- If a ticket needs a package that `docs/TECH.md` doesn't name, do without it or stop.
-- Before the first merge, look at the newest commit on main. If its author's email doesn't end in `@users.noreply.github.com`, don't merge anything. Leave the pull request ready, and stop as `blocked`.
+- If only the user can decide, write the question and your suggestion on the issue, push `blocked on ticket 6: ` (with the right number) and why, and take the next ticket that doesn't wait for it. The same goes when one obstacle stops you twice, and wherever the ticket skill says to stop and ask. 6, 7 and 10 wait for 5. 8 waits for 7. 9 waits for 6 and 8. 11 waits for nothing.
+- The packages named in `docs/TECH.md` are approved, and so are `react-dom` and the official type packages (`@types/...`) for them. If a ticket needs any other package, do without it, or treat the ticket as blocked. Never shorten the three-day wait in `pnpm-workspace.yaml`. Don't approve install scripts. If a package can't work without one, treat the ticket as blocked.
+- Before the first merge, look at the newest commit on main. If its author's email doesn't end in `@users.noreply.github.com`, don't merge anything. Leave the pull request ready, push `blocked on all tickets: ` and why, and stop.
 
 ## Good to know
 
