@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page and the student page are built.
+**Status: agreed by the user on 2026-12-30.** The start page, the student page and the first of the planner are built.
 
 ## The stack
 
@@ -65,7 +65,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - No passwords, keys or server details in the code. They live only on the server and in GitHub's secret settings.
 - No real names or class codes, not even in old commits or screenshots.
 - The school's name, its map and the app's address are settings on the server, never in the code.
-- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic and tests are in [reference/seating](../reference/seating/), without the map. Ticket 7 rewrites them in TypeScript for the app and then deletes that folder.
+- The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
 ## Speed
@@ -129,6 +129,9 @@ Learned while building, from ticket 5 on:
 
 - **The student page works without JavaScript in Next.js.** An ordinary page always gets scripts, so the plan is a route handler (`route.tsx`) that turns React into finished HTML. Next.js only allows `react-dom/server` there when it is imported while the app runs. That is one line, in `src/app/plain-html.ts`. The page with 24 names is about 16 KB in total. The start page is an ordinary page and has JavaScript.
 - On a phone, a table in true size is too small for a name. The positions are true, but the tables are drawn larger, as far as the space between them allows. Rooms with less space between the tables need another look when the real drawings arrive.
+
+- **"That can't be done" is always true.** The prototype tried at random and gave up after 80 attempts, so it could call rules impossible when they weren't. The app uses an exact method for pairing people (Edmonds' blossom algorithm, in `src/seating/matching.ts`). The tests compare it with trying every way.
+- The names glide with the browser's own animations, so no animation package is needed. They always start from where they are on the screen, so pressing again in the middle of a glide makes no jump. View transitions were tried first, but they can't be redirected midway.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 

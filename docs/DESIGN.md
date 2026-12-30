@@ -19,7 +19,7 @@ On 2026-12-30 the user asked for a premium look, close to Apple's, that doesn't 
 - **The mark is two seats side by side,** one yellow and one black.
 - **The room is a model seen from above,** with white walls that have a thickness and daylight that always comes from the left.
 - **The system's own letters,** large and tight in headings. Colours, letters and buttons are in one place, `src/app/look.ts`.
-- **Movement has a reason.** Buttons give way when pressed, and a chair is pulled in when you use it. Nothing moves just because the page opens. People who have asked for less movement get none of it.
+- **Movement has a reason.** Buttons give way when pressed, a chair is pulled in when you use it, and names glide to their new seats so you can follow them. Press again midway, and they turn from where they are. Nothing moves just because the page opens. People who have asked for less movement get none of it.
 - **Avoided on purpose:** cream with terracotta, purple gradients, a coloured bar beside a message, a small line of text above every heading, and rows of rounded cards.
 
 ## Proposed by Claude, not confirmed

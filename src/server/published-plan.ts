@@ -1,4 +1,5 @@
 import type { Room, Spot } from "../room/room";
+import { squareRoom } from "../room/square-room";
 
 /** The whole of what a student may see: first names, tables, seats and the shape of the room. */
 export type PublishedPlan = {
@@ -6,7 +7,7 @@ export type PublishedPlan = {
   tables: (Spot & { names: [string | null, string | null] })[];
 };
 
-const NAMES = [
+const names: [string, string][] = [
   ["Alma", "Noah"],
   ["Emma K", "Oskar"],
   ["Christoffer", "Ida"],
@@ -19,18 +20,11 @@ const NAMES = [
   ["Laura", "Ægir"],
   ["Amina", "Sebastian"],
   ["Øyvind", "Clara"],
-] as const;
-
-const COLUMNS = [135, 400, 665];
-const ROWS = [118, 312, 506, 700];
+];
 
 const example: PublishedPlan = {
-  room: { width: 800, depth: 800 },
-  tables: NAMES.map(([left, right], i) => ({
-    x: COLUMNS[i % 3] ?? 0,
-    y: ROWS[Math.floor(i / 3)] ?? 0,
-    names: [left, right],
-  })),
+  room: squareRoom.room,
+  tables: squareRoom.tables.map((spot, i) => ({ ...spot, names: names[i] ?? [null, null] })),
 };
 
 /** Until teachers can publish, one made-up plan can be opened. */

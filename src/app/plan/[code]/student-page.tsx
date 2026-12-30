@@ -15,7 +15,10 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
           <h1>{texts.plan.title}</h1>
         </header>
         <main>
-          <SeatDrawing room={plan.room} tables={plan.tables} />
+          {/* The list says the same in a better order for a screen reader. */}
+          <div aria-hidden="true">
+            <SeatDrawing room={plan.room} tables={plan.tables} />
+          </div>
           <section>
             <h2>{texts.plan.everyone}</h2>
             <ul>
