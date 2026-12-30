@@ -19,9 +19,9 @@ async function studentOpens(browser: Browser, typed: string): Promise<Page> {
   return student;
 }
 
-/** The code must not hide behind the button at the bottom of a phone. */
-async function expectInSight(page: Page) {
-  const card = (await code(page).boundingBox())!;
+/** The code and the messages must not hide behind the button at the bottom of a phone. */
+async function expectInSight(page: Page, what = code(page)) {
+  const card = (await what.boundingBox())!;
   const bar = (await page.locator(".bar").boundingBox())!;
   expect(card.y + card.height <= bar.y || card.y >= bar.y + bar.height).toBe(true);
 }
@@ -94,18 +94,61 @@ test("nothing that is sent to a student reveals the rules, or that there are any
   await student.close();
 });
 
-test("if publishing fails I am told, and can try again", async ({ page }) => {
+test("without an answer I am told that nobody knows, and can try again", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
   await shuffle(page).click();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
   await page.route("/laerer?*", (route) => route.abort());
   await publish(page).click();
-  await expect(page.getByText("Planen blev ikke udgivet.")).toBeVisible();
+  const message = page.getByText("Måske blev den ikke udgivet");
+  await expectInSight(page, message);
   await expect(code(page)).toHaveCount(0);
+
+  await page.unroute("/laerer?*");
+  await publish(page).press("Enter");
+  await expect(code(page)).toBeVisible();
+  await expect(message).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Se siden" })).toBeFocused();
+
+  // It says nothing about the next plan.
+  await page.route("/laerer?*", (route) => route.abort());
+  await shuffle(page).click();
+  await publish(page).click();
+  await expectInSight(page, message);
+  await shuffle(page).click();
+  await expect(message).toHaveCount(0);
+  await expect(page.getByText("Eleverne ser den gamle plan")).toBeVisible();
+});
+
+test("if no answer ever comes, the button can be used again after ten seconds", async ({
+  page,
+}) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await shuffle(page).click();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+  await page.clock.install();
+  await page.route("/laerer?*", () => {});
+  await publish(page).click();
+  await page.clock.runFor(9_000);
+  await expect(page.getByRole("button", { name: "Udgiver" })).toBeDisabled();
+  await page.clock.runFor(1_500);
+  await expect(page.getByText("Måske blev den ikke udgivet")).toBeVisible();
+  await expect(publish(page)).toBeEnabled();
+});
+
+test("publishing saves the plan too, also when saving had failed", async ({ page }) => {
+  await page.goto(await classOfItsOwn("Eksempel"));
+  await page.route("/laerer?*", (route) => route.abort());
+  await shuffle(page).click();
+  await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
   await page.unroute("/laerer?*");
   await publish(page).click();
-  await expect(code(page)).toBeVisible();
-  await expect(page.getByText("Planen blev ikke udgivet.")).toHaveCount(0);
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
+  await expect(page.getByText("Planen blev ikke gemt")).toHaveCount(0);
+  const plan = await seats(page);
+  await page.reload();
+  expect(await seats(page)).toEqual(plan);
+  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
 });
 
 test("someone who guesses is slowed down, but a classmate with the right code isn't", async ({

@@ -76,7 +76,10 @@ export async function saveDraft(sql: ISql, classId: number, seats: Seats): Promi
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
-    on conflict (class_id) do update set seats = excluded.seats, saved_at = now()
+    on conflict (class_id) do update set
+      seats = excluded.seats,
+      -- The same plan once more is not a newer plan than the one that is published.
+      saved_at = case when drafts.seats = excluded.seats then drafts.saved_at else now() end
     returning class_id`;
   return saved.length === 1;
 }

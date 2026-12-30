@@ -27,7 +27,8 @@ export function Planner({
   );
   const [seats, setSeats] = useState(seatsAtFirst);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const { saving, savePlan } = useSaving(save);
+  const { saving, savePlan, isSavedAlready } = useSaving(save);
+  const newestSeats = useRef(seats);
   const mainButton = useRef<HTMLButtonElement>(null);
   const [presses, setPresses] = useState(0);
 
@@ -45,6 +46,7 @@ export function Planner({
       previous: neighbours(seats),
     });
     if (!result.ok) return setProblem(result);
+    newestSeats.current = result.seats;
     glide(() => {
       setProblem(null);
       setSeats(result.seats);
@@ -106,6 +108,9 @@ export function Planner({
             seats={seats}
             published={published}
             hasChanged={seats !== seatsAtFirst}
+            onPublished={(done) => {
+              if (done === newestSeats.current) isSavedAlready();
+            }}
           />
         )}
         {waiting.length > 0 && (

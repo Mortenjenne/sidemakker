@@ -49,7 +49,8 @@ export const da = {
     publish: "Udgiv",
     publishAgain: "Udgiv igen",
     publishing: "Udgiver …",
-    notPublished: "Planen blev ikke udgivet. Prøv igen.",
+    notPublished: "Planen blev ikke udgivet",
+    maybePublished: "Måske blev den ikke udgivet",
     open: "Se siden",
     missing: (missing: number, seats: number, students: number) =>
       `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +

@@ -60,14 +60,14 @@
 }
 
 /* What the students can see. */
-.publishing {
-  display: grid;
-  gap: 12px;
+.publishing :is(.refused, .unknown) {
+  color: var(--wrong);
+  font-weight: 600;
 }
 
-.publishing [role="alert"] {
-  color: var(--wrong);
-  font-weight: 550;
+/* Red on yellow is hard to read. */
+.has-code :is(.refused, .unknown) {
+  color: #8f0d16;
 }
 
 .for-students {

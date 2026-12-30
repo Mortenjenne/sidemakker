@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { PlannerData, Seats } from "../../server/planner";
 import { texts } from "../../texts";
+import { inTime } from "./in-time";
 import { publishPlan } from "./publish-plan";
 
 type Props = {
@@ -10,49 +12,66 @@ type Props = {
   published: PlannerData["published"];
   /** True if the plan has changed since the page was opened. */
   hasChanged: boolean;
+  /** Publishing saves the plan as well. */
+  onPublished: (seats: Seats) => void;
 };
 
-/** Tells what the students can see, and lets the teacher show them the plan on the screen. */
-export function Publishing({ classId, seats, published, hasChanged }: Props) {
-  const [code, setCode] = useState(published?.code ?? null);
-  const [visible, setVisible] = useState<Seats | null>(null);
-  const [doing, setDoing] = useState<"nothing" | "publishing" | "failed">("nothing");
+/** How it went the last time, and with which plan. It says nothing about a newer one. */
+type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
 
-  // Before anything is published here, the server knows best.
-  const isVisible = visible ? visible === seats : !hasChanged && (published?.isNewest ?? false);
+/** Tells what the students can see, and lets the teacher show them the plan on the screen. */
+export function Publishing({ classId, seats, published, hasChanged, onPublished }: Props) {
+  const [code, setCode] = useState(published?.code ?? null);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const link = useRef<HTMLAnchorElement>(null);
+
+  const wasNewest = !hasChanged && (published?.isNewest ?? false);
+  const went = attempt?.seats === seats ? attempt.went : wasNewest ? "well" : "not tried";
+  const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
-    setDoing("publishing");
-    const answer = await publishPlan({ classId, seats }).catch(() => null);
-    setDoing(answer ? "nothing" : "failed");
-    if (!answer) return;
-    setCode(answer);
-    setVisible(seats);
+    setAttempt({ seats, went: "on its way" });
+    const answer = await inTime(publishPlan({ classId, seats }));
+    // Without an answer it may have worked all the same, so don't say that it didn't.
+    if (answer === "no answer") return setAttempt({ seats, went: "unknown" });
+    if (answer === null) return setAttempt({ seats, went: "refused" });
+    const hadFocus = document.activeElement === document.body;
+    flushSync(() => {
+      setCode(answer);
+      setAttempt({ seats, went: "well" });
+    });
+    onPublished(seats);
+    // The button is gone now, and the keyboard needs somewhere to be.
+    if (hadFocus) link.current?.focus();
   }
-
-  const words = code
-    ? { status: texts.planner.outdated, button: texts.planner.publishAgain }
-    : { status: texts.planner.hidden, button: texts.planner.publish };
-  const button = !isVisible && (
-    <button className="press small" disabled={doing === "publishing"} onClick={publish}>
-      {doing === "publishing" ? texts.planner.publishing : words.button}
-    </button>
-  );
 
   return (
     <section className="publishing" aria-label={texts.planner.publish}>
       <div className={code ? "for-students has-code" : "for-students"}>
-        <div>
-          <p role="status">{isVisible ? texts.planner.visible : words.status}</p>
+        <div role="status">
+          <p className={went}>{whatStudentsSee(went, code !== null)}</p>
           {code && <strong>{`${code.slice(0, 4)} ${code.slice(4)}`}</strong>}
         </div>
-        {button || (
-          <a href={`/plan/${code}`} target="_blank" rel="noreferrer">
+        {went === "well" ? (
+          <a ref={link} href={`/plan/${code}`} target="_blank" rel="noreferrer">
             {texts.planner.open}
           </a>
+        ) : (
+          <button className="press small" disabled={isWaiting} onClick={publish}>
+            {isWaiting ? texts.planner.publishing : whatToPress(code !== null)}
+          </button>
         )}
       </div>
-      {doing === "failed" && <p role="alert">{texts.planner.notPublished}</p>}
     </section>
   );
 }
+
+function whatStudentsSee(went: Attempt["went"] | "not tried", hasCode: boolean): string {
+  if (went === "well") return texts.planner.visible;
+  if (went === "refused") return texts.planner.notPublished;
+  if (went === "unknown") return texts.planner.maybePublished;
+  return hasCode ? texts.planner.outdated : texts.planner.hidden;
+}
+
+const whatToPress = (hasCode: boolean) =>
+  hasCode ? texts.planner.publishAgain : texts.planner.publish;

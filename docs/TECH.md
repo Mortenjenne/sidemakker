@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner its database and publishing are built.
+**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner, its database and publishing are built.
 
 ## The stack
 
