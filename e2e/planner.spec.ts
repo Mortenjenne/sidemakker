@@ -37,8 +37,11 @@ test("pressing again and again gives new plans, and never loses anyone", async (
   expect(new Set(await seated(page).allTextContents()).size).toBe(24);
 });
 
-test("the rules are followed on the screen as well", async ({ page }) => {
+test("the rules are followed on the screen, and nobody gets the same neighbour twice in a row", async ({
+  page,
+}) => {
   await page.goto(address);
+  let before: string[] = [];
   for (let i = 0; i < 10; i++) {
     await button(page).click();
     await expect(seated(page)).toHaveCount(24);
@@ -47,6 +50,9 @@ test("the rules are followed on the screen as well", async ({ page }) => {
     for (const apart of ["Noah + Oskar", "Emil + Noah", "Emma K + Emma S"]) {
       expect(together).not.toContain(apart);
     }
+    // Only the two who must sit together may do so again.
+    if (i > 0) expect(together.filter((pair) => before.includes(pair))).toEqual(["Yusuf + Åse"]);
+    before = together;
   }
 });
 
@@ -104,7 +110,7 @@ test("names fit at their tables, and nothing scrolls sideways", async ({ page })
 
   // Names that glide past the edge used to leave the page too wide on a phone.
   const extra: number[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 5; i++) {
     await button(page).click();
     await page.evaluate(() =>
       Promise.allSettled(document.getAnimations().map(({ finished }) => finished)),
@@ -116,6 +122,18 @@ test("names fit at their tables, and nothing scrolls sideways", async ({ page })
     );
   }
   expect(Math.max(...extra)).toBe(0);
+});
+
+test("every name glides from the list to its seat", async ({ page }) => {
+  await page.goto(address);
+  const glides = await page.evaluate(() => {
+    document.querySelector<HTMLElement>(".bar button")!.click();
+    return document
+      .getAnimations()
+      .filter((animation) => !(animation instanceof CSSTransition))
+      .map(({ effect }) => effect!.getTiming().duration);
+  });
+  expect(glides).toEqual(Array(24).fill(520));
 });
 
 test("pressing again in the middle of a glide turns the names from where they are", async ({

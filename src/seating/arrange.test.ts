@@ -176,7 +176,10 @@ test("says so when partners are locked at different tables", () => {
 });
 
 test("says so when a partner isn't in the class", () => {
-  expect(run({ students: names(4), together: [["s0", "gone"]] }).ok).toBe(false);
+  for (const size of [3, 4]) {
+    expect(run({ students: names(size), together: [["s0", "gone"]] }).ok).toBe(false);
+    expect(run({ students: names(size), together: [["gone", "s0"]] }).ok).toBe(false);
+  }
 });
 
 test("everyone meets everyone sooner or later, at every table", () => {
@@ -213,4 +216,25 @@ test("a class of 30 with many rules is seated in well under 0.1 seconds", () => 
   const start = performance.now();
   for (let i = 0; i < 20; i++) run({ students, apart });
   expect((performance.now() - start) / 20).toBeLessThan(100);
+});
+
+test("locked students side by side use one table, so there may be no room for someone alone", () => {
+  // Two locked at the first table and one at the second. The fourth may not join, and has to.
+  const locked = new Map([
+    ["s0", 0],
+    ["s1", 1],
+    ["s2", 2],
+  ]);
+  const apart: Pair[] = [["s2", "s3"]];
+  expect(run({ students: names(4), tables: 3, locked, apart }).ok).toBe(false);
+  expect(run({ students: names(4), tables: 3, locked }).ok).toBe(true);
+});
+
+test("everyone gets to sit alone sooner or later", () => {
+  const wasAlone = new Set<string>();
+  for (let i = 0; i < 1000; i++) {
+    const seats = seatsOf({ students: names(23) });
+    wasAlone.add(seats.find((student, seat) => student !== null && !seats[seat ^ 1])!);
+  }
+  expect(wasAlone.size).toBe(23);
 });
