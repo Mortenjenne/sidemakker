@@ -1,0 +1,69 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the tests ten times, to find any that only fail now and then
+        run: for run in $(seq 10); do echo "Run $run"; pnpm test; done
+      - name: Look for packages with known security holes
+        if: always()
+        run: pnpm audit
+
+  report:
+    if: always()
+    needs: [tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RESULT: ${{ needs.tests.result }}
+    steps:
+      - name: Open, update or close the one issue about red nights
+        run: |
+          issue=$(gh issue list --label red-night --state open --json number --jq '.[0].number // empty')
+
+          if [ "$RESULT" = "success" ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Green again: $RUN_URL"
+            exit 0
+          fi
+
+          green=$(gh run list --workflow nightly.yml --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          changes="No green night to compare with yet."
+          if [ -n "$green" ]; then
+            changes=$(gh api "repos/$GH_REPO/compare/$green...$GITHUB_SHA" --jq '.commits[] | "- " + .sha[0:7] + " " + (.commit.message | split("\n")[0])')
+          fi
+          body=$(printf 'What failed: %s\n\nChanges since the last green night:\n\n%s\n' "$RUN_URL" "${changes:-None}")
+
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "Red night: fix this first" --label red-night --body "$body"
+          fi

@@ -1,0 +1,105 @@
+# Product
+
+An interactive seating planner. The teacher randomizes and adjusts who sits where, and classmates open the site to find their seat.
+
+## Decided
+
+All on 2026-12-30.
+
+### Name
+
+- **The app is called Sidemakker**, Danish for the person you sit next to.
+
+### People and access
+
+- **One teacher** uses the app to make seating plans. It is not a shared tool for a whole school.
+- **The teacher manages many classes.** Each class has its own students and its own rules about who should and should not sit together.
+- **The teacher logs in.**
+- **The students are 13-16 years old.** This makes their names and seats more sensitive.
+- **First names only**, plus a letter when two students in a class share a name ("Emma K", "Emma S"). Full names are never stored.
+- **Classmates get a public view** showing where they sit. They don't log in.
+- **The app lives on a web address of its own**, and that is how classmates reach it.
+- **Each class has its own code**, with a link and a QR code that open its plan directly. The bare subdomain only shows a box for typing a code, never a list of classes.
+
+### Seating
+
+- **Two students per table.**
+- **The teacher can randomize the seats.** The result is saved in a database, so everyone sees the same plan.
+- **The teacher can set who should not sit together, and who should.** Randomizing respects both.
+- **The teacher can move students by hand.**
+- **Plans are drafts until the teacher clicks Publish.** Only the teacher sees a draft. Classmates see the last published plan.
+
+### The reveal show
+
+- **The class can watch the seats being drawn, almost like a game.** The teacher can play it when randomizing or when publishing, and the kids see who they end up with.
+- **It plays on the big screen in the classroom**, from the teacher's computer. Phones only get the published plan.
+- **It should look and feel impressive.** This is where design effort goes first. The tone suits teenagers: a game show, not a cartoon.
+- **It is part of the first version**, with one show: the parachute jump, with much better animation than the prototype.
+- **All four shows get built in time**, so the teacher can pick a different one now and then. The marble run, the departure board and the lamp come after the first version.
+
+### Room
+
+- **Classes share the same rooms.** A room is set up once and any class can use it. A seating plan belongs to one class in one room.
+- **The planner is interactive**: a visual plan of the room, not a list.
+- **Start simple, then iterate.** The first version has one plain square room. When the user supplies real classroom drawings (about three), those rooms are added and the planner is improved from there.
+- **Rooms use real measurements**, and Claude sets them up from the drawings. The app has no tool for drawing walls or doors.
+- **The teacher drags the tables** to arrange them, inside the room's walls.
+- **Tables can't overlap.**
+
+### What follows from this
+
+- The student view is read-only and must never reveal the teacher's private information, such as who should or should not sit together. That data must not be sent to the student's browser at all.
+- First names and seats of 13-16-year-olds are still personal data, so the student view shows nothing beyond them.
+- The show plays back a result the app has already worked out, so the animation can never break a seating rule.
+- The show screen must not reveal the teacher's rules, because the whole class is watching. That includes any hint that a pair was avoided or placed on purpose.
+- The show must be readable from the back of a classroom and run smoothly on an ordinary school computer.
+- The show needs a calm version for people who are sensitive to motion, and must not flash rapidly.
+- Positions and sizes are stored in real units (such as centimetres), not screen pixels.
+- A room's shape is stored as data, not built into the code, so real rooms can replace the square without a rewrite.
+- A class code opens that class's plan and nothing else. Codes are random, hard to guess and protected against repeated guessing.
+- Class pages tell search engines not to list them.
+- A class can have more students than a room has seats. The app must say so.
+- With an odd number of students, someone sits alone.
+- With two seats per table, a student can only have one "should sit with" partner. The app refuses a second one, and refuses a pair that is on both lists.
+- The planning screen lists the rules, so the show needs its own window. The class must never see the planner.
+- The rules can be impossible to satisfy. The app must say so, not quietly break one.
+
+## Assumed, not confirmed
+
+- The teacher can change a class's code, which stops the old link and QR code from working.
+- It runs in the browser, on phones for classmates and on a computer for the teacher.
+- The big screen is an interactive whiteboard (smartboard), so the teacher may use the planner by touch as well as with a mouse.
+- "Should not sit together" means not at the same table, and "should sit together" means at the same table.
+- "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.
+- The starting room is 8 x 8 metres with tables of 120 x 60 cm. These are placeholders, not measurements.
+- The teacher can also add, remove and turn tables. Students seated at a table move with it.
+- A table dropped on top of another, or through a wall, goes to the nearest free spot.
+- Tables stay where they are in a room when another class uses it, so moving a table affects every class in that room.
+
+## Open questions
+
+1. When the teacher moves a student by hand and that breaks a rule, does the app warn or refuse?
+2. When randomizing, can some students be locked in place? Should it avoid giving people the same neighbour as last time?
+3. Are old plans kept?
+4. What languages does the app need?
+5. How long is student data kept, and how is it deleted?
+
+## Ideas for later
+
+- Play the reveal show in sync on students' phones.
+- A room editor for drawing walls and doors.
+
+## How it is done today
+
+The teacher makes groups in [Classroomscreen](https://classroomscreen.com/widgets/group-maker). Checked on 2026-12-30: tried without an account, the rest read on its own pages.
+
+- It has both kinds of rule, called "Priority pairing" and "Prevent combinations". They are set student by student on a saved name list, which needs an account.
+- It makes groups, shown as lists of names. It does not place students in a room; its seating chart is a separate template filled in by hand.
+- Without an account, all groups appeared at once about a second after the click.
+- So the bar to beat is speed: type names, click once, done. Sidemakker must be as quick, and add the room, the show and the student view.
+
+## Technical facts
+
+- **The database is Postgres** (decided by the user), because it already runs on their own server.
+- The rest of the technology is agreed in [TECH.md](TECH.md): Next.js, in a public repository.
+- **The school is OK with the app**, according to the user on 2026-12-30.

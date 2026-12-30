@@ -1,0 +1,2 @@
+# Wait three days before using a new package version, so harmful ones are found first.
+minimumReleaseAge: 4320
