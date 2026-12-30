@@ -49,6 +49,9 @@ test("a newer draft stays hidden until it is published, and the code stays the s
   const code = (await publish(sql, 1, seats))!;
   const before = await loadPublishedPlan(student, code);
   expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
+  // Saving the same plan once more doesn't make it a newer one.
+  await saveDraft(sql, 1, seats);
+  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
 
   const turned = seats.toReversed();
   await saveDraft(sql, 1, turned);

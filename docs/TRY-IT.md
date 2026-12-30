@@ -76,6 +76,8 @@ Ideas that weren't built:
 
 ## Ticket 9: the whole journey
 
+If you tried an earlier ticket before this one was built, copy the new line about `STUDENT_DATABASE_URL` from `.env.example` to `.env`, and run `pnpm db:migrate` and `pnpm build` again.
+
 1. Open http://localhost:3000/laerer on the computer and press "Giv alle en plads".
 2. Press "Udgiv". A yellow card shows the class's code.
 3. Open the start page on a phone and type the code. You see the same plan.
