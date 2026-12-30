@@ -131,41 +131,68 @@ function crown() {
   return shape;
 }
 
-/** Large chestnuts along both banks, with a gap where the school is seen from the water. */
-function trees(count) {
+/** Trees at the given places: [x, z, how large the crown is]. */
+export function planted(spots) {
   const next = random(23);
   const leaves = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const bark = new THREE.MeshStandardMaterial({ color: 0x3d3129, roughness: 1 });
-  const crowns = new THREE.InstancedMesh(crown(), leaves, count);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 5, 6), bark, count);
+  const crowns = new THREE.InstancedMesh(crown(), leaves, spots.length);
+  const trunk = new THREE.CylinderGeometry(0.09, 0.14, 1.6, 6);
+  const trunks = new THREE.InstancedMesh(trunk, bark, spots.length);
   const place = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
   const colour = new THREE.Color();
+  spots.forEach(([x, z, wide], i) => {
+    const size = wide * (0.85 + next() * 0.4);
+    turn.setFromAxisAngle(up, next() * 6.3);
+    const whole = new THREE.Vector3(size, size * 1.1, size);
+    crowns.setMatrixAt(i, place.compose(new THREE.Vector3(x, GROUND + size * 2, z), turn, whole));
+    crowns.setColorAt(i, colour.setHSL(0.2 + next() * 0.09, 0.36, 0.2 + next() * 0.1));
+    trunks.setMatrixAt(i, place.compose(new THREE.Vector3(x, GROUND + size * 0.8, z), turn, whole));
+  });
+  crowns.castShadow = true;
+  return new THREE.Group().add(crowns, trunks);
+}
+
+/** Large chestnuts along both banks, with a gap where the school is seen from the water. */
+function chestnuts(count) {
+  const next = random(23);
   const length = LAKES[2] - LAKES[0] + LAKE.length;
-  let planted = 0;
+  const spots = [];
   for (let i = 0; i < count; i++) {
     const isNear = i % 2 === 1;
     const along = LAKES[1] + ((Math.floor(i / 2) + 0.5) / (count / 2) - 0.5) * length;
     const x = along + next() * 2;
-    const z = (isNear ? LAKE.from + 9 : LAKE.to - 9) + (next() - 0.5) * 3;
-    const size = 3 + next() * 1.6;
     if (isNear && x > -26 && x < 34) continue;
-    const at = new THREE.Vector3(x, GROUND + 4 + size * 0.7, z);
-    crowns.setMatrixAt(planted, place.compose(at, turn, new THREE.Vector3(size, size * 1.1, size)));
-    crowns.setColorAt(planted, colour.setHSL(0.2 + next() * 0.09, 0.32, 0.17 + next() * 0.09));
-    trunks.setMatrixAt(planted, place.makeTranslation(x, GROUND + 2.5, z));
-    planted++;
+    spots.push([x, (isNear ? LAKE.from + 9 : LAKE.to - 9) + (next() - 0.5) * 3, 3.6]);
   }
-  crowns.count = planted;
-  trunks.count = planted;
-  const group = new THREE.Group();
-  return group.add(crowns, trunks);
+  return planted(spots);
 }
 
-/** A house one metre long, wide and high, and its roof on top with the ridge along the row. */
-function gabledHouse() {
+/** What lies under the row houses and around the water, instead of the city's streets. */
+function floors() {
+  const group = new THREE.Group();
+  const look = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 };
+  for (const [name, wide, deep, x, z] of [
+    ["asphalt", 2 * HOUSES.x + 22, HOUSES.to - HOUSES.from + 24, 0, (HOUSES.from + HOUSES.to) / 2],
+    ["pavement", 860, LAKE.from - LAKE.to + 52, LAKES[1], (LAKE.from + LAKE.to) / 2],
+  ]) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wide, deep), surface(name, 5, look));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, GROUND + 0.08, z);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+/**
+ * A house one metre long, wide and high, and its roof on top with the ridge along the row. `top` is
+ * how high the ridge is. The picture of windows is laid on `across` by `up` of itself.
+ */
+export function gabledHouse(top, across, up) {
   const w = 0.5;
-  const top = 1.62;
   const walls = [
     // Two long sides, then the two ends with their triangles.
     [w, 0, -w, w, 1, -w, w, 1, w],
@@ -190,7 +217,7 @@ function gabledHouse() {
   const uv = [];
   for (let i = 0; i < points.length; i += 3) {
     const isLongSide = i < 4 * 9;
-    uv.push(isLongSide ? (points[i + 2] + w) * 0.375 : 0, isLongSide ? points[i + 1] * 0.25 : 0);
+    uv.push(isLongSide ? (points[i + 2] + w) * across : 0, isLongSide ? points[i + 1] * up : 0);
   }
   const shape = new THREE.BufferGeometry();
   shape.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
@@ -218,7 +245,10 @@ function oldHouses() {
     emissiveIntensity: 1.3,
   });
   const roof = surface("tiles", 3.2, { bumps: "tiles-bumps" });
-  const all = new THREE.InstancedMesh(gabledHouse(), [wall, roof], spots.length);
+  const gardens = [];
+  for (const [x, z] of spots)
+    if (next() < 0.32) gardens.push([x + 6.6, z + next() * 3, 1.1 + next() * 0.7]);
+  const all = new THREE.InstancedMesh(gabledHouse(1.62, 0.375, 0.25), [wall, roof], spots.length);
   const place = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   const colour = new THREE.Color();
@@ -233,7 +263,9 @@ function oldHouses() {
     all.setMatrixAt(i, place);
     all.setColorAt(i, colour.set(paints[Math.floor(next() * paints.length)]));
   });
-  return all;
+  all.castShadow = true;
+  all.receiveShadow = true;
+  return new THREE.Group().add(all, planted(gardens));
 }
 
 /** Old neon signs on the roofs across the water, mirrored in it on a calm evening. */
@@ -261,6 +293,6 @@ function neon() {
 export function buildLakes(detail) {
   const time = { value: 0 };
   const group = new THREE.Group();
-  group.add(lakes(time), trees(detail.trees), oldHouses(), neon());
+  group.add(floors(), lakes(time), chestnuts(detail.trees), oldHouses(), neon());
   return { group, time };
 }

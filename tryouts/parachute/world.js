@@ -1,6 +1,6 @@
 // The sky at sunset, and a made-up city with a made-up school in the middle, close to the lakes.
 import * as THREE from "three";
-import { buildLakes, isTaken } from "./lakes.js";
+import { buildLakes, gabledHouse, isTaken, planted } from "./lakes.js";
 import { buildSchool } from "./school.js";
 import { buildSpires } from "./spires.js";
 import { GROUND, HAZE, SKY_COLOUR, SUN, random, surface, windows } from "./look.js";
@@ -33,69 +33,120 @@ function sky() {
   return dome;
 }
 
+const BLOCK = 58;
+
+/**
+ * The old city: blocks of flats around a yard, five floors and a tiled roof, in the colours such
+ * houses are painted. Here and there a park. Sorted by how far they are from the school, so fewer
+ * houses only makes the city smaller.
+ */
 function city(count) {
   const next = random(42);
-  // The four sides show windows, the roof doesn't.
-  const lit = windows();
   const wall = surface("brick-pale", 2.2, {
     emissive: 0xffffff,
-    emissiveMap: lit,
+    emissiveMap: windows(),
     emissiveIntensity: 1.2,
   });
-  const roof = surface("tiles", 4);
-  const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const houses = new THREE.InstancedMesh(shape, [wall, wall, roof, roof, wall, wall], count);
+  const roof = surface("tiles", 4, { bumps: "tiles-bumps" });
+  // One house is half a side of the block.
+  const houses = new THREE.InstancedMesh(gabledHouse(1.3, 1, 0.625), [wall, roof], count);
+  const chimneys = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 2.6, 0.8), roof, count);
   const place = new THREE.Matrix4();
   const colour = new THREE.Color();
-  const turn = new THREE.Quaternion();
-  const BLOCK = 58;
-  // Blocks sorted by how far they are from the school, so fewer houses only makes the city smaller.
+  const paints = [0xb98a4e, 0xa8674a, 0xc9b48c, 0x9c5a46, 0xb7a79a, 0xc79a62, 0x8f8a86, 0xd6c7ab];
+  const turns = [0, 1, 2, 3].map((n) =>
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (n * Math.PI) / 2),
+  );
+  const yards = [];
+  const parks = [];
   const blocks = [];
-  for (let x = -26; x <= 26; x++) {
-    for (let z = -26; z <= 26; z++) blocks.push({ x, z, far: Math.hypot(x, z) });
+  for (let x = -30; x <= 30; x++) {
+    for (let z = -30; z <= 30; z++) blocks.push({ x, z, far: Math.hypot(x, z) });
   }
   blocks.sort((a, b) => a.far - b.far);
   let i = 0;
-  for (const { x: bx, z: bz, far } of blocks) {
-    if (next() < 0.08) continue;
-    for (let n = 0; n < 8 && i < count; n++) {
-      const x = bx * BLOCK + (n % 4) * 12.5 - 19 + (next() - 0.5) * 2;
-      const z = bz * BLOCK + (n < 4 ? -14 : 14) + (next() - 0.5) * 3;
-      if (isTaken(x, z)) continue;
-      // An old city, where nearly every house has five floors, and lower ones towards the edge.
-      const height = (14 + next() * 5) * Math.max(0.45, 1 - (far / 40) ** 2);
-      place.compose(
-        new THREE.Vector3(x, GROUND, z),
-        turn,
-        new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6),
-      );
-      houses.setMatrixAt(i, place);
-      houses.setColorAt(
-        i,
-        colour.setHSL(0.02 + next() * 0.09, 0.2 + next() * 0.25, 0.24 + next() * 0.22),
-      );
-      i++;
+  for (const { x: bx, z: bz } of blocks) {
+    if (i + 8 > count) break;
+    const [cx, cz] = [bx * BLOCK, bz * BLOCK];
+    const corners = [-24, 0, 24].flatMap((dx) => [-24, 0, 24].map((dz) => [cx + dx, cz + dz]));
+    const taken = corners.filter(([x, z]) => isTaken(x, z)).length;
+    if (taken === corners.length) continue;
+    if (taken === 0 && next() < 0.07) {
+      parks.push([cx, cz]);
+      continue;
+    }
+    if (taken === 0) yards.push([cx, cz]);
+    const low = 14.5 + next() * 3;
+    for (let side = 0; side < 4; side++) {
+      for (const half of [-1, 1]) {
+        const height = low + next() * 1.8;
+        const at = new THREE.Vector3(18, GROUND, half * 11.6).applyQuaternion(turns[side]);
+        at.x += cx;
+        at.z += cz;
+        // By the lakes and the row houses only a part of the block has room.
+        if (isTaken(at.x, at.z)) continue;
+        houses.setMatrixAt(
+          i,
+          place.compose(at, turns[side], new THREE.Vector3(11, height, side % 2 ? 23.2 : 24.4)),
+        );
+        houses.setColorAt(i, colour.set(paints[Math.floor(next() * paints.length)]));
+        chimneys.setMatrixAt(i, place.makeTranslation(at.x + 0.6, GROUND + height * 1.28, at.z));
+        i++;
+      }
     }
   }
   houses.count = i;
-  return houses;
+  chimneys.count = i;
+  const group = new THREE.Group();
+  return group.add(houses, chimneys, ...green(yards, parks));
+}
+
+/** Grass and trees: a few in each yard close by, and many in the parks. */
+function green(yards, parks) {
+  const next = random(8);
+  const spots = [];
+  for (const [x, z] of yards.slice(0, 90))
+    for (let n = 0; n < 2; n++) spots.push([x + (next() - 0.5) * 16, z + (next() - 0.5) * 16, 2.4]);
+  for (const [x, z] of parks)
+    for (let n = 0; n < 14; n++)
+      spots.push([x + (next() - 0.5) * 42, z + (next() - 0.5) * 42, 3.4]);
+  const lawns = [...yards.map((at) => [...at, 25]), ...parks.map((at) => [...at, 48])];
+  const lawn = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 0.5, 1),
+    new THREE.MeshStandardMaterial({ color: 0x4c5b34, roughness: 1 }),
+    lawns.length,
+  );
+  const place = new THREE.Matrix4();
+  const turn = new THREE.Quaternion();
+  lawns.forEach(([x, z, size], i) => {
+    const at = new THREE.Vector3(x, GROUND + 0.2, z);
+    lawn.setMatrixAt(i, place.compose(at, turn, new THREE.Vector3(size, 1, size)));
+  });
+  return [lawn, planted(spots)];
 }
 
 function ground() {
+  // Far away, where there are no more houses, the ground itself shows blocks seen from above.
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const draw = canvas.getContext("2d");
-  draw.fillStyle = "#2b2f2c";
-  draw.fillRect(0, 0, 256, 256);
-  draw.fillStyle = "#3f423f";
-  draw.fillRect(0, 0, 256, 26);
-  draw.fillRect(0, 0, 26, 256);
+  draw.fillStyle = "#4a4846";
+  draw.fillRect(0, 0, 512, 512);
+  draw.fillStyle = "#6f6a63";
+  draw.fillRect(38, 38, 436, 436);
+  draw.fillStyle = "#6e3526";
+  draw.fillRect(50, 50, 412, 412);
+  draw.fillStyle = "#8a4630";
+  draw.fillRect(50, 50, 412, 46);
+  draw.fillRect(50, 50, 46, 412);
+  draw.fillStyle = "#3d4a2c";
+  draw.fillRect(146, 146, 220, 220);
   // Street lamps.
-  draw.fillStyle = "#ffbd63";
-  for (let i = 0; i < 6; i++) {
-    draw.fillRect(24, 40 + i * 40, 3, 3);
-    draw.fillRect(40 + i * 40, 24, 3, 3);
+  draw.fillStyle = "#ffcf86";
+  for (let i = 0; i < 4; i++) {
+    draw.fillRect(30, 70 + i * 120, 6, 6);
+    draw.fillRect(70 + i * 120, 30, 6, 6);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
@@ -103,8 +154,10 @@ function ground() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   const SIZE = 9000;
-  texture.repeat.set(SIZE / 58, SIZE / 58);
-  texture.offset.set(0.5 - ((SIZE / 116) % 1) + 0.05, 0.5 - ((SIZE / 116) % 1) + 0.05);
+  texture.repeat.set(SIZE / BLOCK, SIZE / BLOCK);
+  // The middle of a block lies in the middle of the picture.
+  const middle = 0.5 - ((SIZE / (2 * BLOCK)) % 1);
+  texture.offset.set(middle, middle);
   const plane = new THREE.Mesh(
     new THREE.CircleGeometry(SIZE / 2, 48),
     new THREE.MeshStandardMaterial({
@@ -112,7 +165,7 @@ function ground() {
       roughness: 1,
       emissive: 0xffffff,
       emissiveMap: texture,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.06,
     }),
   );
   plane.rotation.x = -Math.PI / 2;
@@ -122,26 +175,33 @@ function ground() {
 
 /** Soft clouds that the jumpers fall through. They always turn towards the camera. */
 function clouds(count) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const draw = canvas.getContext("2d");
   const next = random(11);
-  for (let i = 0; i < 26; i++) {
-    const x = 34 + next() * 60;
-    const y = 50 + next() * 30;
-    const size = 14 + next() * 20;
-    const soft = draw.createRadialGradient(x, y, 0, x, y, size);
-    soft.addColorStop(0, "rgb(255 255 255 / 16%)");
-    soft.addColorStop(1, "rgb(255 255 255 / 0%)");
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const draw = canvas.getContext("2d");
+  // Many small puffs, more of them low and in the middle, and lit from above.
+  for (let i = 0; i < 520; i++) {
+    const out = next() * 2 - 1;
+    const x = 128 + out * 96;
+    const humps = 0.55 + 0.3 * Math.sin(out * 5 + 0.6) + 0.22 * Math.sin(out * 11 + 2);
+    const top = 62 * Math.sqrt(1 - out * out) * humps;
+    const y = 158 - next() * top * 1.5;
+    const size = 6 + next() * 17 * (1 - Math.abs(out) * 0.7);
+    const light = Math.round(150 + 105 * Math.min(1, (165 - y) / 70));
+    const soft = draw.createRadialGradient(x, y - size * 0.2, 0, x, y, size);
+    soft.addColorStop(0, `rgb(${light} ${light - 14} ${light - 6} / 26%)`);
+    soft.addColorStop(1, `rgb(${light} ${light - 14} ${light - 6} / 0%)`);
     draw.fillStyle = soft;
-    draw.fillRect(0, 0, 128, 128);
+    draw.fillRect(0, 0, 256, 256);
   }
+  const picture = new THREE.CanvasTexture(canvas);
+  picture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.SpriteMaterial({
-    map: new THREE.CanvasTexture(canvas),
-    color: 0xffc7a3,
+    map: picture,
+    color: 0xffcdb0,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.85,
     depthWrite: false,
     fog: false,
   });
@@ -152,7 +212,7 @@ function clouds(count) {
     const round = next() * Math.PI * 2;
     cloud.position.set(Math.cos(round) * far, 230 + next() * 250, Math.sin(round) * far);
     const size = 90 + next() * 150;
-    cloud.scale.set(size, size * 0.55, 1);
+    cloud.scale.set(next() < 0.5 ? size : -size, size * 0.8, 1);
     group.add(cloud);
   }
   return group;
@@ -194,7 +254,7 @@ export function buildWorld(scene, detail, renderer) {
       far: 200,
     });
     sun.shadow.bias = -0.0008;
-    sun.shadow.normalBias = 0.05;
+    sun.shadow.normalBias = 0.16;
   }
   scene.add(sun);
   // A soft light from where we look, so a jumper is never only a shadow against the sky.
