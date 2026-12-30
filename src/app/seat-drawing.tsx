@@ -18,7 +18,7 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
   } as CSSProperties;
 
   return (
-    <div className="drawing" aria-hidden="true">
+    <div className="drawing">
       <p className="board">{texts.plan.board}</p>
       <div className="walls model" style={size}>
         <div className="windows" />
@@ -27,6 +27,8 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
           <div
             key={i}
             className="desk"
+            role="group"
+            aria-label={texts.plan.table(i + 1)}
             style={
               { "--x": percent(x, room.width), "--y": percent(y, room.depth) } as CSSProperties
             }
@@ -34,11 +36,13 @@ export function SeatDrawing({ room, tables }: { room: Room; tables: readonly Sea
             <div className="top">
               {names.map((name, seat) => (
                 <span key={seat} className={name ? "name" : "name nobody"}>
-                  <b style={{ "--letters": textWidth(name ?? "") } as CSSProperties}>{name}</b>
+                  {name && <b style={{ "--letters": textWidth(name) } as CSSProperties}>{name}</b>}
                 </span>
               ))}
             </div>
-            <span className="number">{i + 1}</span>
+            <span className="number" aria-hidden>
+              {i + 1}
+            </span>
           </div>
         ))}
       </div>

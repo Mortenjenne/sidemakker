@@ -1,0 +1,120 @@
+.planner {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  /* A name that glides past the edge must not make the page wider. */
+  overflow-x: clip;
+}
+
+.planner h1 {
+  margin: 14px 0 0;
+  font-size: clamp(1.85rem, 1.2rem + 2.2vw, 3rem);
+}
+
+.class {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.answer {
+  min-height: 1.5em;
+}
+
+.answer [role="alert"] {
+  color: var(--wrong);
+  font-weight: 550;
+}
+
+/* A name that glides past a button must not catch the press. */
+.planner .name b {
+  pointer-events: none;
+}
+
+/* Those who are waiting, as name tags. */
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.waiting li {
+  padding: 4px 11px;
+  border-radius: 7px;
+  background: var(--tabletop);
+  box-shadow:
+    0 0 0 0.5px rgb(20 28 40 / 18%),
+    1px 2px 4px rgb(20 28 40 / 12%);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * On a phone the button lies on frosted glass at the bottom, at the same place under the thumb
+ * before and after everyone is seated. The rest of the page scrolls beneath it.
+ */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto calc(-1 * var(--edge)) calc(-1 * max(var(--edge), env(safe-area-inset-bottom)));
+  padding: 12px var(--edge) max(var(--edge), env(safe-area-inset-bottom));
+  background: rgb(244 245 246 / 72%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+.bar .press {
+  width: 100%;
+  min-height: 60px;
+  font-size: 1.1875rem;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bar {
+    background: var(--page);
+    backdrop-filter: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .planner {
+    grid-template-columns: minmax(0, min(64%, 100dvh - 92px)) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 22px clamp(32px, 5vw, 72px);
+    align-items: start;
+  }
+
+  .planner .drawing {
+    grid-row: 1 / span 2;
+  }
+
+  .planner header,
+  .class {
+    grid-column: 2;
+  }
+
+  .planner header {
+    padding-top: 20px;
+  }
+
+  .class {
+    gap: 20px;
+  }
+
+  .bar {
+    position: static;
+    order: -1;
+    margin: 0;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+}

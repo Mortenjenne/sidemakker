@@ -34,3 +34,22 @@ Ideas that weren't built:
 
 - Tap your own name in the list, and your table lights up in the drawing.
 - A version made for printing, for the classroom door.
+
+## Ticket 7: seat a class with one press
+
+1. Open http://localhost:3000/laerer and press the black button. Watch the names find their seats.
+2. Press it ten times, also quickly. Yusuf and Åse always share a table. Noah never sits with Oskar or Emil, and Emma K never with Emma S.
+3. Three other made-up classes show what can happen:
+   - http://localhost:3000/laerer?eksempel=ulige has 23 students, so one sits alone.
+   - http://localhost:3000/laerer?eksempel=for-mange has 27 students for 24 seats.
+   - http://localhost:3000/laerer?eksempel=umulig has rules that can't be followed.
+
+The page has no login, so it must not go on the internet yet.
+
+Not checked: a real phone, Safari, Firefox and a real screen reader.
+
+Ideas that weren't built:
+
+- When the rules can't be followed, say which of them get in each other's way.
+- Undo, so that a good plan isn't lost by one press too many.
+- Seat only half of the class again.

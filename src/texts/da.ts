@@ -19,6 +19,19 @@ export const da = {
     none: "Her er ingen plan",
     noneText: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
   },
+  planner: {
+    title: "Hvem sidder hvor?",
+    seat: "Giv alle en plads",
+    again: "Bland igen",
+    waiting: (students: number) => `${students} elever venter på en plads.`,
+    seated: (students: number) => `Alle ${students} har fået en plads.`,
+    seatedButOne: (students: number, alone: string) =>
+      `Alle ${students} har fået en plads. ${alone} sidder alene.`,
+    missing: (missing: number, seats: number, students: number) =>
+      `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
+      `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
+    impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",
+  },
   notFound: {
     title: "Her er ingen plads",
     text: "Siden findes ikke. Måske er der en fejl i adressen.",
