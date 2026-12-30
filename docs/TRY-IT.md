@@ -18,7 +18,9 @@ pnpm build
 pnpm start
 ```
 
-Then open http://localhost:3000. To try it on a phone, connect it to the same network and open the address that `pnpm start` calls "Network".
+The teacher's page asks for a name and a password. The name doesn't matter, and the password is the one after `TEACHER_PASSWORD` in `.env`.
+
+Then open http://localhost:3000. To try it on a phone, connect it to the same network and open `http://`, the computer's own address on the network and `:3000`.
 
 ## Ticket 5: type a class code
 
@@ -50,7 +52,7 @@ Ideas that weren't built:
    - http://localhost:3000/laerer?klasse=3 has 27 students for 24 seats.
    - http://localhost:3000/laerer?klasse=4 has rules that can't be followed.
 
-The page has no login, so it must not go on the internet yet.
+The page has only a shared password for now. A real login is a later ticket.
 
 Not checked: a real phone, Safari, Firefox and a real screen reader.
 
@@ -90,6 +92,19 @@ Ideas that weren't built:
 
 - A QR code to show on the big screen. It is a later ticket.
 - "Opdateret i dag" on the student page, so a student knows that the plan is the newest.
+
+## Ticket 10: going live
+
+Nothing is live, and nothing has been published. What will happen on the server can be played through in containers. It needs Docker on Linux and takes about a minute:
+
+```sh
+pnpm build
+sudo --preserve-env=PATH server/rehearsal.sh
+```
+
+You will see a broken version being replaced by the one before it, a failed change to the database that never reaches the running app, and a backup being restored. [Going live](SERVER.md) says what only you can do before it is switched on.
+
+Not checked: a real server, HTTPS, the web server in front, and the step that goes live on GitHub.
 
 ## Ticket 11: the parachute jump
 

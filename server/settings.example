@@ -1,0 +1,36 @@
+# Copy this file to "settings" on the server and fill it in. The copy never leaves the server.
+
+# What the container is called, and where the image comes from. The version is added as a tag.
+NAME=sidemakker
+IMAGE=registry.example/sidemakker
+# "yes" fetches the image. "no" uses one that is already on the server.
+PULL=yes
+
+# The network that only the app and its database are on, made by network.sh, and the app's address.
+NETWORK=sidemakker
+# The first three parts of a private address range that nothing else on the server uses.
+RANGE=172.30.77
+SUBNET=$RANGE.0/24
+ADDRESS=$RANGE.10
+
+# Two files with settings, readable only by whoever runs these scripts.
+# The app: DATABASE_URL, STUDENT_DATABASE_URL and TEACHER_PASSWORD.
+APP_SETTINGS=/etc/sidemakker/app
+# Only for changing the database: DATABASE_URL of the user who owns the tables.
+MIGRATE_SETTINGS=/etc/sidemakker/migrate
+
+# Backups are locked with the password in BACKUP_KEY. Keep a copy of it somewhere else.
+BACKUP_FOLDER=/var/backups/sidemakker
+BACKUP_KEY=/etc/sidemakker/backup-key
+BACKUPS_TO_KEEP=30
+# How to write everything in the database to the screen.
+DUMP="docker exec sidemakker-db pg_dump -U postgres -Fc sidemakker"
+
+# What happened each time, for 30 days. It can hold names and addresses, so it stays on the server.
+LOG_FOLDER=/var/log/sidemakker
+
+# Addresses that the app must not be able to reach, such as other apps and the server itself.
+# Every new version is tried against them before it may stay.
+# The one that ends in .1 is the server, seen from inside. The last one is somewhere on the internet.
+OUTSIDE=1.1.1
+UNREACHABLE="$RANGE.1:22 $RANGE.1:80 $RANGE.1:443 $RANGE.1:5432 $OUTSIDE.1:443"

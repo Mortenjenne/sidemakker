@@ -17,3 +17,7 @@ next-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Settings on a server never belong here
+server/settings
+server/.deploy-lock
