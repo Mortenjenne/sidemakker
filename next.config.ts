@@ -26,8 +26,9 @@ const headers = [
 
 const config: NextConfig = {
   poweredByHeader: false,
-  // The rules for agents are in CLAUDE.md, so Next.js must not write a file of its own.
+  // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   headers: async () => [{ source: "/:path*", headers }],
 };
 
