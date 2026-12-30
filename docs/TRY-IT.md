@@ -26,6 +26,8 @@ Not checked: a real phone, Safari, Firefox and a real screen reader.
 2. Ask someone who hasn't seen it to find Sebastian. It should take a few seconds.
 3. Open http://localhost:3000/plan/forkert to see what a wrong code looks like.
 
+The box on the start page doesn't lead to the plan yet. That comes with ticket 9.
+
 Not checked: a real phone, Safari, Firefox, a real screen reader, and someone who sees the page for the first time.
 
 Ideas that weren't built:

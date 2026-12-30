@@ -10,6 +10,6 @@ const LONGEST = 40;
 export async function findPlan(_before: Answer, form: unknown): Promise<Answer> {
   const field = form instanceof FormData ? form.get("code") : null;
   const typed = typeof field === "string" ? field.slice(0, LONGEST) : "";
-  // There are no plans yet, so every code is unknown.
+  // Teachers can't publish plans yet (ticket 9), so every code is unknown.
   return { typed, problem: readClassCode(typed) ? "unknown" : "empty" };
 }

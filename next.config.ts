@@ -38,11 +38,13 @@ const config: NextConfig = {
   poweredByHeader: false,
   // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
   agentRules: false,
+  // We have no pictures to shrink, and this part of Next.js would write class codes in the log.
+  images: { unoptimized: true },
   experimental: { agentUpgrade: false },
   headers: async () => [
     { source: "/:path*", headers },
     {
-      source: "/plan/:path*",
+      source: "/plan/:code",
       headers: [{ key: "Content-Security-Policy", value: nothingButHtml }],
     },
   ],

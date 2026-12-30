@@ -98,3 +98,24 @@ test("a code without a plan leads back to the box", async ({ page }) => {
   await page.getByRole("link", { name: "Skriv en kode" }).click();
   await expect(page.getByRole("textbox", { name: "Klassens kode" })).toBeVisible();
 });
+
+test("an address that was cut off gives the app's ordinary page", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("console", (message) => problems.push(message.text()));
+  for (const cutOff of ["/plan", "/plan/eksempel/mere"]) {
+    const response = await page.goto(cutOff, { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("link", { name: "Skriv en kode" })).toHaveCSS(
+      "display",
+      "inline-block",
+    );
+  }
+  expect(problems.filter((text) => !text.includes("404"))).toEqual([]);
+});
+
+test("the plan's address can't end up in the log through the image service", async ({
+  request,
+}) => {
+  const response = await request.get("/_next/image?url=/plan/eksempel&w=64&q=75");
+  expect(response.status()).toBe(404);
+});
