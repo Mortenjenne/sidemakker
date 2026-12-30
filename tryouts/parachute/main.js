@@ -9,9 +9,9 @@ import { buildRoom } from "./room.js";
 import { SUN, buildWorld } from "./world.js";
 
 const DETAIL = {
-  lav: { ratio: 0.75, shadows: 0, houses: 700, clouds: 14, round: 4 },
-  mellem: { ratio: 1, shadows: 1024, houses: 1600, clouds: 26, round: 6 },
-  høj: { ratio: 1.5, shadows: 2048, houses: 3000, clouds: 40, round: 8 },
+  lav: { ratio: 0.75, shadows: 0, houses: 1600, clouds: 14, round: 4 },
+  mellem: { ratio: 1, shadows: 1024, houses: 4000, clouds: 26, round: 6 },
+  høj: { ratio: 1.5, shadows: 2048, houses: 9000, clouds: 40, round: 8 },
 };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
 const MEASURE = { from: 12, to: 32 };
@@ -63,8 +63,8 @@ function build(count, level) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 5000);
-  const { dome } = buildWorld(scene, detail);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
+  const { dome, fill } = buildWorld(scene, detail);
   const plane = buildPlane();
   const colours = coloursFor(count);
   const crowd = new Crowd(colours, detail.round);
@@ -93,7 +93,8 @@ function build(count, level) {
       const position = now.hidden ? away : now.position;
       crowd.place(i, position, now.turn, now.body);
       parachutes.place(i, now.canopy > 0 ? canopyOver(now, now.canopy) : away, now.canopyTurn ?? now.turn, now.canopy);
-      const shown = ease(t, jump.land + 0.1, jump.land + 0.5);
+      // Seen close by, the big name at the bottom is enough until the end.
+      const shown = count > 2 ? ease(t, jump.land + 0.1, jump.land + 0.5) : ease(t, end + 4, end + 5);
       tags[i].visible = shown > 0;
       tags[i].material.opacity = shown;
       tags[i].position.copy(jump.seat).add(new THREE.Vector3(i % 2 ? 0.12 : -0.12, 1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 3, end + 6)), -ease(t, end + 3, end + 6) * (i % 2 ? 0.28 : 0.72)));
@@ -102,6 +103,8 @@ function build(count, level) {
     parachutes.done();
     direct(camera, t, jumps[0], count, end);
     dome.position.copy(camera.position);
+    fill.position.copy(camera.position);
+    camera.getWorldDirection(fill.target.position).add(camera.position);
     renderer.render(scene, camera);
     tell(t, jumps);
   }

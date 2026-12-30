@@ -38,7 +38,7 @@ function canopyShape() {
   // Every other cell is a little darker.
   const shades = [];
   for (let i = 0; i <= STEPS; i++) {
-    const shade = Math.floor(i / 4) % 2 ? 0.62 : 1;
+    const shade = Math.floor(i / 4) % 2 ? 0.34 : 1;
     for (let j = 0; j < ring; j++) shades.push(shade, shade, shade);
   }
   shape.setAttribute("color", new THREE.Float32BufferAttribute(shades, 3));
@@ -133,9 +133,9 @@ export function buildPlane() {
   }
   add(box(6.4, 0.08, 0.42), dark, -0.3, 0.45, -HALF + 0.24);
 
-  const nose = add(new THREE.SphereGeometry(1, 24, 16).scale(2.1, 1.12, 1.12), paint, 3.9, H / 2, 0);
+  const nose = add(new THREE.SphereGeometry(1, 24, 16).scale(1.75, 1.12, 1.12), paint, 4.62, H / 2, 0);
   nose.castShadow = false;
-  const tail = add(new THREE.CylinderGeometry(0.28, 1.12, 5, 20).rotateZ(Math.PI / 2).scale(1, 1, 0.95), paint, -6.4, H / 2 + 0.12, 0);
+  const tail = add(new THREE.CylinderGeometry(0.28, 1.12, 5, 20).rotateZ(Math.PI / 2).scale(1, 1, 0.95), paint, -6.55, H / 2 + 0.12, 0);
   tail.castShadow = false;
   add(box(1.6, 2.3, 0.12), yellow, -8.3, 2.3, 0);
   add(box(1.3, 0.1, 4.6), paint, -8.2, 1.5, 0);
@@ -162,9 +162,12 @@ export function buildPlane() {
   add(box(0.52, 0.28, 0.08), dark, 1.35, H - 0.25, HALF - 0.04);
   const red = lampOf(0xff2a1a, 1.24);
   const green = lampOf(0x1cff6a, 1.47);
-  const light = new THREE.PointLight(0xff3322, 14, 9, 1.4);
+  const light = new THREE.PointLight(0xff3322, 5, 9, 1.4);
   light.position.set(0.9, H - 0.4, 0.3);
   plane.add(light);
+  const cabin = new THREE.PointLight(0xffe8c8, 5, 9, 1.4);
+  cabin.position.set(-1.6, H - 0.35, -0.3);
+  plane.add(cabin);
 
   return {
     group: plane,

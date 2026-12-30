@@ -42,7 +42,7 @@ function sky() {
         gl_FragColor = vec4(colour + (grain - 0.5) / 160.0, 1.0);
       }`,
   });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(3500, 32, 24), material);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(4800, 32, 24), material);
   dome.frustumCulled = false;
   return dome;
 }
@@ -89,32 +89,28 @@ function city(count) {
   const colour = new THREE.Color();
   const turn = new THREE.Quaternion();
   const BLOCK = 58;
+  // Blocks sorted by how far they are from the school, so fewer houses only makes the city smaller.
+  const blocks = [];
+  for (let x = -26; x <= 26; x++) {
+    for (let z = -26; z <= 26; z++) blocks.push({ x, z, far: Math.hypot(x, z) });
+  }
+  blocks.sort((a, b) => a.far - b.far);
   let i = 0;
-  // Blocks in a spiral from the school and outwards, so fewer houses only makes the city smaller.
-  for (let ring = 0; i < count; ring++) {
-    for (let bx = -ring; bx <= ring && i < count; bx++) {
-      for (let bz = -ring; bz <= ring && i < count; bz++) {
-        if (Math.max(Math.abs(bx), Math.abs(bz)) !== ring) continue;
-        const isSchool = ring === 0;
-        const isPark = !isSchool && next() < 0.13;
-        for (let n = 0; n < 7 && i < count; n++) {
-          if (isSchool || isPark) continue;
-          const along = (n % 4) * 12.5 - 19;
-          const x = bx * BLOCK + along + (next() - 0.5) * 2;
-          const z = bz * BLOCK + (n < 4 ? -14 : 14) + (next() - 0.5) * 3;
-          const height = 6 + next() ** 3 * 26;
-          place.compose(
-            new THREE.Vector3(x, 0, z),
-            turn,
-            new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6),
-          );
-          houses.setMatrixAt(i, place);
-          houses.setColorAt(i, colour.setHSL(0.02 + next() * 0.07, 0.22 + next() * 0.2, 0.2 + next() * 0.2));
-          i++;
-        }
-      }
+  for (const { x: bx, z: bz, far } of blocks.slice(1)) {
+    if (far > 1.5 && next() < 0.12) continue;
+    for (let n = 0; n < 8 && i < count; n++) {
+      const x = bx * BLOCK + (n % 4) * 12.5 - 19 + (next() - 0.5) * 2;
+      const z = bz * BLOCK + (n < 4 ? -14 : 14) + (next() - 0.5) * 3;
+      // Low houses next to the school, so it can be seen, and lower again towards the edge of the city.
+      const tall = far < 2 ? 7 : 26 * Math.max(0.15, 1 - far / 26);
+      const height = 6 + next() ** 3 * tall;
+      place.compose(new THREE.Vector3(x, -4.5, z), turn, new THREE.Vector3(9.5 + next() * 3, height, 12 + next() * 6));
+      houses.setMatrixAt(i, place);
+      houses.setColorAt(i, colour.setHSL(0.02 + next() * 0.07, 0.22 + next() * 0.2, 0.2 + next() * 0.2));
+      i++;
     }
   }
+  houses.count = i;
   return houses;
 }
 
@@ -139,11 +135,11 @@ function ground() {
   texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
-  const SIZE = 6000;
+  const SIZE = 9000;
   texture.repeat.set(SIZE / 58, SIZE / 58);
   texture.offset.set(0.5 - ((SIZE / 116) % 1) + 0.05, 0.5 - ((SIZE / 116) % 1) + 0.05);
   const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(SIZE, SIZE),
+    new THREE.CircleGeometry(SIZE / 2, 48),
     new THREE.MeshStandardMaterial({ map: texture, roughness: 1, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.18 }),
   );
   plane.rotation.x = -Math.PI / 2;
@@ -208,7 +204,7 @@ function clouds(count) {
 }
 
 export function buildWorld(scene, detail) {
-  scene.fog = new THREE.Fog(HAZE, 500, 2600);
+  scene.fog = new THREE.Fog(HAZE, 350, 2900);
   const dome = sky();
   scene.add(dome, ground(), school(), city(detail.houses), clouds(detail.clouds));
   scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 1.5));
@@ -223,5 +219,8 @@ export function buildWorld(scene, detail) {
     sun.shadow.normalBias = 0.02;
   }
   scene.add(sun);
-  return { dome };
+  // A soft light from where we look, so a jumper is never only a shadow against the sky.
+  const fill = new THREE.DirectionalLight(0xffe3d0, 1.15);
+  scene.add(fill, fill.target);
+  return { dome, fill };
 }

@@ -51,14 +51,16 @@ export class Jump {
     this.i = i;
     const pair = Math.floor(i / 2);
     this.exit = FIRST_JUMP + i * 0.3;
-    this.open = this.exit + 8.5 + (i % 3) * 0.25;
+    // The last ones dive faster and catch up, so the whole class falls together before they open.
+    this.open = 14 + i * 0.13;
     this.land = 29 + pair * 1.75 + (i % 2) * 0.55;
 
     this.p0 = planeAt(this.exit).add(V(0, HIPS, 1.3));
     const round = i * 2.4 + 0.6;
-    const out = 11 + i * 1.7;
-    this.p1 = V(Math.cos(round) * out - 10, 195, Math.sin(round) * out + 18);
-    this.p2 = this.p1.clone().add(V(5, -52, 3));
+    const out = i === 0 ? 0 : 6.5 + i * 0.95;
+    this.p1 = V(Math.cos(round) * out - 8, 195 + (i % 5) * 2.2, Math.sin(round) * out + 20);
+    // Then they spread out, so there is room for the parachutes.
+    this.p2 = this.p1.clone().add(V(5 + Math.cos(round) * out * 0.35, -52, 3 + Math.sin(round) * out * 0.35));
     this.seat = seatOf(i).setY(SITTING);
     // They come in from each their own side, so two parachutes over one table never touch.
     this.gate = this.seat.clone().add(V(i % 2 ? 3.4 : -3.4, 6.4, 1.6));
