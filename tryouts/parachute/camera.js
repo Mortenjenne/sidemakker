@@ -28,7 +28,14 @@ function directLanding(camera, t, lead, { wide, landing, end }) {
         ease(t, landing, lead.land),
       );
 
-  const up = ease(t, end + 3, end + 6.5);
+  // From behind, over the heads of the class: the board, the lake and the sunset.
+  if (t > end + 1.7 && t < end + 5.6) {
+    const slow = ease(t, end + 1.2, end + 6);
+    point(camera, between(V(2.6, 2.5, 5.4), V(1.2, 2.9, 6.2), slow), V(-0.5, 1.35, -4), 58);
+    return;
+  }
+
+  const up = ease(t, end + 6.2, end + 9.6);
   point(
     camera,
     between(from, V(0, 13.2, 0.02), up),

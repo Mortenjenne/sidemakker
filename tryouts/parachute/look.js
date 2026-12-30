@@ -50,7 +50,7 @@ export const picturesAreHere = () =>
  * A surface with a picture that is as large on a small house as on a big one: `size` metres wide.
  * It is laid on from the side a wall faces, whatever shape it is.
  */
-export function surface(name, size, { bumps, ...look } = {}) {
+export function surface(name, size, { bumps, panes, ...look } = {}) {
   const material = new THREE.MeshStandardMaterial({
     map: picture(name, true),
     normalMap: bumps ? picture(bumps, false) : null,
@@ -58,6 +58,17 @@ export function surface(name, size, { bumps, ...look } = {}) {
     ...look,
   });
   material.onBeforeCompile = (shader) => {
+    if (panes) {
+      shader.uniforms.panes = { value: panes };
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D panes;")
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          vec4 pane = texture2D(panes, vEmissiveMapUv);
+          diffuseColor.rgb = mix(diffuseColor.rgb, pane.rgb, pane.a);`,
+        );
+    }
     shader.vertexShader = shader.vertexShader.replace(
       "#include <uv_vertex>",
       `#include <uv_vertex>
@@ -75,7 +86,7 @@ export function surface(name, size, { bumps, ...look } = {}) {
       #endif`,
     );
   };
-  material.customProgramCacheKey = () => `surface-${size}`;
+  material.customProgramCacheKey = () => `surface-${size}-${Boolean(panes)}`;
   return material;
 }
 
@@ -87,26 +98,64 @@ export function random(seed) {
   };
 }
 
-/** Rows of lit and dark windows. The same picture on every house, moved a little for each. */
+/**
+ * Rows of windows, some of them lit, as two pictures: the light from them, and what they look like
+ * by day, with white frames. The same on every house, moved a little for each.
+ */
 export function windows() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const draw = canvas.getContext("2d");
+  const sheets = ["#000", null].map((ground) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const draw = canvas.getContext("2d");
+    if (ground) {
+      draw.fillStyle = ground;
+      draw.fillRect(0, 0, 512, 512);
+    }
+    return { canvas, draw };
+  });
+  const [light, day] = sheets.map(({ draw }) => draw);
   const next = random(7);
-  draw.fillStyle = "#000";
-  draw.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
+      const [left, top] = [x * 64 + 19, y * 64 + 11];
+      day.fillStyle = "#e9e5dc";
+      day.fillRect(left - 3, top - 3, 32, 46);
+      day.fillStyle = "#cfc8bb";
+      day.fillRect(left - 5, top + 42, 36, 4);
       const lit = next();
-      if (lit < 0.52) continue;
-      draw.fillStyle = lit > 0.8 ? "#ffcf7a" : "#a8622c";
-      draw.fillRect(x * 16 + 4, y * 16 + 4, 8, 8);
+      for (const [px, py, h] of [
+        [0, 0, 11],
+        [14, 0, 11],
+        [0, 14, 26],
+        [14, 14, 26],
+      ]) {
+        day.fillStyle = "#1d2530";
+        day.fillRect(left + px, top + py, 12, h);
+        if (lit < 0.55) continue;
+        light.fillStyle = lit > 0.82 ? "#ffcf7a" : "#a8622c";
+        light.fillRect(left + px, top + py, 12, h);
+      }
     }
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  const [glow, panes] = sheets.map(({ canvas }) => {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  });
+  return { glow, panes };
+}
+
+/** The walls of a house in the city, with windows in them. */
+export function houseWall(size) {
+  const { glow, panes } = windows();
+  return surface("brick-pale", size, {
+    panes,
+    emissive: 0xffffff,
+    emissiveMap: glow,
+    emissiveIntensity: 1.3,
+  });
 }

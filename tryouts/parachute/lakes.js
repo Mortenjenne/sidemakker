@@ -2,7 +2,8 @@
 // houses on the school's side. Everything is made up from a few measures in metres.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { GROUND, HAZE, SKY_COLOUR, SUN, random, surface, windows } from "./look.js";
+import { many } from "./furniture.js";
+import { GROUND, HAZE, SKY_COLOUR, SUN, random, houseWall, surface } from "./look.js";
 
 const LAKE = { from: -40, to: -138, length: 250, bridge: 20 };
 const LAKES = [-1, 0, 1].map((n) => n * (LAKE.length + LAKE.bridge) + 30);
@@ -104,17 +105,17 @@ function lakes(time) {
 }
 
 /** A crown of several uneven balls of leaves, darker underneath. */
-function crown() {
+function crown(balls) {
   const next = random(41);
-  const balls = Array.from({ length: 9 }, (_, i) => {
+  const leaves = Array.from({ length: balls }, (_, i) => {
     const size = i === 0 ? 0.72 : 0.36 + next() * 0.22;
-    const ball = new THREE.IcosahedronGeometry(size, 2);
+    const ball = new THREE.IcosahedronGeometry(size, 1);
     const round = i * 2.4;
     const out = i === 0 ? 0 : 0.5 + next() * 0.16;
     ball.translate(Math.cos(round) * out, (next() - 0.4) * 0.8, Math.sin(round) * out);
     return ball;
   });
-  const shape = mergeGeometries(balls);
+  const shape = mergeGeometries(leaves);
   const points = shape.attributes.position;
   const shades = [];
   const point = new THREE.Vector3();
@@ -127,16 +128,21 @@ function crown() {
     shades.push(shade, shade, shade);
   }
   shape.setAttribute("color", new THREE.Float32BufferAttribute(shades, 3));
-  shape.computeVertexNormals();
+  // The light falls on the crown as a whole, so the small sides don't show.
+  const normals = shape.attributes.normal;
+  for (let i = 0; i < points.count; i++) {
+    point.fromBufferAttribute(points, i).normalize();
+    normals.setXYZ(i, point.x, point.y, point.z);
+  }
   return shape;
 }
 
 /** Trees at the given places: [x, z, how large the crown is]. */
-export function planted(spots) {
+export function planted(spots, balls = 4) {
   const next = random(23);
   const leaves = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const bark = new THREE.MeshStandardMaterial({ color: 0x3d3129, roughness: 1 });
-  const crowns = new THREE.InstancedMesh(crown(), leaves, spots.length);
+  const crowns = new THREE.InstancedMesh(crown(balls), leaves, spots.length);
   const trunk = new THREE.CylinderGeometry(0.09, 0.14, 1.6, 6);
   const trunks = new THREE.InstancedMesh(trunk, bark, spots.length);
   const place = new THREE.Matrix4();
@@ -151,7 +157,7 @@ export function planted(spots) {
     crowns.setColorAt(i, colour.setHSL(0.2 + next() * 0.09, 0.36, 0.2 + next() * 0.1));
     trunks.setMatrixAt(i, place.compose(new THREE.Vector3(x, GROUND + size * 0.8, z), turn, whole));
   });
-  crowns.castShadow = true;
+  crowns.castShadow = balls > 4;
   return new THREE.Group().add(crowns, trunks);
 }
 
@@ -167,7 +173,7 @@ function chestnuts(count) {
     if (isNear && x > -26 && x < 34) continue;
     spots.push([x, (isNear ? LAKE.from + 9 : LAKE.to - 9) + (next() - 0.5) * 3, 3.6]);
   }
-  return planted(spots);
+  return planted(spots, 9);
 }
 
 /** What lies under the row houses and around the water, instead of the city's streets. */
@@ -239,11 +245,7 @@ function oldHouses() {
       if (!atSchool && !crossesStreet) spots.push([x, z]);
     }
   }
-  const wall = surface("brick-pale", 1.6, {
-    emissive: 0xffffff,
-    emissiveMap: windows(),
-    emissiveIntensity: 1.3,
-  });
+  const wall = houseWall(1.6);
   const roof = surface("tiles", 3.2, { bumps: "tiles-bumps" });
   const gardens = [];
   for (const [x, z] of spots)
@@ -265,7 +267,25 @@ function oldHouses() {
   });
   all.castShadow = true;
   all.receiveShadow = true;
-  return new THREE.Group().add(all, planted(gardens));
+  const group = new THREE.Group().add(all, planted(gardens, 3));
+  // Chimneys, and a small window in the roof of every other house.
+  const brick = surface("brick-pale", 1.6);
+  const chimneys = spots.map(([x, z]) => [x, GROUND + 9.6, z + 3]);
+  many(group, new THREE.BoxGeometry(0.7, 1.7, 0.7), brick, chimneys);
+  const dormer = new THREE.BoxGeometry(1.7, 1.2, 1.5);
+  const inRoof = spots.flatMap(([x, z], i) => [
+    [x + 2.5, GROUND + 7.1, z],
+    ...(i % 2 ? [[x - 2.5, GROUND + 7.1, z]] : []),
+  ]);
+  many(group, dormer, new THREE.MeshStandardMaterial({ color: 0x4b5158, roughness: 0.8 }), inRoof);
+  const pane = new THREE.BoxGeometry(1.76, 0.75, 0.9);
+  const lit = new THREE.MeshStandardMaterial({
+    color: 0x1d2530,
+    emissive: 0xffb765,
+    emissiveIntensity: 0.9,
+  });
+  many(group, pane, lit, inRoof);
+  return group;
 }
 
 /** Old neon signs on the roofs across the water, mirrored in it on a calm evening. */
@@ -290,9 +310,50 @@ function neon() {
   return group;
 }
 
+/** Lamps along the water and on the bridges, and stone rails where the bridges cross. */
+function lampsAndBridges() {
+  const group = new THREE.Group();
+  const spots = [];
+  for (let x = LAKES[0] - 125; x < LAKES[2] + 125; x += 22)
+    for (const z of [LAKE.from + 5.5, LAKE.to - 5.5])
+      if (Math.abs(x) > 24 || z < -60) spots.push([x, z]);
+  const stone = surface("pavement", 3);
+  const rail = new THREE.BoxGeometry(0.5, 1.1, LAKE.from - LAKE.to);
+  const pillar = new THREE.BoxGeometry(1.4, 3.4, 1.4);
+  const rails = [];
+  const pillars = [];
+  for (const middle of [(LAKES[0] + LAKES[1]) / 2, (LAKES[1] + LAKES[2]) / 2]) {
+    for (const side of [-8, 8]) {
+      rails.push([middle + side, GROUND + 1, (LAKE.from + LAKE.to) / 2]);
+      for (let z = LAKE.to + 8; z < LAKE.from; z += 20) {
+        pillars.push([middle + side, GROUND + 1.7, z]);
+        spots.push([middle + side, z + 10]);
+      }
+    }
+  }
+  many(group, rail, stone, rails);
+  many(group, pillar, stone, pillars);
+  group.add(streetLamps(spots));
+  return group;
+}
+
+/** Old street lamps: a dark post and a warm globe. */
+export function streetLamps(spots) {
+  const post = new THREE.CylinderGeometry(0.05, 0.11, 4.4, 6);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.6 });
+  const warm = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0xffc77d).multiplyScalar(3.2),
+  });
+  const group = new THREE.Group();
+  const at = (y) => spots.map(([x, z]) => [x, GROUND + y, z]);
+  many(group, post, iron, at(2.2));
+  many(group, new THREE.IcosahedronGeometry(0.27, 1), warm, at(4.55)).castShadow = false;
+  return group;
+}
+
 export function buildLakes(detail) {
   const time = { value: 0 };
   const group = new THREE.Group();
-  group.add(floors(), lakes(time), chestnuts(detail.trees), oldHouses(), neon());
+  group.add(floors(), lakes(time), chestnuts(detail.trees), oldHouses(), neon(), lampsAndBridges());
   return { group, time };
 }

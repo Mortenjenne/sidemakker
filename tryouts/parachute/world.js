@@ -1,9 +1,9 @@
 // The sky at sunset, and a made-up city with a made-up school in the middle, close to the lakes.
 import * as THREE from "three";
-import { buildLakes, gabledHouse, isTaken, planted } from "./lakes.js";
+import { buildLakes, gabledHouse, isTaken, planted, streetLamps } from "./lakes.js";
 import { buildSchool } from "./school.js";
 import { buildSpires } from "./spires.js";
-import { GROUND, HAZE, SKY_COLOUR, SUN, random, surface, windows } from "./look.js";
+import { GROUND, HAZE, SKY_COLOUR, SUN, random, houseWall, surface } from "./look.js";
 
 function sky() {
   const material = new THREE.ShaderMaterial({
@@ -42,11 +42,7 @@ const BLOCK = 58;
  */
 function city(count) {
   const next = random(42);
-  const wall = surface("brick-pale", 2.2, {
-    emissive: 0xffffff,
-    emissiveMap: windows(),
-    emissiveIntensity: 1.2,
-  });
+  const wall = houseWall(2.2);
   const roof = surface("tiles", 4, { bumps: "tiles-bumps" });
   // One house is half a side of the block.
   const houses = new THREE.InstancedMesh(gabledHouse(1.3, 1, 0.625), [wall, roof], count);
@@ -122,7 +118,11 @@ function green(yards, parks) {
     const at = new THREE.Vector3(x, GROUND + 0.2, z);
     lawn.setMatrixAt(i, place.compose(at, turn, new THREE.Vector3(size, 1, size)));
   });
-  return [lawn, planted(spots)];
+  const corners = yards.slice(0, 130).flatMap(([x, z]) => [
+    [x + 27, z + 14],
+    [x - 14, z + 27],
+  ]);
+  return [lawn, planted(spots, 3), streetLamps(corners)];
 }
 
 function ground() {

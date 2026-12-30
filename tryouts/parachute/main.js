@@ -132,16 +132,18 @@ function build(count, level) {
       );
       // Seen close by, the big name at the bottom is enough until the end.
       const shown =
-        count > 2 ? ease(t, jump.land + 0.1, jump.land + 0.5) : ease(t, end + 4, end + 5);
-      tags[i].visible = shown > 0;
+        count > 2 ? ease(t, jump.land + 0.1, jump.land + 0.5) : ease(t, end + 6.2, end + 7);
+      // Not while the camera looks at the board from behind.
+      const isBehind = t > end + 1.7 && t < end + 5.6;
+      tags[i].visible = shown > 0 && !isBehind;
       tags[i].material.opacity = shown;
       tags[i].position
         .copy(jump.seat)
         .add(
           new THREE.Vector3(
             i % 2 ? 0.12 : -0.12,
-            1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 3, end + 6)),
-            -ease(t, end + 3, end + 6) * (i % 2 ? 0.28 : 0.72),
+            1.32 + (i % 2) * 0.36 * (1 - ease(t, end + 6.2, end + 9.2)),
+            -ease(t, end + 6.2, end + 9.2) * (i % 2 ? 0.28 : 0.72),
           ),
         );
     });
@@ -172,7 +174,7 @@ function build(count, level) {
     renderer.forceContextLoss();
   }
 
-  return { renderer, drawAt, dispose, length: end + 9 };
+  return { renderer, drawAt, dispose, length: end + 14 };
 }
 
 /** The words on top of the picture: how many are still in the air, and who has just landed. */

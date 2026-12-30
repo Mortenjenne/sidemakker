@@ -1,7 +1,8 @@
 // Towers with green copper spires above the roofs of the old city. One has stairs winding up the
 // outside, and one is a dome.
 import * as THREE from "three";
-import { GROUND } from "./look.js";
+import { gabledHouse } from "./lakes.js";
+import { GROUND, surface } from "./look.js";
 
 /** Where each one stands, how wide the tower is, how high its walls are, and the spire on top. */
 const TOWERS = [
@@ -18,7 +19,8 @@ const WINDING = { x: -20, z: -270, wide: 10, walls: 36, spire: 36 };
 const DOME = { x: 215, z: -400, wide: 34, walls: 26 };
 
 const COPPER = new THREE.MeshStandardMaterial({ color: 0x5d9c86, roughness: 0.7 });
-const BRICK = new THREE.MeshStandardMaterial({ color: 0x8a5a48, roughness: 0.95 });
+const BRICK = surface("brick", 2.4, { bumps: "brick-bumps", color: 0xffc9b4 });
+const CHURCH = surface("brick", 2.4, { bumps: "brick-bumps", color: 0xffc9b4 });
 const GOLD = new THREE.MeshStandardMaterial({ color: 0xe0b04a, roughness: 0.4, metalness: 0.5 });
 
 export function buildSpires() {
@@ -40,7 +42,17 @@ export function buildSpires() {
     at(spires, i * 2, top + spire * 0.16, wide * 1.4, spire * 0.32);
     at(spires, i * 2 + 1, top + spire * 0.5, wide * 0.72, spire);
   });
-  group.add(towers, spires, windingStairs(WINDING), dome(DOME));
+  // The church that each tower belongs to.
+  const naves = new THREE.InstancedMesh(gabledHouse(1.75, 0.6, 0.12), [CHURCH, COPPER], all.length);
+  all.forEach(({ x, z, wide, walls }, i) => {
+    const long = wide * 3.4;
+    const at = new THREE.Vector3(x, GROUND, z + long / 2);
+    naves.setMatrixAt(
+      i,
+      place.compose(at, turn, new THREE.Vector3(wide * 1.7, walls * 0.46, long)),
+    );
+  });
+  group.add(naves, towers, spires, windingStairs(WINDING), dome(DOME));
   return group;
 }
 

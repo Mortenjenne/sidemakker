@@ -239,7 +239,7 @@ export class Jump {
     const give = Math.exp(-since * 5) * Math.sin(since * 14) * 0.035;
     const happy = Math.max(
       ease(since, 0.35, 0.8) * (1 - ease(since, 1.5, 2.2)),
-      ease(t, everyone, everyone + 0.5) * (1 - ease(t, everyone + 2.6, everyone + 3.4)),
+      ease(t, everyone, everyone + 0.5) * (1 - ease(t, everyone + 5, everyone + 5.9)),
     );
     const body = blend(POSES.sit, POSES.cheer, happy);
     if (happy > 0) {
