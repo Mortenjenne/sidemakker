@@ -3,8 +3,9 @@ import { dirname, join, relative } from "node:path";
 import { expect, test } from "vitest";
 
 const src = join(import.meta.dirname, "..");
-/** Any way to name another file: from "x", import "x", import("x"), import(`x`) and require("x"). */
-const IMPORT = /(?:\bfrom|\bimport|\brequire)\s*\(?\s*["'`]([^"'`]+)["'`]/g;
+/** Any way to name another file: from "x", import "x", import("x"), require("x"), also after a comment. */
+const IMPORT =
+  /(?:\bfrom|\bimport|\brequire)\s*\(?\s*(?:\/\*[\s\S]*?\*\/\s*|\/\/.*\n\s*)*["'`]([^"'`]+)["'`]/g;
 
 function fileFor(from: string, name: string): string {
   const base = join(dirname(from), name.replace(/\.js$/, ""));
@@ -20,6 +21,8 @@ function everythingBehind(start: string): string[] {
   const seen = new Set([start]);
   for (const file of seen) {
     for (const [, name] of readFileSync(file, "utf8").matchAll(IMPORT)) {
+      // A nickname from package.json could lead anywhere.
+      if (name?.startsWith("#")) throw new Error(`${relative(src, file)} imports ${name}`);
       if (name?.startsWith(".")) seen.add(fileFor(file, name));
     }
   }

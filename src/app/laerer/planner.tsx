@@ -48,13 +48,19 @@ export function Planner({ students, rules, room, tables }: Props) {
       />
 
       <section className="class">
-        {/* A new one for every press, so a screen reader reads it again when the words are the same. */}
-        <div className="answer" key={presses}>
+        <div className="answer">
           {problem ? (
-            <p role="alert">{explain(problem, tables.length * 2, students.length)}</p>
+            <p role="alert" key={presses}>
+              {explain(problem, tables.length * 2, students.length)}
+            </p>
           ) : (
             <p role="status">
-              {isSeated ? describe(seats, students.length) : texts.planner.waiting(waiting.length)}
+              {/* New words for every press, so a screen reader reads them again when they are the same. */}
+              <span key={presses}>
+                {isSeated
+                  ? describe(seats, students.length)
+                  : texts.planner.waiting(waiting.length)}
+              </span>
             </p>
           )}
         </div>
