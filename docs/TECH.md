@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page, the student page and the first of the planner are built.
+**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner and its database are built.
 
 ## The stack
 
@@ -132,6 +132,10 @@ Learned while building, from ticket 5 on:
 
 - **"That can't be done" is always true.** The prototype tried at random and gave up after 80 attempts, so it could call rules impossible when they weren't. The app uses an exact method for pairing people (Edmonds' blossom algorithm, in `src/seating/matching.ts`). The tests compare it with trying every way.
 - The names glide with the browser's own animations, so no animation package is needed. They always start from where they are on the screen, so pressing again in the middle of a glide makes no jump. View transitions were tried first, but they can't be redirected midway.
+
+- **The database is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once, all of them or none, and two runs never overlap. Never change a file that has been merged: add a new one.
+- A plan is one row per class, saved in one statement. The database itself refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
+- Students have a random id of their own, so a name can be corrected without losing the plan, and saving a plan sends no names.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 
