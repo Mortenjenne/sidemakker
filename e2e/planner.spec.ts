@@ -24,6 +24,14 @@ test("one press gives everyone exactly one seat", async ({ page, hasTouch }) => 
   expect((await seated(page).allTextContents()).toSorted()).toEqual(names.toSorted());
 });
 
+test("a screen reader hears who sits at which table", async ({ page }) => {
+  await page.goto(address);
+  await button(page).click();
+  await expect(seated(page)).toHaveCount(24);
+  const first = page.getByRole("group", { name: "Bord 1", exact: true });
+  expect(await first.locator(".name b").allTextContents()).toEqual((await tables(page))[0]);
+});
+
 test("pressing again and again gives new plans, and never loses anyone", async ({ page }) => {
   await page.goto(address);
   await button(page).click();

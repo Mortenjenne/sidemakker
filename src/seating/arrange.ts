@@ -35,6 +35,9 @@ type Choices = {
  */
 export function arrange(task: Task): Arrangement {
   const { tables, random = Math.random } = task;
+  if (new Set(task.students).size < task.students.length) {
+    throw new Error("The same student is in the class twice");
+  }
   const missing = task.students.length - tables * 2;
   if (missing > 0) return { ok: false, reason: "seats", missing };
 

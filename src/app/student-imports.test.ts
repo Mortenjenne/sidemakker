@@ -29,13 +29,21 @@ function everythingBehind(start: string): string[] {
   return [...seen].map((file) => relative(src, file));
 }
 
+const isTeachersOwn = (file: string) => /^seating\/|\/laerer\/|example-classes/.test(file);
+
 test("the student page can't reach the teacher's rules, not even through another file", () => {
   const files = everythingBehind(join(src, "app/plan/[code]/route.tsx"));
   expect(files).toContain("app/seat-drawing.tsx");
   expect(files).toContain("room/room.ts");
-  const forbidden = files.filter((file) => /^seating\/|\/laerer\/|example-classes/.test(file));
-  expect(forbidden).toEqual([]);
+  expect(files.filter(isTeachersOwn)).toEqual([]);
 });
+
+test.each(["page", "layout", "error", "not-found"])(
+  "neither can the other pages that students see: %s",
+  (page) => {
+    expect(everythingBehind(join(src, `app/${page}.tsx`)).filter(isTeachersOwn)).toEqual([]);
+  },
+);
 
 test("the search above does find the rules when they are there", () => {
   const files = everythingBehind(join(src, "app/laerer/page.tsx"));
