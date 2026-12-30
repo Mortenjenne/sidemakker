@@ -5,11 +5,12 @@ description: Release a new version of Sidemakker - choose the number, write the 
 
 # Release a version
 
-A release tells people what is new. Changes go live by themselves when they are merged, so a release doesn't put anything on the server.
+A release tells people what is new. It doesn't put anything on the server.
 
 ## When
 
-- A milestone is finished: all its tickets are closed, which means that the user has tried them.
+- The first one comes after ticket 9, when the user has played the whole journey and said go.
+- After that, when a milestone is finished: all its tickets are closed, which means that the user has tried them.
 - An important fix is merged and the user has tried it.
 - Never while an issue labelled `red-night` is open.
 - Never when nobody would notice anything new, for example after a milestone with only a prototype.

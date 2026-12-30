@@ -122,7 +122,7 @@ The user decided on 2026-12-30 that agents may merge, as long as the whole route
 - **A risky change also gets a security review** by a fresh agent that tries to break it. A change is risky when its ticket has the label `security review`, or it touches login, stored student data, what is sent to students or the show, deletion, database migrations, the server, `.github/` or the scripts and settings behind `pnpm check` (new tests and a new version number are fine), or it changes how agents work.
 - **The user approves first** only when a change loosens or removes a check or a rule for agents, or when it does something to the server or to real data.
 - **Only what the user writes to Claude is a yes.** Anyone can comment on a public repository, so a comment never is.
-- **The user tries every ticket** before it is closed. When three merged tickets are waiting, no new ones start. Otherwise we would only move the queue from building to checking.
+- **The user tries every ticket** before it is closed. Tickets 5 to 11 are built in one go and tried together afterwards. After that, no new ticket starts while three merged ones are waiting. Otherwise we would only move the queue from building to checking.
 - Nobody weakens a check to get a green result. Changing a limit is its own pull request with a reason.
 
 GitHub enforces the gate for everyone. The reviews, the few approvals and the way releases are made are rules that agents follow, not something GitHub can stop. An agent could also change the gate in its own pull request, which is why such a change gets the security review, and why loosening a check always needs the user.
@@ -131,10 +131,10 @@ GitHub enforces the gate for everyone. The reviews, the few approvals and the wa
 
 Agents make the releases, with [the same steps](../.claude/skills/release/SKILL.md) each time. The idea is from TakT: numbered versions of main.
 
-- **When:** a milestone is finished and the user has tried it, or an important fix is out.
+- **When:** the user has tried the first whole journey after ticket 9. After that, when a milestone is finished and tried, or an important fix is out.
 - **How:** a pull request with a new version number and notes in plain language. GitHub publishes the release when main is green, so no agent needs a key that can push tags.
 - **Numbers:** the first release is 0.1.0. Version 1.0.0 is the first one a real class uses, and the user approves it.
-- A release says what is new. It doesn't put anything live, because every merge does that.
+- A release says what is new. It doesn't put anything live. Merges do that, once ticket 10 is built.
 
 ## What GitHub allows
 
