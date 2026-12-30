@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { PlannerData, Seats } from "../../server/planner";
-import { texts } from "../../texts";
-import { inTime } from "./in-time";
-import { publishPlan } from "./publish-plan";
+import type { NewPlan, PlannerData, Seats } from "../../server/planner";
+import { teacherTexts } from "../../texts/teacher";
+import { askServer } from "./ask-server";
 
 type Props = {
-  classId: number;
   seats: Seats;
+  /** The plan as it is sent. */
+  inOrder: (seats: Seats) => NewPlan;
   /** What the students could see when the page was opened. */
   published: PlannerData["published"];
   /** True if the plan has changed since the page was opened. */
@@ -20,9 +20,10 @@ type Props = {
 type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
-export function Publishing({ classId, seats, published, hasChanged, onPublished }: Props) {
+export function Publishing({ seats, inOrder, published, hasChanged, onPublished }: Props) {
   const [code, setCode] = useState(published?.code ?? null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
 
   const wasNewest = !hasChanged && (published?.isNewest ?? false);
@@ -30,12 +31,13 @@ export function Publishing({ classId, seats, published, hasChanged, onPublished 
   const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
+    if (isWaiting) return;
     setAttempt({ seats, went: "on its way" });
-    const answer = await inTime(publishPlan({ classId, seats }));
+    const answer = await askServer<string>("/laerer/udgiv", inOrder(seats));
     // Without an answer it may have worked all the same, so don't say that it didn't.
     if (answer === "no answer") return setAttempt({ seats, went: "unknown" });
     if (answer === null) return setAttempt({ seats, went: "refused" });
-    const hadFocus = document.activeElement === document.body;
+    const hadFocus = document.activeElement === button.current;
     flushSync(() => {
       setCode(answer);
       setAttempt({ seats, went: "well" });
@@ -46,7 +48,7 @@ export function Publishing({ classId, seats, published, hasChanged, onPublished 
   }
 
   return (
-    <section className="publishing" aria-label={texts.planner.publish}>
+    <section className="publishing" aria-label={teacherTexts.publish}>
       <div className={code ? "for-students has-code" : "for-students"}>
         <div role="status">
           <p className={went}>{whatStudentsSee(went, code !== null)}</p>
@@ -54,11 +56,11 @@ export function Publishing({ classId, seats, published, hasChanged, onPublished 
         </div>
         {went === "well" ? (
           <a ref={link} href={`/plan/${code}`} target="_blank" rel="noreferrer">
-            {texts.planner.open}
+            {teacherTexts.open}
           </a>
         ) : (
-          <button className="press small" disabled={isWaiting} onClick={publish}>
-            {isWaiting ? texts.planner.publishing : whatToPress(code !== null)}
+          <button ref={button} className="press small" aria-disabled={isWaiting} onClick={publish}>
+            {isWaiting ? teacherTexts.publishing : whatToPress(code !== null)}
           </button>
         )}
       </div>
@@ -67,11 +69,11 @@ export function Publishing({ classId, seats, published, hasChanged, onPublished 
 }
 
 function whatStudentsSee(went: Attempt["went"] | "not tried", hasCode: boolean): string {
-  if (went === "well") return texts.planner.visible;
-  if (went === "refused") return texts.planner.notPublished;
-  if (went === "unknown") return texts.planner.maybePublished;
-  return hasCode ? texts.planner.outdated : texts.planner.hidden;
+  if (went === "well") return teacherTexts.visible;
+  if (went === "refused") return teacherTexts.notPublished;
+  if (went === "unknown") return teacherTexts.maybePublished;
+  return hasCode ? teacherTexts.outdated : teacherTexts.hidden;
 }
 
 const whatToPress = (hasCode: boolean) =>
-  hasCode ? texts.planner.publishAgain : texts.planner.publish;
+  hasCode ? teacherTexts.publishAgain : teacherTexts.publish;

@@ -41,7 +41,8 @@ test("a migration that fails halfway leaves nothing behind, and can be tried aga
 });
 
 test("deleting a class removes everything that belongs to it, and nothing else", async () => {
-  await sql`insert into drafts (class_id, seats) values (1, array[null]::uuid[]), (2, array[null]::uuid[])`;
+  await sql`insert into drafts (class_id, seats, page, number)
+    select id, array[null]::uuid[], gen_random_uuid(), 1 from classes where id in (1, 2)`;
   await sql`insert into published (class_id, code, plan)
     values (1, 'ABCD2345', '{}'), (2, 'ABCD2346', '{}')`;
   await sql`delete from classes where id = 1`;
@@ -114,4 +115,21 @@ test("every link between tables has an index", async () => {
         and (string_to_array(i.indkey::text, ' ')::int2[])[1:cardinality(c.conkey)] @> c.conkey
     )`;
   expect([...missing]).toEqual([]);
+});
+
+test("a user who can't close the database to others is stopped, not just warned", async () => {
+  const url = await emptyDatabase("sidemakker_guest_test");
+  const admin = postgres(url, { onnotice: () => {} });
+  await admin`drop role if exists sidemakker_guest_test`;
+  await admin`create role sidemakker_guest_test login`;
+  await admin`grant all on database sidemakker_guest_test to sidemakker_guest_test`;
+  await admin`grant all on schema public to sidemakker_guest_test`;
+  const guest = postgres(url.replace("//postgres@", "//sidemakker_guest_test@"), {
+    onnotice: () => {},
+  });
+  await expect(migrate(guest)).rejects.toThrow("must own the database");
+  await guest.end();
+  await admin`drop owned by sidemakker_guest_test`;
+  await admin`drop role sidemakker_guest_test`;
+  await admin.end();
 });

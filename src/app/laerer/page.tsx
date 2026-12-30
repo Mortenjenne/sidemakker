@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { database } from "../../server/database";
+import { database, inTime } from "../../server/database";
 import { loadPlanner } from "../../server/planner";
 import { seatDrawingStyles } from "../seat-drawing-styles";
 import { Planner } from "./planner";
@@ -10,12 +11,12 @@ export default async function TeacherPage({ searchParams }: PageProps<"/laerer">
   const { klasse = "1" } = await searchParams;
   // Longer numbers than this don't fit in the database.
   if (typeof klasse !== "string" || !/^\d{1,9}$/.test(klasse)) notFound();
-  const planner = await loadPlanner(database(), Number(klasse));
+  const planner = await inTime(loadPlanner(database(), Number(klasse)));
   if (!planner) notFound();
   return (
     <>
       <style>{seatDrawingStyles}</style>
-      <Planner key={klasse} {...planner} />
+      <Planner key={klasse} page={randomUUID()} {...planner} />
     </>
   );
 }

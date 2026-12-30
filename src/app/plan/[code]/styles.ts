@@ -49,7 +49,7 @@ li b {
   }
   .plan main {
     display: grid;
-    grid-template-columns: minmax(0, min(58%, 100vh - 190px)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(58%, max(360px, 100vh - 190px))) minmax(0, 1fr);
     gap: 56px;
   }
   .plan h1 {

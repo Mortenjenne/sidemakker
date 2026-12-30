@@ -21,7 +21,8 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
           </div>
           <section>
             <h2>{texts.plan.everyone}</h2>
-            <ul>
+            {/* Safari forgets that it is a list when the dots are gone. */}
+            <ul role="list">
               {listNames(plan).map(({ name, table, nextTo }) => (
                 <li key={name}>
                   <b>{name}</b> <span className="where">{texts.plan.table(table)}</span>{" "}
