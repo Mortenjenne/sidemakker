@@ -3,14 +3,14 @@
 import * as THREE from "three";
 import { GROUND, HAZE, SKY_COLOUR, SUN, random, windows } from "./look.js";
 
-const LAKE = { from: -72, to: -166, length: 250, bridge: 20 };
+const LAKE = { from: -40, to: -138, length: 250, bridge: 20 };
 const LAKES = [-1, 0, 1].map((n) => n * (LAKE.length + LAKE.bridge) + 30);
-const HOUSES = { x: 172, from: -52, to: 176 };
+const HOUSES = { x: 176, from: -12, to: 190 };
 
 /** Is there water or an old house here, so that the rest of the city must keep away? */
 export function isTaken(x, z) {
   const byTheLakes = Math.abs(x - LAKES[1]) < 430 && z < LAKE.from + 24 && z > LAKE.to - 24;
-  const amongHouses = Math.abs(x) < HOUSES.x + 14 && z > HOUSES.from - 12 && z < HOUSES.to + 14;
+  const amongHouses = Math.abs(x) < HOUSES.x + 14 && z > HOUSES.from - 14 && z < HOUSES.to + 14;
   return byTheLakes || amongHouses;
 }
 
@@ -104,28 +104,35 @@ function lakes(time) {
   return group;
 }
 
+/** Large chestnuts along both banks, with a gap where the school is seen from the water. */
 function trees(count) {
   const next = random(23);
-  const shape = new THREE.IcosahedronGeometry(1, 1);
   const leaves = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-  const all = new THREE.InstancedMesh(shape, leaves, count);
+  const bark = new THREE.MeshStandardMaterial({ color: 0x3d3129, roughness: 1 });
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), leaves, count);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 5, 6), bark, count);
   const place = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   const colour = new THREE.Color();
   const length = LAKES[2] - LAKES[0] + LAKE.length;
+  let planted = 0;
   for (let i = 0; i < count; i++) {
-    const side = i % 2 ? LAKE.from + 10 : LAKE.to - 10;
-    const x = LAKES[1] + ((Math.floor(i / 2) + 0.5) / (count / 2) - 0.5) * length;
-    const size = 3 + next() * 1.8;
-    place.compose(
-      new THREE.Vector3(x + next() * 2, GROUND + 3 + size * 0.6, side + (next() - 0.5) * 3),
-      turn,
-      new THREE.Vector3(size, size * 1.15, size),
-    );
-    all.setMatrixAt(i, place);
-    all.setColorAt(i, colour.setHSL(0.2 + next() * 0.09, 0.32, 0.17 + next() * 0.09));
+    const isNear = i % 2 === 1;
+    const along = LAKES[1] + ((Math.floor(i / 2) + 0.5) / (count / 2) - 0.5) * length;
+    const x = along + next() * 2;
+    const z = (isNear ? LAKE.from + 9 : LAKE.to - 9) + (next() - 0.5) * 3;
+    const size = 3 + next() * 1.6;
+    if (isNear && x > -26 && x < 34) continue;
+    const at = new THREE.Vector3(x, GROUND + 4 + size * 0.7, z);
+    crowns.setMatrixAt(planted, place.compose(at, turn, new THREE.Vector3(size, size * 1.1, size)));
+    crowns.setColorAt(planted, colour.setHSL(0.2 + next() * 0.09, 0.32, 0.17 + next() * 0.09));
+    trunks.setMatrixAt(planted, place.makeTranslation(x, GROUND + 2.5, z));
+    planted++;
   }
-  return all;
+  crowns.count = planted;
+  trunks.count = planted;
+  const group = new THREE.Group();
+  return group.add(crowns, trunks);
 }
 
 /** A house one metre long, wide and high, and its roof on top with the ridge along the row. */
@@ -173,7 +180,7 @@ function oldHouses() {
   const spots = [];
   for (let row = 0, x = -HOUSES.x; x <= HOUSES.x; row++, x += row % 2 ? 19 : 14) {
     for (let z = HOUSES.from; z < HOUSES.to; z += 6.4) {
-      const atSchool = x > -44 && x < 34 && z > -32 && z < 40;
+      const atSchool = x > -58 && x < 66 && z < 48;
       const crossesStreet = Math.abs(z - 62) < 6 || Math.abs(z - 122) < 6;
       if (!atSchool && !crossesStreet) spots.push([x, z]);
     }
@@ -204,9 +211,28 @@ function oldHouses() {
   return all;
 }
 
+/** Old neon signs on the roofs across the water, mirrored in it on a calm evening. */
+function neon() {
+  const group = new THREE.Group();
+  const colours = [0xff4a5c, 0x4ad0ff, 0xffd23f, 0x5cff9a, 0xff7ad9, 0xffffff];
+  colours.forEach((color, i) => {
+    const light = new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false });
+    const x = LAKES[1] - 190 + i * 74;
+    for (const [long, y] of [
+      [13 - (i % 3) * 3, 19],
+      [8 + (i % 2) * 4, 16.6],
+    ]) {
+      const tube = new THREE.Mesh(new THREE.BoxGeometry(long, 0.7, 0.4), light);
+      tube.position.set(x, GROUND + y, LAKE.to - 27);
+      group.add(tube);
+    }
+  });
+  return group;
+}
+
 export function buildLakes(detail) {
   const time = { value: 0 };
   const group = new THREE.Group();
-  group.add(lakes(time), trees(detail.trees), oldHouses());
+  group.add(lakes(time), trees(detail.trees), oldHouses(), neon());
   return { group, time };
 }

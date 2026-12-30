@@ -115,6 +115,15 @@ export function direct(camera, t, lead, count, end) {
       56,
     );
   }
+  // From over the lake, with the school's front as you know it from the street.
+  if (t > landing - 5.4 && t < landing - 1.4) {
+    const s = ease(t, landing - 5.4, landing - 1.4);
+    return set(
+      between(V(17, 8, -50), V(10, 1.5, -29), s),
+      between(V(2, who.position.y * 0.45, 4), V(3, 3.5, 6), s),
+      58,
+    );
+  }
   if (t < landing) {
     const s = ease(t, wide ? 18.6 : 17.4, landing);
     const away = who.position.clone().setY(0).normalize();

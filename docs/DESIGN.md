@@ -61,7 +61,7 @@ All of this can be seen in the tryout in `tryouts/parachute`. The user hasn't ju
 - **Look up, not only down.** Seen from above, the class is lost against the city. From just below the first jumper, everyone else falls towards you out of the plane.
 - **One jumper needs the camera close, a class needs it far away.** They are two different films. Only the start and the way down can be shared.
 - **The name belongs at the bottom of the screen, very large.** A name over a chair can't be read from the back row. The small ones only help at the end.
-- **The landscape is the user's wish from 2026-12-30:** long lakes with bridges and trees, and rows of small old houses around the school. The water mirrors the sunset. The city behind has five floors, not towers. The school itself is still a simple building with wings, because the first prototype isn't in this repository.
+- **The landscape and the school look like the real ones,** as the user decided on 2026-12-30: the school from the street, long lakes with bridges and chestnut trees, rows of small gabled houses, tiled roofs, copper spires and old neon signs. The school is modelled on photographs. The distances and the city are drawn freely, because no map was at hand. The files show it without naming it.
 - **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
 
 ## What makes an app like this feel cheap

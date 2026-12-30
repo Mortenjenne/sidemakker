@@ -1,6 +1,8 @@
 // The sky at sunset, and a made-up city with a made-up school in the middle, close to the lakes.
 import * as THREE from "three";
 import { buildLakes, isTaken } from "./lakes.js";
+import { buildSchool } from "./school.js";
+import { buildSpires } from "./spires.js";
 import { GROUND, HAZE, SKY_COLOUR, SUN, random, windows } from "./look.js";
 
 function sky() {
@@ -41,7 +43,8 @@ function city(count) {
     emissiveMap: lit,
     emissiveIntensity: 0.75,
   });
-  const roof = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  // Tiles, on yellow and red houses alike.
+  const roof = new THREE.MeshStandardMaterial({ color: 0xd98a70, roughness: 1 });
   const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const houses = new THREE.InstancedMesh(shape, [wall, wall, roof, roof, wall, wall], count);
   const place = new THREE.Matrix4();
@@ -119,31 +122,6 @@ function ground() {
   return plane;
 }
 
-/** The school: long, low wings around the classroom, which lies on top like an open box. */
-function school() {
-  const group = new THREE.Group();
-  const brick = new THREE.MeshStandardMaterial({ color: 0x8c4a35, roughness: 0.95 });
-  const roof = new THREE.MeshStandardMaterial({ color: 0x4b5158, roughness: 0.95 });
-  const add = (w, h, d, x, z) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
-      brick,
-      brick,
-      roof,
-      roof,
-      brick,
-      brick,
-    ]);
-    mesh.position.set(x, GROUND + h / 2, z);
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  };
-  add(8.6, 4.48, 8.6, 0, 0);
-  add(17, 5.6, 9, -12.9, 0);
-  add(15, 5.6, 9, 12, 0);
-  add(9, 5.0, 14, -16, 11.4);
-  return group;
-}
-
 /** Soft clouds that the jumpers fall through. They always turn towards the camera. */
 function clouds(count) {
   const canvas = document.createElement("canvas");
@@ -186,7 +164,15 @@ export function buildWorld(scene, detail) {
   scene.fog = new THREE.Fog(HAZE, 350, 2900);
   const dome = sky();
   const { group: lakes, time } = buildLakes(detail);
-  scene.add(dome, ground(), lakes, school(), city(detail.houses), clouds(detail.clouds));
+  scene.add(
+    dome,
+    ground(),
+    lakes,
+    buildSpires(),
+    buildSchool(),
+    city(detail.houses),
+    clouds(detail.clouds),
+  );
   scene.add(new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 1.5));
 
   const sun = new THREE.DirectionalLight(0xffb676, 3.1);
