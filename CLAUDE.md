@@ -2,7 +2,7 @@
 
 A web app where a teacher makes seating plans and students can see where they sit.
 
-**Status: the spec, the plan and the quality gate are in place. No app code yet.** Build only the tickets that the user has started.
+**Status: version one is being built, ticket by ticket.** Build only the tickets that the user has started.
 
 - The short contract for version one: [SPEC.md](SPEC.md)
 - What we build next, in order: [tasks/plan.md](tasks/plan.md). The tickets are GitHub issues

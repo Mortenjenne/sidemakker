@@ -1,0 +1,22 @@
+export const da = {
+  language: "da",
+  name: "Sidemakker",
+  start: {
+    title: "Hvor skal du sidde?",
+    code: "Klassens kode",
+    hint: "Du får koden af din lærer.",
+    find: "Find min plads",
+    empty: "Skriv klassens kode i feltet først.",
+    unknown: "Der er ingen plan med den kode. Tjek den, og prøv igen.",
+  },
+  notFound: {
+    title: "Her er ingen plads",
+    text: "Siden findes ikke. Måske er der en fejl i adressen.",
+    back: "Skriv en kode",
+  },
+  failed: {
+    title: "Vi kunne ikke få svar",
+    text: "Tjek, at du er på nettet, og prøv igen.",
+    back: "Prøv igen",
+  },
+};

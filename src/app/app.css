@@ -1,0 +1,226 @@
+:root {
+  --paper: #f3efe6;
+  --table: #fffdf8;
+  --ink: #1d2a35;
+  --faint: #b9b7ab;
+  --quiet: #56616a;
+  --red: #c8321f;
+  --wall: 7px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100dvh;
+  padding: clamp(12px, 3vmin, 32px);
+  display: grid;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    1.0625rem/1.5 "Avenir Next",
+    Avenir,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    sans-serif;
+}
+
+/* Two thin lines, the way a wall is drawn on a plan. One metre is 80 pixels in here. */
+.room {
+  --metre: 80px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  overflow: clip;
+  outline: 1.5px solid var(--ink);
+  border: 1.5px solid var(--ink);
+  outline-offset: var(--wall);
+  margin: var(--wall);
+  background:
+    linear-gradient(to right, rgb(29 42 53 / 5%) 1px, transparent 1px) 0 0 / var(--metre) 100%,
+    linear-gradient(rgb(29 42 53 / 5%) 1px, transparent 1px) 0 0 / 100% var(--metre);
+}
+
+.name {
+  padding: 18px 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.middle {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 560px);
+  padding: 24px 20px 40px;
+}
+
+h1 {
+  margin-bottom: 52px;
+  font-size: clamp(1.9rem, 1.2rem + 3.4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1:has(+ p) {
+  margin-bottom: 16px;
+}
+
+/* A table for two. The chairs stand behind it, and yours is the one you are using. */
+.table {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  border: 1.5px solid var(--ink);
+  background: var(--table);
+}
+
+.seat {
+  position: relative;
+  min-width: 0;
+  min-height: 92px;
+}
+
+.seat::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  width: 54px;
+  height: 22px;
+  translate: -50% 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 9px 9px 3px 3px;
+  background: var(--paper);
+  transition:
+    translate 0.18s ease-out,
+    background-color 0.18s;
+}
+
+.seat:focus-within::before {
+  translate: -50% 6px;
+  background: var(--red);
+}
+
+/* Only where there is a mouse. On a phone the chair would stay red after a tap. */
+@media (hover: hover) {
+  button.seat:hover::before {
+    translate: -50% 6px;
+    background: var(--red);
+  }
+}
+
+label {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+input {
+  width: 100%;
+  height: 100%;
+  padding: 34px 16px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font:
+    500 clamp(1.05rem, 0.75rem + 2vw, 1.7rem) / 1 ui-monospace,
+    "SF Mono",
+    Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+button.seat {
+  padding: 12px;
+  border: 0;
+  background: var(--ink);
+  color: var(--table);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+.help {
+  min-height: 3.6em;
+  padding-top: 14px;
+  color: var(--quiet);
+}
+
+.help [role="alert"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.help [role="alert"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.55em;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.way-back {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 14px 22px;
+  background: var(--ink);
+  color: var(--table);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The rest of the class, cut off by the wall. */
+.other-tables {
+  height: 86px;
+  margin-right: 110px;
+  background: url("./table.svg") 0 0 / 160px 86px;
+  background-repeat: space no-repeat;
+}
+
+.door {
+  position: absolute;
+  right: 20px;
+  bottom: -2px;
+  width: 80px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.door .swing {
+  stroke: var(--faint);
+  stroke-dasharray: 3 4;
+}
+
+.door .opening {
+  stroke: var(--paper);
+  stroke-width: 14;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

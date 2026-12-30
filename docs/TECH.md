@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** Nothing is built.
+**Status: agreed by the user on 2026-12-30.** The start page is built.
 
 ## The stack
 
@@ -117,10 +117,15 @@ Every step after the first is a **vertical slice**: it goes through all layers, 
 
 Throwaway trials outside the project, on 2026-12-30:
 
-- These trials used SvelteKit, before the recommendation changed. Next.js has not been tried yet.
+- These trials used SvelteKit, before the recommendation changed.
 - SvelteKit 3.7, Svelte 5, Vite 8 and TypeScript 7.1 install and build together, and run on Node 26 in a container using about 65 MB of memory.
 - A small student page with 24 made-up names was 1.8 KB plus styles, with no JavaScript. With 30 visitors at once, half the answers came within 66 ms. It did not use Postgres.
 - In Postgres 17, the student page's user could read the published plan, but was refused the rules, the classes and any change. Deleting a class also removed its rules and published plan.
+
+Learned while building, from ticket 5 on:
+
+- Next.js 16.5 builds and checks types with TypeScript 7.1 without any workaround.
+- The header `Referrer-Policy: no-referrer` makes browsers hide where a form comes from, and Next.js then refuses the form when JavaScript hasn't loaded. We use `same-origin`, which still never passes a class code on to another site.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 

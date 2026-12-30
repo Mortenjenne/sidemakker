@@ -1,0 +1,35 @@
+import type { NextConfig } from "next";
+
+// Next.js puts small scripts in the page itself, and needs "eval" while developing.
+const scripts = `'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`;
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src ${scripts}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const headers = [
+  // The app doesn't name the school, and no page of it belongs in a search engine.
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // A class code can be part of an address, so never pass the address on to other sites.
+  // "no-referrer" would also hide where a form comes from, and Next.js then refuses it.
+  { key: "Referrer-Policy", value: "same-origin" },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+];
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  headers: async () => [{ source: "/:path*", headers }],
+};
+
+export default config;
