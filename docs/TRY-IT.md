@@ -8,7 +8,7 @@ You need Node 24 or newer, pnpm, Chrome and Postgres. If you have Docker, this g
 docker run -d --name sidemakker-db -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=sidemakker postgres:17
 ```
 
-If you have your own Postgres, make an empty database called `sidemakker` and write its address in `.env`. Then:
+If you have your own Postgres, make an empty database called `sidemakker`, and write its address in `.env` after the second line below. Then:
 
 ```sh
 pnpm install

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { arrange, type Arrangement } from "../../seating/arrange";
 import { neighbours } from "../../seating/pairs";
 import type { PlannerData, Seats } from "../../server/planner";
@@ -25,6 +25,7 @@ export function Planner({
   );
   const [problem, setProblem] = useState<Problem | null>(null);
   const { saving, savePlan } = useSaving(save);
+  const mainButton = useRef<HTMLButtonElement>(null);
   const [presses, setPresses] = useState(0);
 
   const names = new Map(students.map(({ id, name }) => [id, name]));
@@ -46,6 +47,12 @@ export function Planner({
       setSeats(result.seats);
     });
     void savePlan({ classId, seats: result.seats });
+  }
+
+  function trySavingAgain() {
+    // This button disappears now, and the keyboard needs somewhere to be.
+    mainButton.current?.focus();
+    void savePlan({ classId, seats });
   }
 
   return (
@@ -84,7 +91,7 @@ export function Planner({
           {saving === "failed" && (
             <div className="failed" role="alert">
               <p>{texts.planner.failed}</p>
-              <button className="press retry" onClick={() => void savePlan({ classId, seats })}>
+              <button className="press retry" onClick={trySavingAgain}>
                 {texts.planner.retry}
               </button>
             </div>
@@ -98,7 +105,7 @@ export function Planner({
           </ul>
         )}
         <div className="bar">
-          <button className="press" onClick={seatEveryone}>
+          <button className="press" ref={mainButton} onClick={seatEveryone}>
             {isSeated ? texts.planner.again : texts.planner.seat}
           </button>
         </div>

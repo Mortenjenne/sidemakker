@@ -16,13 +16,15 @@ export type PlannerData = {
   seats: Seats;
 };
 
+const danish = new Intl.Collator("da");
+
 /** Always the same three queries, sent at the same time, however large the class is. */
 export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerData | null> {
   const [[people], [room], [draft]] = await Promise.all([
     sql<{ students: Student[]; apart: [string, string][]; together: [string, string][] }[]>`
       select
         coalesce((
-          select jsonb_agg(jsonb_build_object('id', id, 'name', name) order by name)
+          select jsonb_agg(jsonb_build_object('id', id, 'name', name))
           from students where class_id = classes.id
         ), '[]') as students,
         coalesce((
@@ -45,7 +47,7 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
   const { width, depth, tables } = room;
   return {
     classId,
-    students,
+    students: students.toSorted((a, b) => danish.compare(a.name, b.name)),
     rules: { apart, together },
     room: { width, depth },
     tables,

@@ -36,7 +36,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Run the tests ten times, to find any that only fail now and then
-        run: for run in $(seq 10); do echo "Run $run"; pnpm test && pnpm test:db; done
+        run: for run in $(seq 10); do echo "Run $run"; pnpm test; pnpm test:db; done
       - run: pnpm build
       - name: Run the browser journeys ten times as well
         run: pnpm test:e2e --repeat-each 10
