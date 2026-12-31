@@ -95,6 +95,15 @@ Before launch: check that there is a data processing agreement with the hosting 
 | Show          | 60 frames per second on the classroom's computer, never below 30. Lowers its own detail if the computer is slow                                                  |
 | Show download | Under 1.5 MB, fetched in advance so it starts at once                                                                                                            |
 
+Measured on the real server on 2026-12-31, from the server itself, in three rounds of 150 answers with 30 at once. None were wrong:
+
+| Page         | One at a time, half within | 30 at once, 95% within |
+| ------------ | -------------------------- | ---------------------- |
+| Start page   | 7 ms                       | 113 to 247 ms          |
+| Student page | 8 ms                       | 194 to 344 ms          |
+
+The student page is 16 KB. Its goal of 0.2 seconds is only just met in the best round, so it is **not met yet**. It is measured again in January before anything is changed.
+
 The show is the biggest risk. The prototype ran at about 30 frames per second on the development computer, so it must be tried on the real classroom computer early.
 
 ### Why an earlier project was slow
