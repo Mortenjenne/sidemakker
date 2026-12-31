@@ -68,7 +68,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
-### Styles and structure: recommended by Claude on 2026-12-31, and built in ticket 21
+### Styles and structure: recommended by Claude on 2026-12-31, to be built in ticket 21
 
 - **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident.
 - **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
@@ -163,7 +163,7 @@ Learned while building, from ticket 5 on:
 
 - **The teacher's page is behind a password until there is a real login.** The browser asks for it. `src/proxy.ts` stands at the door, and saving and publishing check it themselves as well, so forgetting the door for a new address can't open it. Without a password in the settings, or with one under 20 characters, the page is closed.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.
-- Going live, the way back and the backups are described in [SERVER.md](SERVER.md). They are rehearsed on every pull request, but switched off.
+- Going live, the way back and the backups are described in [SERVER.md](SERVER.md). They are rehearsed on every pull request.
 
 The server has been checked and is in the EU. Everything else about it is kept out of this file, because the repository is public.
 

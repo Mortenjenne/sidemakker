@@ -1,6 +1,6 @@
 # Going live
 
-**Status: built and rehearsed in containers, but switched off.** Nothing is published and no server is contacted until the user has done what is under "Before the first time". Real addresses, names and passwords are never written here, because the repository is public.
+**Status: built, rehearsed in containers, and set up on the server on 2026-12-31.** Whether it is switched on is decided by the variable `GO_LIVE` on GitHub. Only made-up classes may be on it until everything under "Before real names" is done. Real addresses, names and passwords are never written here, because the repository is public.
 
 ## What happens after a merge
 
@@ -35,7 +35,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 **On the server**
 
 1. Docker 28 or newer, `gpg` and `curl`.
-2. A user for going live, without a password. The folder `server/` is copied to the server, and belongs to the administrator, so that user can't change the scripts. Being allowed to use Docker is the same as being an administrator, so that user must have no other way in than the key.
+2. A user for going live, without a password. The folder `server/` is copied to the server, and belongs to the administrator, so that user can't change the scripts. Being allowed to use Docker is the same as being an administrator, so that user must have no other way in than the key. The one thing in the folder that the user must own is an empty file called `.deploy-lock`, or no version can go live.
 3. The folder for the logs, which can hold names and addresses. GitHub is only told in fixed sentences what happened, because its logs are public.
 4. `settings.example` copied to `settings` and filled in. The two files with passwords and the backup's key are readable only by the user for going live.
 5. `network.sh`, and a line that runs it again whenever the server restarts. Without it the app could talk to other programs on the server, and the check would refuse the next version.
@@ -47,17 +47,28 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    alter role sidemakker_student set default_transaction_read_only = on;
    alter role sidemakker_student set statement_timeout = '3s';
    create database sidemakker owner sidemakker_owner;
+   revoke all on database sidemakker from public;
+   grant connect on database sidemakker to sidemakker_student;
    revoke execute on function lo_create(oid), lo_creat(integer), lo_from_bytea(oid, bytea) from public;
    ```
 
-   The last line is run inside the new database. In `pg_hba.conf`, both users may only open `sidemakker`, and only from the app's address.
+   The last line is run inside the new database. In `pg_hba.conf`, both users may only open `sidemakker`, and only from the closed network. The app's own address is not enough, because changes to the database are made from a container beside it. These two lines go above the others, with the range from `SUBNET` in `settings`:
+
+   ```text
+   host sidemakker sidemakker_owner,sidemakker_student SUBNET scram-sha-256
+   host all        sidemakker_owner,sidemakker_student all    reject
+   ```
+
+   If other apps use the same Postgres, none of them may log in as its administrator once there are real names, because an administrator can read everything.
 
 7. The web server in front:
    - sends requests on to the app's address on port 3000, with HTTPS on the outside
    - sets `X-Forwarded-For` to the caller's address and replaces whatever came along. The limits on guessing trust that address
    - replaces `X-Forwarded-Host` with the app's own name. Next.js trusts it when a form is sent
-   - refuses requests larger than 1 MB, and limits how many one address can send at once
-   - doesn't write the addresses under `/plan/` in its log, because they hold the class codes
+   - refuses requests larger than 1 MB
+   - limits how many one address can send at once. Caddy can't do that without an extra module, so it must be solved before real names
+   - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too: in Caddy, `handle_errors` keeps them out
+   - if it runs in a container, is on the closed network as well. Write that in its compose file, and the same for the database, or they lose their place when they are made anew
 
 8. A teacher's password of at least 20 characters. With a shorter one the page stays closed. It stands in for a real login, which is a later ticket.
 9. GitHub's key in `authorized_keys`, with the line from the top of `key-command.sh`.
@@ -67,11 +78,19 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 1. An environment called `live` that only main can use, with the secrets `LIVE_SSH_KEY`, `LIVE_SSH_TARGET`, `LIVE_KNOWN_HOSTS`, `LIVE_ADDRESS` and, if a made-up plan is published, `LIVE_PLAN_PATH`.
 2. The variable `GO_LIVE` set to `yes`, for the whole repository. This is what switches it on.
 
+**The first time a version goes live,** GitHub makes the image private, so the server can't fetch it and the run turns red. Make the image public under the package's settings on GitHub, and run the job again. There are no passwords in it: the rehearsal looks for settings in every image.
+
 **Then**
 
 - Send out a version that is broken on purpose, and see the old one come back.
 - Restore the newest backup into an empty database, and look at it.
 - Copy the backups to somewhere else every night, and keep the key in a third place.
+
+## Before real names
+
+- The other apps on the same Postgres have users of their own.
+- One address can only send so many requests at once.
+- What the [plan](../tasks/plan.md) says under "Before real names".
 
 ## If something is wrong
 
