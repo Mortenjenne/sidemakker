@@ -68,6 +68,21 @@ Before launch: check that there is a data processing agreement with the hosting 
 - The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
+### Styles and structure: proposed by Claude on 2026-12-31
+
+- **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident.
+- **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
+- **No component library,** as decided before. The app must not look like other apps.
+- **What happens to a plan is a reducer,** plain functions without React. The screen only shows the result.
+- **The gate limits how long a file and a function may be,** so a page is split before it is too large. Ticket 21 does all of this.
+
+### The login: agreed on 2026-12-31, not built yet
+
+- **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for one teacher.
+- **The password** is stored with Argon2id. Node has it built in. The ticket checks that it counts as stable in Node 26, and otherwise uses `@node-rs/argon2`.
+- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once.
+- **The account is made by a command on the server,** never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
+
 ## Speed
 
 | Where         | Goal                                                                                                                                                             |

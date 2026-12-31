@@ -20,6 +20,7 @@ The other skills named below, and the review agents, are in `.claude/`. They are
 - Read the issue, `SPEC.md`, and the parts of `docs/` that it touches.
 - The tickets it depends on must be merged.
 - Stop if an issue labelled `red-night` is open, unless you are fixing it.
+- Move the card: `pnpm card NUMBER "In progress"`. If two others are already there, stop and tell the user.
 - Comment on the issue that you have started, with the name of your branch.
 
 ## 2. Plan it
@@ -73,18 +74,18 @@ Fix everything marked Critical, High or Required, then have the fixes reviewed a
 
 ## 8. Hand it over
 
-Comment on the issue, in plain language:
+Move the card: `pnpm card NUMBER Measure`. Then comment on the issue, in plain language:
 
 - what someone can do now, with a screenshot or a description of both sizes
 - how the user tries it in two minutes, step by step
 - what was not checked
 - the ideas you didn't build
 
-Leave the issue open. The user closes it when they have tried it.
+Leave the issue open. The user closes it when they have tried it. Move the card to Done when they say that it is closed.
 
 ## In the cloud
 
-- `gh pr`, `gh issue` and the project board don't work there. Use the built-in GitHub tools, or `gh api repos/Mortenjenne/sidemakker/...`. Merge with `gh api -X PUT repos/Mortenjenne/sidemakker/pulls/NUMBER/merge -f merge_method=squash -f sha=LAST_CHECKED_COMMIT`.
+- `gh pr`, `gh issue` and the project board don't work there, so skip `pnpm card`. Use the built-in GitHub tools, or `gh api repos/Mortenjenne/sidemakker/...`. Merge with `gh api -X PUT repos/Mortenjenne/sidemakker/pulls/NUMBER/merge -f merge_method=squash -f sha=LAST_CHECKED_COMMIT`.
 - Node 24 is in `/opt/node24/bin`. Put it first on `PATH` in every command that needs it, also `git commit`, which runs the checks. The gate uses a newer version, so its result is the one that counts.
 - Chrome is installed at the path in `CHROME_PATH`. Postgres 16 is in `/usr/lib/postgresql/16/bin`, but has to be started.
 - If pnpm is another version than `packageManager` in `package.json` says, install that one with `npm i -g pnpm@VERSION`.

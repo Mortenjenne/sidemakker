@@ -30,7 +30,8 @@ function everythingBehind(start: string): string[] {
       if (name?.startsWith(".")) seen.add(fileFor(file, name));
     }
   }
-  return [...seen].map((file) => relative(src, file));
+  // Windows writes paths with another slash.
+  return [...seen].map((file) => relative(src, file).replaceAll("\\", "/"));
 }
 
 const isTeachersOwn = (file: string) => /^seating\/|\/laerer\/|^server\/planner|teacher/.test(file);
