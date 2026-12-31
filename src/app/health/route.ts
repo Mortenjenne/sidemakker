@@ -17,14 +17,12 @@ export async function GET() {
       return false;
     },
   );
-  const version = process.env.APP_VERSION ?? "local";
-  // FIRE DRILL, to be taken out again: broken on purpose for a real commit, so that the server has
-  // to go back. The gate only knows "local" and versions made of one letter, so it can't see it.
-  const isDrill = new Set(version).size > 5;
-  const isGood = isWell && !isDrill;
-  const answer = { version, database: isGood ? "ok" : "failed" };
+  const answer = {
+    version: process.env.APP_VERSION ?? "local",
+    database: isWell ? "ok" : "failed",
+  };
   return Response.json(answer, {
-    status: isGood ? 200 : 503,
+    status: isWell ? 200 : 503,
     headers: { "Cache-Control": "no-store" },
   });
 }
