@@ -8,7 +8,7 @@
 2. When main has passed, GitHub keeps that same build as an image named after its commit.
 3. GitHub's key asks the server for one thing: `deploy` and the commit. The key can do nothing else.
 4. The server works on by itself from here, so a lost connection can't stop it halfway. It makes a backup, brings the database up to date and starts the new version.
-5. It checks that the new version answers, that it is the right one, that a wrong code and the teacher's page behave as they should, and that the app can't reach anything but its own database.
+5. It checks that the new version answers, that it is the right one, that a wrong code and the teacher's page behave as they should, and that the app can't reach the server itself or the internet. On its closed network there is only its database, and the web server if that runs in a container.
 6. If any of it fails, the version before comes back by itself. If the server itself was cut off halfway, the next run puts the good version back first. The run on GitHub turns red, and GitHub sends a mail about it.
 7. A script measures the answer time, errors and page size, and shows them next to the numbers from before.
 
@@ -52,22 +52,23 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    revoke execute on function lo_create(oid), lo_creat(integer), lo_from_bytea(oid, bytea) from public;
    ```
 
-   The last line is run inside the new database. In `pg_hba.conf`, both users may only open `sidemakker`, and only from the closed network. The app's own address is not enough, because changes to the database are made from a container beside it. These two lines go above the others, with the range from `SUBNET` in `settings`:
+   The last line is run inside the new database. In `pg_hba.conf`, both users may only open `sidemakker`, and only from the closed network. The app's own address is not enough, because changes to the database are made from a container beside it. These three lines go above the others, in this order, with the range from `SUBNET` in `settings`:
 
    ```text
    host sidemakker sidemakker_owner,sidemakker_student SUBNET scram-sha-256
+   host all        all                                 SUBNET reject
    host all        sidemakker_owner,sidemakker_student all    reject
    ```
 
-   If other apps use the same Postgres, none of them may log in as its administrator once there are real names, because an administrator can read everything.
+   The second one keeps everyone else, also the administrator, from logging in from there. Then run `select pg_reload_conf();`, or nothing changes, and look in `pg_hba_file_rules` for mistakes. If a Postgres is shared, every app needs an ordinary user of its own, because an administrator can read everything.
 
 7. The web server in front:
    - sends requests on to the app's address on port 3000, with HTTPS on the outside
    - sets `X-Forwarded-For` to the caller's address and replaces whatever came along. The limits on guessing trust that address
    - replaces `X-Forwarded-Host` with the app's own name. Next.js trusts it when a form is sent
    - refuses requests larger than 1 MB
-   - limits how many one address can send at once. Caddy can't do that without an extra module, so it must be solved before real names
-   - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too: in Caddy, `handle_errors` keeps them out
+   - limits how many one address can send at once. In Caddy that takes an extra module
+   - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too. In Caddy, `handle_errors` isn't enough, because a connection that is cut off is logged anyway: a `filter` on the log must also take them out of `request>uri` and the `Referer`
    - if it runs in a container, is on the closed network as well. Write that in its compose file, and the same for the database, or they lose their place when they are made anew
 
 8. A teacher's password of at least 20 characters. With a shorter one the page stays closed. It stands in for a real login, which is a later ticket.
@@ -88,9 +89,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 
 ## Before real names
 
-- The other apps on the same Postgres have users of their own.
-- One address can only send so many requests at once.
-- What the [plan](../tasks/plan.md) says under "Before real names".
+Go through all of this guide once more, also what can wait while the classes are made up. The [plan](../tasks/plan.md) has the rest under "Before real names".
 
 ## If something is wrong
 
