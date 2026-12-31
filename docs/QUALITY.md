@@ -89,7 +89,7 @@ Backlog, Ready, In progress, **Measure**, Done. **At most two issues in progress
 
 A pull request says "Part of #5", not "Closes #5", because GitHub would otherwise close the issue at the merge, before it is measured.
 
-**The card follows the work.** `pnpm card 20 "In progress"` moves ticket 20, and adds its card if it is missing. The ticket route does it when work starts, and moves the card to Measure after the merge. The idea is from `gh tt workon`.
+**The card follows the work.** `pnpm card 20 "In progress"` moves ticket 20, and adds its card if it is missing. It refuses a third ticket in progress. The ticket route does it when work starts, and moves the card to Measure after the merge. The idea is from `gh tt workon`.
 
 ### Ready to start
 

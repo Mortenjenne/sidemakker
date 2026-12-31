@@ -5,7 +5,7 @@ description: Take one Sidemakker ticket from GitHub issue to merged change - pla
 
 # From ticket to merged change
 
-One ticket at a time, with one branch and one pull request. `docs/CLOUD.md` says which ticket is next, and what to do when the user isn't there. The issue says what to build. `SPEC.md`, `docs/` and `CLAUDE.md` say how we work.
+One ticket at a time, with one branch and one pull request. `tasks/plan.md` says which ticket is next. `docs/CLOUD.md` says how the scheduled runs in the cloud work, and what to do when the user isn't there. The issue says what to build. `SPEC.md`, `docs/` and `CLAUDE.md` say how we work.
 
 The other skills named below, and the review agents, are in `.claude/`. They are by Addy Osmani. Where they disagree with this skill or `docs/`, ours wins.
 
@@ -20,7 +20,7 @@ The other skills named below, and the review agents, are in `.claude/`. They are
 - Read the issue, `SPEC.md`, and the parts of `docs/` that it touches.
 - The tickets it depends on must be merged.
 - Stop if an issue labelled `red-night` is open, unless you are fixing it.
-- Move the card: `pnpm card NUMBER "In progress"`. If two others are already there, stop and tell the user.
+- Move the card: `pnpm card NUMBER "In progress"`. It refuses when two others are already there. Then stop and tell the user.
 - Comment on the issue that you have started, with the name of your branch.
 
 ## 2. Plan it

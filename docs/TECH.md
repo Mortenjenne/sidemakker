@@ -68,7 +68,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
-### Styles and structure: proposed by Claude on 2026-12-31
+### Styles and structure: recommended by Claude on 2026-12-31, and built in ticket 21
 
 - **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident.
 - **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
@@ -80,7 +80,10 @@ Before launch: check that there is a data processing agreement with the hosting 
 
 - **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for one teacher.
 - **The password** is stored with Argon2id. Node has it built in. The ticket checks that it counts as stable in Node 26, and otherwise uses `@node-rs/argon2`.
-- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once.
+- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once. A new phone or a new password makes the app forget all devices.
+- **Wrong codes close the door for a while.** The limit for class codes never makes a right answer wait, and six digits are too few for that. After 5 wrong codes in 15 minutes, new codes are refused without being looked at, also right ones. They are counted for the account, in the database. Only someone who has just given the right password can try a code, and devices that are remembered aren't affected.
+- **Few passwords are checked at a time,** because Argon2id uses a lot of memory on purpose. The rest are turned away before the work starts, and a password can't be endlessly long.
+- **The key behind the codes is stored locked,** with a password that is only in the server's settings. A copy of the database is then not enough to make codes.
 - **The account is made by a command on the server,** never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
 
 ## Speed

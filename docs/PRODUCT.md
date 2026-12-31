@@ -78,7 +78,7 @@ Recommended by Claude, and approved with the plan the same day:
 - A class can have more students than a room has seats. The app must say so.
 - With an odd number of students, someone sits alone. Never more than one, not even to make the rules fit. Then the app says that the rules can't all be followed.
 - With two seats per table, a student can only have one "should sit with" partner. The app refuses a second one, and refuses a pair that is on both lists.
-- The planning screen lists the rules, so the show needs its own window. The class must never see the planner.
+- The rules are one press away in the planner, so the show needs its own window. The class must never see the planner.
 - The rules can be impossible to satisfy. The app must say so, not quietly break one.
 
 ## Assumed, not confirmed

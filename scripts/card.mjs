@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 
 const OWNER = "Mortenjenne";
 const BOARD = "5";
+/** Agreed in docs/QUALITY.md. */
+const MOST_IN_PROGRESS = 2;
 const REPOSITORY = "https://github.com/Mortenjenne/sidemakker";
 
 const gh = (...args) =>
@@ -21,6 +23,18 @@ const option = status.options.find(({ name }) => name.toLowerCase() === column.t
 if (!option) {
   console.error(`The columns are: ${status.options.map(({ name }) => name).join(", ")}.`);
   process.exit(1);
+}
+
+if (option.name === "In progress") {
+  const { items } = gh("project", "item-list", BOARD, "--owner", OWNER, "--limit", "1000");
+  const others = items.filter(
+    (item) => item.status === option.name && item.content.number !== Number(ticket),
+  );
+  if (others.length >= MOST_IN_PROGRESS) {
+    const names = others.map((item) => item.content.number ?? item.title).join(" and ");
+    console.error(`Finish something first. In progress already: ${names}.`);
+    process.exit(1);
+  }
 }
 
 const { id: board } = gh("project", "view", BOARD, "--owner", OWNER);
