@@ -46,6 +46,21 @@ All on 2026-12-30.
 - **Rooms use real measurements**, and Claude sets them up from the drawings. The app has no tool for drawing walls or doors.
 - **The teacher drags the tables** to arrange them, inside the room's walls.
 - **Tables can't overlap.**
+- **Tables are turned in steps of 45 degrees.** Decided on 2026-12-31.
+- **Tables stand where they stand.** Moving or turning a table applies to every class in that room. Decided on 2026-12-31.
+
+### The teacher's dashboard
+
+Decided on 2026-12-31:
+
+- **A sidebar that folds away** holds the classes. The teacher creates a class there and puts students in it. The room is in the middle.
+- **The order we build in:** login, classes, rules, by hand.
+
+Recommended by Claude, and approved with the plan the same day:
+
+- **Pressing a class opens its seating plan.** Inside a class there are three tabs: Plan, Students and Rules. The plan belongs to a class, so it is a tab there and not a place of its own in the sidebar.
+- **Rules are on a tab of their own,** so they are never on the screen together with the plan when the class can see it.
+- **On a phone** the sidebar is closed and opens over the page.
 
 ### What follows from this
 
@@ -63,7 +78,7 @@ All on 2026-12-30.
 - A class can have more students than a room has seats. The app must say so.
 - With an odd number of students, someone sits alone. Never more than one, not even to make the rules fit. Then the app says that the rules can't all be followed.
 - With two seats per table, a student can only have one "should sit with" partner. The app refuses a second one, and refuses a pair that is on both lists.
-- The planning screen lists the rules, so the show needs its own window. The class must never see the planner.
+- The rules are one press away in the planner, so the show needs its own window. The class must never see the planner.
 - The rules can be impossible to satisfy. The app must say so, not quietly break one.
 
 ## Assumed, not confirmed
@@ -74,9 +89,9 @@ All on 2026-12-30.
 - "Should not sit together" means not at the same table, and "should sit together" means at the same table.
 - "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.
 - The starting room is 8 x 8 metres with tables of 120 x 60 cm. These are placeholders, not measurements.
-- The teacher can also add, remove and turn tables. Students seated at a table move with it.
+- The teacher can also add and remove tables. Students seated at a table move with it.
 - A table dropped on top of another, or through a wall, goes to the nearest free spot.
-- Tables stay where they are in a room when another class uses it, so moving a table affects every class in that room.
+- A plan that is already published keeps its drawing when a table is moved, until it is published again.
 
 ## Open questions
 
