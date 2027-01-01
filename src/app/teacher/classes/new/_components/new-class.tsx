@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type Ref, type SyntheticEvent } from "react";
+import { useRef, useState, type Ref, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import { MOST_STUDENTS } from "../../../../../names/names";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { useIsReady } from "../../../_lib/use-is-ready";
 import { ColumnCheck, NameCheck } from "./name-check";
 import styles from "./new-class.module.css";
 import { useNewClass, type Problem } from "../_lib/use-new-class";
@@ -154,19 +155,6 @@ function Tags({ students: { found, questions, isTooMany } }: { students: Draft["
     </>
   );
 }
-
-const never = () => () => {};
-
-/**
- * False until the page listens. Before that, what is written would be lost: React empties the boxes
- * when it takes over, and the browser would send the form itself.
- */
-const useIsReady = () =>
-  useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
 
 function SaveButton({ ref, isSaving }: { ref: Ref<HTMLButtonElement>; isSaving: boolean }) {
   const isReady = useIsReady();

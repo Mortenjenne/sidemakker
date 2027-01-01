@@ -11,7 +11,7 @@ export async function answerTeacher<Asked>(
   what: string,
   request: Request,
   read: (request: Request) => Promise<Asked | null>,
-  work: (teacherId: TeacherId, asked: Asked) => Promise<string | number | boolean | null>,
+  work: (teacherId: TeacherId, asked: Asked) => Promise<string | number | boolean | object | null>,
 ): Promise<Response> {
   try {
     const teacherId = await teacherFrom(request.headers);

@@ -58,6 +58,8 @@ beforeAll(async () => {
   sql = postgres(url, { onnotice: () => {} });
   await newTeacher(sql, EMAIL, PASSWORD);
   await newTeacher(sql, COLLEAGUE, PASSWORD);
+  // Room for those that the addresses add, so everyone still has a seat.
+  await sql`delete from students where class_id = 1 and name in ('Liv', 'Zoe', 'Bo', 'Ida')`;
   const logInFrom = async (caller: string, email = EMAIL) =>
     (await logInWithCode(sql, { email, password: PASSWORD }, caller)).key;
   old = await logInFrom("old");
@@ -73,18 +75,34 @@ function headersWith(key: string | null) {
   return headers;
 }
 
-/** A question about class 1 that every address understands: in the address, and as a plan. */
-const aboutClassOne = () => ({
-  params: { classId: "1" },
-  plan: { classId: 1, seats: Array(24).fill(null), turn: { page: randomUUID(), number: 1 } },
-});
+/** A question about class 1 that every address understands: in the address, as a plan and about a student. */
+async function aboutClassOne() {
+  const students = await sql<{ id: string }[]>`
+    select id from students where class_id = 1 order by name`;
+  // Nobody else has this name, however many times we ask.
+  const name = `Ny${randomUUID().replace(/[^a-f]/g, "")}`;
+  return {
+    params: { classId: "1" },
+    question: {
+      classId: 1,
+      seats: Array.from({ length: 24 }, (_, i) => students[i]?.id ?? null),
+      turn: { page: randomUUID(), number: 1 },
+      studentId: students[0]!.id,
+      name,
+      student: { id: randomUUID(), name },
+      place: 24,
+      apart: [students[1]!.id],
+      together: [],
+    },
+  };
+}
 
 /** What an address answers: "refused", or anything else. */
 async function answerOf(file: string, key: string | null): Promise<string[]> {
   const address = `./${file}`;
   const module = await import(/* @vite-ignore */ address);
   const headers = headersWith(key);
-  const { params, plan } = aboutClassOne();
+  const { params, question } = await aboutClassOne();
   if (file.endsWith("page.tsx")) {
     asked.headers = headers;
     const page = module.default({
@@ -106,7 +124,7 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
   expect(methods, file).not.toEqual([]);
   return Promise.all(
     methods.map(async (method) => {
-      const body = method === "GET" || method === "HEAD" ? null : JSON.stringify(plan);
+      const body = method === "GET" || method === "HEAD" ? null : JSON.stringify(question);
       headers.set("content-type", "application/json");
       headers.set("content-length", String(body?.length ?? 0));
       const request = new Request("https://app.test/teacher", { method, headers, body });
@@ -144,6 +162,8 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
 /** Everything that is stored about the classes. */
 const everything = () => sql`
   select (select jsonb_agg(c order by id) from classes c) as classes,
+    (select jsonb_agg(s order by id) from students s) as students,
+    (select jsonb_agg(r order by class_id, one, other) from rules r) as rules,
     (select jsonb_agg(d order by class_id) from drafts d) as drafts,
     (select jsonb_agg(p order by class_id) from published p) as published`;
 

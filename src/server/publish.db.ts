@@ -106,11 +106,10 @@ test("a colleague can't publish my class, and the students still see my plan", a
 test("only the known fields of a table are copied, whatever else a room may hold one day", async () => {
   await sql`update rooms set tables = (
     select jsonb_agg(spot || '{"note": "quiet corner"}') from jsonb_array_elements(tables) spot)`;
-  const code = (await publishFor(
-    3,
-    (await seatsFor(3)).map(() => null),
-  ))!;
-  expect(JSON.stringify(await loadPublishedPlan(student, code))).not.toContain("quiet");
+  const code = (await publishFor(2, await seatsFor(2)))!;
+  const plan = JSON.stringify(await loadPublishedPlan(student, code));
+  expect(plan).toContain("Alma");
+  expect(plan).not.toContain("quiet");
 });
 
 test("if the copy can't be made, the draft isn't changed either", async () => {

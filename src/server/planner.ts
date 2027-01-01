@@ -1,7 +1,8 @@
 import type { ISql, Sql } from "postgres";
+import { byStudentName } from "../names/names";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
-import { byStudentName, classSummaries, type ClassSummary } from "./classes";
+import { classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
 
 export type Student = { id: StudentId; name: string };
@@ -73,6 +74,8 @@ export async function loadPlanner(
 
   const { classId: opened, classes, students, apart, together } = people;
   const { width, depth, tables } = room;
+  // A plan that was saved just as a student was removed can still have them in a seat.
+  const here = new Set(students.map(({ id }) => id));
   return {
     classId: opened,
     classes,
@@ -80,7 +83,7 @@ export async function loadPlanner(
     rules: { apart, together },
     room: { width, depth },
     tables,
-    seats: draft?.seats ?? [],
+    seats: (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null)),
     published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
   };
 }

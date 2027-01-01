@@ -23,6 +23,7 @@ On 2026-12-30 the user asked for a premium look, close to Apple's, that doesn't 
 - **Shared visual values live in `src/app/_styles/design-tokens.ts`.** Use these CSS variables for colours, type, spacing, control sizes, corners and motion. `src/app/_styles/look.ts` defines the common button styles and includes the tokens in the stylesheet sent with the public plan. Keep dimensions that describe one component, such as the width of the class sidebar, with that component.
 - **The login page is the teacher's desk.** The chair lights up as the teacher uses the desk. Field labels stay visible and the button reads **Log ind**. On a new device the same desk shows one code field and a **Bekræft** button. Errors appear on the form.
 - **Publication feedback stays with the plan.** Sonner confirms a successful publish and calls attention to failures. The publication area keeps the current state and the available action visible.
+- **Removing a student is undone from a message in the same corner,** instead of a question every time.
 - **Movement has a reason.** Buttons give way when pressed, a chair is pulled in when you use it, and names glide to their new seats so you can follow them. Press again midway, and they turn from where they are. Nothing moves just because the page opens. People who have asked for less movement get none of it.
 - **Avoided on purpose:** cream with terracotta, purple gradients, a coloured bar beside a message, a small line of text above every heading, and rows of rounded cards.
 

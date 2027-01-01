@@ -172,42 +172,6 @@
   margin: var(--space-s);
 }
 
-.students {
-  max-inline-size: 44rem;
-  margin-block-start: var(--space-m);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--corner);
-  background: var(--wall);
-  list-style: none;
-}
-
-.students li {
-  padding: var(--space-s) var(--space-m);
-  overflow-wrap: anywhere;
-}
-
-.students li + li {
-  border-block-start: 1px solid var(--line);
-}
-
-.rosterTitle {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-s);
-}
-
-.rosterTitle h2 {
-  font-size: 1.125rem;
-  font-weight: 650;
-}
-
-.rosterTitle span {
-  color: var(--quiet);
-  font-size: var(--text-note);
-  font-variant-numeric: tabular-nums;
-}
-
 .saveNotice {
   margin-block-end: var(--space-m);
   color: var(--wrong);

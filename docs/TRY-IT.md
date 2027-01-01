@@ -179,3 +179,16 @@ Use made-up names only. Run `pnpm build` first.
 4. Turn the network off and save. Everything stays, and it works when the network is back.
 
 Not checked: a real spreadsheet or mail program, a real phone, Safari, Firefox and a real screen reader.
+
+## Ticket 26: correct the students in a class
+
+Use made-up names only. Run `pnpm build` first.
+
+1. Open a class that is published, and press "Elever". Change a name with the pencil, remove someone with the bin, and add someone at the bottom.
+2. Press "Plan". Everyone else sits where they sat, and the new student waits for a seat.
+3. Look at the student page: it still shows the old plan. Give everyone a seat and publish again, and look once more.
+4. Remove someone and press "Fortryd". The student is back in the same seat.
+5. Add a name that is in the class already. The app asks for a letter.
+6. Open the class in two windows, remove someone in one, and press "Bland igen" in the other. It tells you to load the page again.
+
+Not checked: a real phone, Safari, Firefox and a real screen reader.

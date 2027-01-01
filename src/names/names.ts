@@ -110,6 +110,10 @@ function withoutLetter(name: string): string[] {
 /** Two names are alike however they are written. */
 const key = (name: string) => name.toLocaleLowerCase("da");
 
+/** True if `other` is the same name as `name` without the letter at the end, if it has one. */
+export const isSameWithoutLetter = (name: string, other: string) =>
+  key(withoutLetter(name).join(" ")) === key(other);
+
 function firstNameWithLetter(name: string): string {
   const [first = "", ...rest] = name.split(" ");
   const last = rest.findLast((word) => /^\p{L}/u.test(word));
@@ -139,3 +143,9 @@ export function questionsAbout(names: string[], kept: ReadonlySet<string>): Ques
     return isAlike ? [{ place, name, kind: "alike" }] : [];
   });
 }
+
+const danish = new Intl.Collator("da");
+
+/** The order of a class list. */
+export const byStudentName = (a: { name: string }, b: { name: string }) =>
+  danish.compare(a.name, b.name);

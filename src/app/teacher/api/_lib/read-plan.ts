@@ -1,13 +1,13 @@
 import * as v from "valibot";
+import { Id, Whole } from "./fields";
 import { readJson } from "./read-json";
 
-const Id = v.pipe(v.string(), v.uuid());
 const Plan = v.object({
-  classId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(999_999_999)),
+  classId: Whole,
   seats: v.pipe(v.array(v.nullable(Id)), v.maxLength(200)),
   turn: v.object({
     page: Id,
-    number: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(999_999_999)),
+    number: Whole,
   }),
 });
 export type SentPlan = v.InferOutput<typeof Plan>;

@@ -60,6 +60,10 @@ test("the keyboard can switch class and open a bookmarkable list of students", a
     await active.press("Enter");
     await expect(page).toHaveURL(second);
   }
+  // The page remembers which class was opened when its scripts have run, which can take a moment.
+  const remembered = async () =>
+    (await page.context().cookies()).find(({ name }) => name === "last-class")?.value;
+  await expect.poll(remembered).toBe(second.split("/").at(-1));
   await page.goto("/teacher");
   await expect(page).toHaveURL(second);
   // Bookmarks from when the addresses were in Danish.

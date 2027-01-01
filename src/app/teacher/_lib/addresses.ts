@@ -5,6 +5,10 @@ export const NEW_CLASS = `${TEACHER}/classes/new`;
 export const SAVE_PLAN = `${TEACHER}/api/save-plan`;
 export const PUBLISH_PLAN = `${TEACHER}/api/publish-plan`;
 export const CREATE_CLASS = `${TEACHER}/api/create-class`;
+export const ADD_STUDENT = `${TEACHER}/api/add-student`;
+export const RENAME_STUDENT = `${TEACHER}/api/rename-student`;
+export const REMOVE_STUDENT = `${TEACHER}/api/remove-student`;
+export const RESTORE_STUDENT = `${TEACHER}/api/restore-student`;
 
 export const LOGIN = `${TEACHER}/login`;
 export const CHECK_PASSWORD = `${LOGIN}/check`;
