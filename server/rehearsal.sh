@@ -108,7 +108,8 @@ log_in() {
   curl --silent --output /dev/null --max-time 10 --cookie-jar "$work/cookies" --header "Origin: http://$RANGE.10:3000" \
     --data-urlencode "email=$email" --data-urlencode "password=$1" "http://$RANGE.10:3000/laerer/login/check"
 }
-teacher() { curl --silent --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/laerer"; }
+# The page sends a teacher with classes on to one of them, so this follows along to the class itself.
+teacher() { curl --silent --location --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/laerer"; }
 must_fail set_password <<<"$email"$'\n'"for kort"
 set_password <<<"$email"$'\n'"den første made-up sætning"
 log_in "den første made-up sætning"
