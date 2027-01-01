@@ -2,11 +2,16 @@ import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { setTeacher } from "../../scripts/teacher.mjs";
-import { isLoggedIn, logIn, logOut } from "./login";
+import { findTeacher, logIn, logOut } from "./login";
 
 const EMAIL = "laerer@example.com";
 const PASSWORD = "en lang sætning på dansk";
 let sql: postgres.Sql;
+
+/** Whether the key still opens anything. */
+const isLoggedIn = async (database: postgres.Sql, key: string) =>
+  (await findTeacher(database, key)) !== null;
+
 let caller = 0;
 
 beforeAll(async () => {
@@ -164,6 +169,31 @@ test("a new password logs every device out, and the old one no longer works", as
   expect(await tryToLogIn(PASSWORD)).toBe("wrong");
   await setTeacher(sql, EMAIL, PASSWORD);
   await newDevice();
+});
+
+test("each teacher is recognised as themselves, and only with their own password", async () => {
+  const other = { email: "kollega@example.com", password: "en kollegas egen lange kode" };
+  await setTeacher(sql, other.email, other.password);
+  const mine = await newDevice();
+  const theirs = await logIn(sql, other, `caller-${caller++}`);
+  if (typeof theirs === "string") throw new Error(`The right password gave ${theirs}`);
+  const ids = await sql<{ id: number; email: string }[]>`select id, email from teacher`;
+  const idOf = (email: string) => ids.find((teacher) => teacher.email === email)?.id;
+  expect(await findTeacher(sql, mine)).toBe(idOf(EMAIL));
+  expect(await findTeacher(sql, theirs.key)).toBe(idOf(other.email));
+
+  const mixed = { email: other.email, password: PASSWORD };
+  expect(await logIn(sql, mixed, `caller-${caller++}`)).toBe("wrong");
+
+  // A new password for one of them logs nobody else out.
+  await setTeacher(sql, other.email, "endnu en lang kode til kollegaen");
+  expect(await isLoggedIn(sql, theirs.key)).toBe(false);
+  expect(await isLoggedIn(sql, mine)).toBe(true);
+});
+
+test("a device that belongs to nobody opens nothing", async () => {
+  await sql`insert into devices (fingerprint) values (sha256('made by the version before'))`;
+  expect(await findTeacher(sql, "made by the version before")).toBe(null);
 });
 
 test("someone who logs in with the old password just as it is changed isn't let in", async () => {

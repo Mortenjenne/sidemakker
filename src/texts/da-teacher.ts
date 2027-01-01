@@ -6,9 +6,12 @@ export const daTeacher = {
   planTab: "Plan",
   studentsTab: "Elever",
   closeClasses: "Luk klasser",
-  noClasses: "Du har ingen klasser endnu.",
   noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
+  noClasses: {
+    title: "Du har ingen klasser endnu",
+    text: "Når du får din første klasse, åbner den her.",
+  },
   seat: "Giv alle en plads",
   again: "Bland igen",
   waiting: (students: number) => `${students} elever venter på en plads.`,

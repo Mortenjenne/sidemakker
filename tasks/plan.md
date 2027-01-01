@@ -41,27 +41,29 @@ Tickets 5 to 11 are built in one go. [Building in the cloud](../docs/CLOUD.md) s
 
 **Status: approved by the user on 2026-12-31.** The user decided the order, and that all tickets are written now. The full text is only on GitHub. Read a ticket again before it is started, because we know more by then.
 
-| Ticket                                                                                                    | Size | Waits for |
-| --------------------------------------------------------------------------------------------------------- | ---- | --------- |
-| **My own classes**                                                                                        |      |           |
-| [21. Keep the teacher's page in small parts](https://github.com/Mortenjenne/sidemakker/issues/21)         | M    | Nothing   |
-| [22. Log in with my own password](https://github.com/Mortenjenne/sidemakker/issues/22)                    | M    | Nothing   |
-| [23. Confirm a new device with a code from my phone](https://github.com/Mortenjenne/sidemakker/issues/23) | M    | 22        |
-| [24. Switch class in a sidebar that folds away](https://github.com/Mortenjenne/sidemakker/issues/24)      | M    | 21 and 22 |
-| [25. Create a class by pasting names](https://github.com/Mortenjenne/sidemakker/issues/25)                | M    | 24        |
-| [26. Correct the students in a class](https://github.com/Mortenjenne/sidemakker/issues/26)                | M    | 25        |
-| [27. Share a class with a link and a QR code](https://github.com/Mortenjenne/sidemakker/issues/27)        | S    | 24        |
-| [28. Delete a class and everything about it](https://github.com/Mortenjenne/sidemakker/issues/28)         | S    | 24        |
-| **My own rules**                                                                                          |      |           |
-| [29. Decide who sits apart and who sits together](https://github.com/Mortenjenne/sidemakker/issues/29)    | M    | 24        |
-| [30. See which rules get in each other's way](https://github.com/Mortenjenne/sidemakker/issues/30)        | M    | 29        |
-| **Arrange by hand**                                                                                       |      |           |
-| [31. Move a student](https://github.com/Mortenjenne/sidemakker/issues/31)                                 | M    | 24        |
-| [32. Lock a student to a seat](https://github.com/Mortenjenne/sidemakker/issues/32)                       | S    | 31        |
-| [33. Move a table](https://github.com/Mortenjenne/sidemakker/issues/33)                                   | M    | 31        |
-| [34. Turn a table](https://github.com/Mortenjenne/sidemakker/issues/34)                                   | M    | 33        |
-| [35. Add and remove tables](https://github.com/Mortenjenne/sidemakker/issues/35)                          | M    | 33        |
-| [36. Go back to one of the last five plans](https://github.com/Mortenjenne/sidemakker/issues/36)          | M    | 35        |
+| Ticket                                                                                                          | Size | Waits for     |
+| --------------------------------------------------------------------------------------------------------------- | ---- | ------------- |
+| **My own classes**                                                                                              |      |               |
+| [21. Keep the teacher's page in small parts](https://github.com/Mortenjenne/sidemakker/issues/21)               | M    | Nothing       |
+| [22. Log in with my own password](https://github.com/Mortenjenne/sidemakker/issues/22)                          | M    | Nothing       |
+| [45. Give each teacher their own classes](https://github.com/Mortenjenne/sidemakker/issues/45)                  | M    | 22            |
+| [23. Confirm a new device with a code from my phone](https://github.com/Mortenjenne/sidemakker/issues/23)       | M    | 22 and 45     |
+| [44. Get a message when something is wrong with the login](https://github.com/Mortenjenne/sidemakker/issues/44) | M    | 23            |
+| [24. Switch class in a sidebar that folds away](https://github.com/Mortenjenne/sidemakker/issues/24)            | M    | 21, 22 and 45 |
+| [25. Create a class by pasting names](https://github.com/Mortenjenne/sidemakker/issues/25)                      | M    | 24            |
+| [26. Correct the students in a class](https://github.com/Mortenjenne/sidemakker/issues/26)                      | M    | 25            |
+| [27. Share a class with a link and a QR code](https://github.com/Mortenjenne/sidemakker/issues/27)              | S    | 24            |
+| [28. Delete a class and everything about it](https://github.com/Mortenjenne/sidemakker/issues/28)               | S    | 24            |
+| **My own rules**                                                                                                |      |               |
+| [29. Decide who sits apart and who sits together](https://github.com/Mortenjenne/sidemakker/issues/29)          | M    | 24            |
+| [30. See which rules get in each other's way](https://github.com/Mortenjenne/sidemakker/issues/30)              | M    | 29            |
+| **Arrange by hand**                                                                                             |      |               |
+| [31. Move a student](https://github.com/Mortenjenne/sidemakker/issues/31)                                       | M    | 24            |
+| [32. Lock a student to a seat](https://github.com/Mortenjenne/sidemakker/issues/32)                             | S    | 31            |
+| [33. Move a table](https://github.com/Mortenjenne/sidemakker/issues/33)                                         | M    | 31            |
+| [34. Turn a table](https://github.com/Mortenjenne/sidemakker/issues/34)                                         | M    | 33            |
+| [35. Add and remove tables](https://github.com/Mortenjenne/sidemakker/issues/35)                                | M    | 33            |
+| [36. Go back to one of the last five plans](https://github.com/Mortenjenne/sidemakker/issues/36)                | M    | 35            |
 
 **Stop and look:** after 23, 28, 30 and 36. The user tries what is built before the next group starts. No new ticket starts while three merged ones are waiting to be tried.
 

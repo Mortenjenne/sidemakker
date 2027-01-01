@@ -136,3 +136,19 @@ Ideas that weren't built:
 
 - A button that shows the password while you type it, because 20 characters are many on a phone.
 - A list of the devices that are logged in, with a button to log all of them out.
+
+## Ticket 45: each teacher has their own classes
+
+Run `pnpm db:migrate` and `pnpm build` first. Your account, your password and your classes are kept.
+
+1. Run `pnpm teacher` with another email, such as `kollega@example.com`. It says that this is a new account.
+2. Log in with it in a private window. The page says that there are no classes yet.
+3. In the same window, open http://localhost:3000/laerer?klasse=1. It is your class, so your colleague is told that the page doesn't exist.
+4. Load the page in your own window. You are still logged in, and everything is there.
+
+Not checked: a real phone, Safari, Firefox and a real screen reader.
+
+Ideas that weren't built:
+
+- A command that shows which accounts there are, without the passwords.
+- A command that closes the account of a teacher who leaves.

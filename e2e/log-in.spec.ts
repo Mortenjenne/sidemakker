@@ -1,5 +1,5 @@
 import { classOfItsOwn } from "./made-up";
-import { EMAIL, PASSWORD } from "./teacher";
+import { COLLEAGUE, EMAIL, PASSWORD, TEACHER_WITH_CLASS, THEIR_CLASS } from "./teacher";
 import { expect, test, type Page } from "./test";
 
 // The app checks two passwords at a time and turns the rest away. One test at a time in each of the
@@ -15,12 +15,14 @@ const logOut = (page: Page) => page.getByRole("button", { name: "Log ud" });
 const message = (page: Page) => page.getByRole("main").getByRole("alert");
 const planner = (page: Page) => page.getByRole("heading", { name: "Hvem sidder hvor?" });
 
-async function logIn(page: Page, address = "/laerer") {
+async function logIn(page: Page, address = "/laerer", who = EMAIL) {
   await page.goto(address);
-  await email(page).fill(EMAIL);
+  await email(page).fill(who);
   await box(page).fill(PASSWORD);
   await button(page).click();
-  await expect(planner(page)).toBeVisible();
+  await expect(logOut(page)).toBeVisible();
+  // Seen is not ready: a press before the scripts have arrived does nothing.
+  await page.waitForLoadState();
 }
 
 test("a wrong password gets a friendly answer, and the right one opens the class I asked for", async ({
@@ -134,6 +136,40 @@ test("a page on another site can't log anyone in, or log the teacher out", async
   }
   await page.goto("/laerer");
   await expect(planner(page)).toBeVisible();
+});
+
+test("a colleague has a page of their own, and can't open my class", async ({ page }) => {
+  await logIn(page, "/laerer", COLLEAGUE);
+  await expect(page.getByRole("heading")).toHaveText("Du har ingen klasser endnu");
+  for (const address of [await classOfItsOwn("Eksempel"), "/laerer?klasse=1"]) {
+    const response = await page.goto(address);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText("Alma")).toHaveCount(0);
+  }
+  await page.goto("/laerer");
+  await logOut(page).click();
+  await expect(email(page)).toBeVisible();
+});
+
+test("a colleague only sees their own class in the Plan and Elever sidebars", async ({
+  page,
+  hasTouch,
+}) => {
+  await logIn(page, "/laerer", TEACHER_WITH_CLASS);
+  await expect(page.getByRole("heading", { name: THEIR_CLASS, level: 1 })).toBeVisible();
+
+  const sidebar = page.getByRole("navigation", { name: "Klasser" });
+  async function checkSidebar() {
+    if (hasTouch) await page.getByRole("button", { name: "Klasser", exact: true }).click();
+    await expect(sidebar.getByRole("link")).toHaveText([THEIR_CLASS]);
+    if (hasTouch) await page.getByRole("button", { name: "Luk klasser" }).click();
+  }
+  await checkSidebar();
+  await page.getByRole("link", { name: "Elever", exact: true }).click();
+  await checkSidebar();
+  const foreign = await page.goto("/laerer?klasse=1&fane=elever");
+  expect(foreign?.status()).toBe(404);
+  await expect(page.getByText("Alma", { exact: true })).toHaveCount(0);
 });
 
 test.describe("before the JavaScript has arrived", () => {

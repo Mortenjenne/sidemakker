@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { Sql } from "postgres";
 import { inTime } from "./database";
 import { readEmail } from "./email";
@@ -19,7 +19,8 @@ const fingerprintOf = (text: string) => createHash("sha256").update(text).digest
 
 export type Typed = { email: string; password: string };
 type Answer = { key: string } | "wrong" | "busy";
-type Account = { email: string; password: string };
+/** A number of its own kind, so it can't be mixed up with the number of a class. */
+export type TeacherId = number & { readonly kind: "teacher" };
 
 /**
  * Gives the device a key of its own if both are right. It never tells which of them was wrong, not
@@ -45,35 +46,40 @@ export async function logIn(sql: Sql, typed: Typed, caller: string): Promise<Ans
 }
 
 async function keyFor(sql: Sql, typed: Typed): Promise<{ key: string } | null> {
-  const [teacher] = await sql<Account[]>`select email, password from teacher`;
-  // Just as much work when the email is wrong or there is no account, so the time doesn't tell.
+  const [teacher] = await sql<{ id: TeacherId; password: string }[]>`
+    select id, password from teacher where email = ${readEmail(typed.email)}`;
+  // Just as much work when nobody has that email, so the time doesn't tell who has an account.
   const stored = teacher?.password ?? NOBODYS_PASSWORD;
-  const isRightPassword = await isPassword(typed.password, stored);
-  const email = fingerprintOf(readEmail(typed.email) ?? "");
-  const isRightEmail = timingSafeEqual(email, fingerprintOf(teacher?.email ?? "nobody"));
-  if (!isRightPassword || !isRightEmail) return null;
+  if (!(await isPassword(typed.password, stored)) || !teacher) return null;
 
   const key = randomBytes(32).toString("base64url");
   // The password may have been changed since it was read. "for share" waits for a change that is on
   // its way, and then there is no such row and no new device.
   const added = await sql`
     with forgotten as (delete from devices where used_at <= now() - ${KEPT}::interval),
-      same as (select from teacher where password = ${stored} for share)
-    insert into devices (fingerprint) select ${fingerprintOf(key)} from same returning 1`;
+      same as (
+        select id from teacher where id = ${teacher.id} and password = ${stored} for share
+      )
+    insert into devices (fingerprint, teacher_id)
+    select ${fingerprintOf(key)}, id from same returning 1`;
   return added.length === 1 ? { key } : null;
 }
 
-/** One query, which also notes once a day that the device is still in use. */
-export async function isLoggedIn(sql: Sql, key: string): Promise<boolean> {
+/**
+ * Whose device this is, or null if it isn't logged in. One query, which also notes once a day that
+ * the device is still in use.
+ */
+export async function findTeacher(sql: Sql, key: string): Promise<TeacherId | null> {
   const fingerprint = fingerprintOf(key);
-  const found = await sql`
+  const [device] = await sql<{ teacherId: TeacherId | null }[]>`
     with noted as (
       update devices set used_at = now()
       where fingerprint = ${fingerprint}
         and used_at > now() - ${KEPT}::interval and used_at < now() - interval '1 day'
     )
-    select from devices where fingerprint = ${fingerprint} and used_at > now() - ${KEPT}::interval`;
-  return found.length === 1;
+    select teacher_id as "teacherId" from devices
+    where fingerprint = ${fingerprint} and used_at > now() - ${KEPT}::interval`;
+  return device?.teacherId ?? null;
 }
 
 export async function logOut(sql: Sql, key: string): Promise<void> {

@@ -1,0 +1,16 @@
+.empty {
+  display: grid;
+  gap: var(--space-s);
+  padding: clamp(var(--space-m), 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--desk-surface);
+}
+
+.empty h1 {
+  font-size: clamp(1.75rem, 1.25rem + 1.25vw, 2.5rem);
+}
+
+.empty p {
+  color: var(--quiet);
+}

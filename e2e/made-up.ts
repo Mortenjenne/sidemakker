@@ -11,6 +11,15 @@ async function inDatabase<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
   }
 }
 
+export async function makeClassForTeacher(email: string, name: string): Promise<void> {
+  await inDatabase(async (sql) => {
+    await sql`
+      insert into classes (name, room_id, teacher_id)
+      select ${name}, (select min(id) from rooms), id
+      from teacher where email = ${email}`;
+  });
+}
+
 /** A copy of one of the made-up classes, so tests that run at the same time don't share a plan. */
 export function classOfItsOwn(like: string, name = "Copy"): Promise<string> {
   return inDatabase(async (sql) => `/laerer?klasse=${await copyClass(sql, like, name)}`);
@@ -19,8 +28,8 @@ export function classOfItsOwn(like: string, name = "Copy"): Promise<string> {
 async function copyClass(sql: Sql, like: string, name = "Copy"): Promise<number> {
   const [original] = await sql<{ id: number }[]>`select id from classes where name = ${like}`;
   const [copy] = await sql<{ id: number }[]>`
-    insert into classes (name, room_id)
-    select ${name}, room_id from classes where id = ${original!.id} returning id`;
+    insert into classes (name, room_id, teacher_id)
+    select ${name}, room_id, teacher_id from classes where id = ${original!.id} returning id`;
   const from = original!.id;
   const to = copy!.id;
   await sql`

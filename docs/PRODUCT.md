@@ -12,7 +12,8 @@ All on 2026-12-30.
 
 ### People and access
 
-- **One teacher** uses the app to make seating plans. It is not a shared tool for a whole school.
+- **It starts with one teacher, and more may come later.** Changed by the user on 2027-01-01. It is still not a shared tool for a whole school. Each teacher then sees only their own classes and rules. Their accounts are made with the command on the server, so there is no sign-up page.
+- **Logging in takes two factors,** because the app holds data about children: a password, and on a new device six digits from an authenticator app. Passkeys can come later. Decided by the user on 2027-01-01. It must be in place before real names are used.
 - **The teacher manages many classes.** Each class has its own students and its own rules about who should and should not sit together.
 - **The teacher logs in with an email and a password.** The user decided on 2027-01-01 to add the email, so that a forgotten password can be sent by mail later. That isn't built yet. The password has at least 20 characters, and the teacher stays logged in on that device until they log out or haven't used it for 30 days. The 30 days are Claude's choice, on 2027-01-01.
 - **The students are 13-16 years old.** This makes their names and seats more sensitive.

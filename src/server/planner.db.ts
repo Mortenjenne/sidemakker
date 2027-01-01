@@ -2,21 +2,28 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
+import type { TeacherId } from "./login";
+import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
 
 let sql: postgres.Sql;
 let queries = 0;
+let me: TeacherId;
+let colleague: TeacherId;
 
 beforeAll(async () => {
   const url = await freshDatabase("sidemakker_planner_test");
   sql = postgres(url, { debug: () => void queries++, onnotice: () => {} });
+  me = await newTeacher(sql, "laerer@example.com");
+  colleague = await newTeacher(sql, "kollega@example.com");
 });
 afterAll(() => sql.end());
 
 /** A class of its own for each test, with names s1, s2 and so on. */
 async function newClass(size: number) {
   const [row] = await sql<{ id: number }[]>`
-    insert into classes (name, room_id) select 'Test', min(id) from rooms returning id`;
+    insert into classes (name, room_id, teacher_id)
+    select 'Test', min(id), ${me}::int from rooms returning id`;
   const students = await sql<{ id: string }[]>`
     insert into students (class_id, name)
     select ${row!.id}, 's' || i from generate_series(1, ${size}::int) i returning id`;
@@ -28,20 +35,20 @@ async function queriesToOpen(size: number) {
   const { id, students } = await newClass(size);
   await save(id, seat(students.slice(0, 24)));
   queries = 0;
-  expect((await loadPlanner(sql, id))?.students).toHaveLength(size);
+  expect((await loadPlanner(sql, me, id))?.students).toHaveLength(size);
   return queries;
 }
 
 const page = randomUUID();
 let number = 0;
 const save = (classId: number, seats: Seats, turn = { page, number: ++number }) =>
-  saveDraft(sql, { classId, seats, turn });
+  saveDraft(sql, me, { classId, seats, turn });
 
 const seat = (students: string[]) =>
   Array.from({ length: 24 }, (_, i): string | null => students[i] ?? null);
 
 test("the made-up class is ready to use after the migrations", async () => {
-  const planner = await loadPlanner(sql, 1);
+  const planner = await loadPlanner(sql, me, 1);
   expect(planner?.students).toHaveLength(24);
   expect(planner?.students.map(({ name }) => name).slice(-3)).toEqual(["Ægir", "Øyvind", "Åse"]);
   expect(planner?.tables).toHaveLength(12);
@@ -56,9 +63,9 @@ test("a saved plan is read back exactly as it was, and the newest one wins", asy
   const first = seat(students);
   const second = [null, ...first.slice(0, 23)];
   expect(await save(id, first)).toBe(true);
-  expect((await loadPlanner(sql, id))?.seats).toEqual(first);
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(first);
   expect(await save(id, second)).toBe(true);
-  expect((await loadPlanner(sql, id))?.seats).toEqual(second);
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(second);
 });
 
 test("a plan that can't be right is refused, and the old one is kept", async () => {
@@ -73,7 +80,7 @@ test("a plan that can't be right is refused, and the old one is kept", async () 
   expect(await save(id, [...good, null, null])).toBe(false);
   expect(await save(999_999, good)).toBe(false);
   await expect(save(id, seat(["not a student"]))).rejects.toThrow("uuid");
-  expect((await loadPlanner(sql, id))?.seats).toEqual(good);
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(good);
 });
 
 test("a save that was held up on the way doesn't replace a newer one from the same page", async () => {
@@ -82,10 +89,10 @@ test("a save that was held up on the way doesn't replace a newer one from the sa
   const newer = older.toReversed();
   expect(await save(id, newer, { page, number: 8 })).toBe(true);
   expect(await save(id, older, { page, number: 7 })).toBe(false);
-  expect((await loadPlanner(sql, id))?.seats).toEqual(newer);
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(newer);
   // Another page starts counting for itself, and the last one to save wins.
   expect(await save(id, older, { page: randomUUID(), number: 1 })).toBe(true);
-  expect((await loadPlanner(sql, id))?.seats).toEqual(older);
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(older);
 });
 
 test("a class with 2 students and one with 30 use the same three queries", async () => {
@@ -93,6 +100,29 @@ test("a class with 2 students and one with 30 use the same three queries", async
   expect(await queriesToOpen(30)).toBe(3);
 });
 
+test("a colleague can neither open nor change my class, and it looks as if it isn't there", async () => {
+  const { id, students } = await newClass(4);
+  const mine = seat(students);
+  await save(id, mine);
+  expect(await loadPlanner(sql, colleague, id)).toBe(null);
+  const turn = { page: randomUUID(), number: 1 };
+  expect(await saveDraft(sql, colleague, { classId: id, seats: mine.toReversed(), turn })).toBe(
+    false,
+  );
+  expect((await loadPlanner(sql, me, id))?.seats).toEqual(mine);
+});
+
+test("without a number I get my own first class, and someone without classes gets none", async () => {
+  expect((await loadPlanner(sql, me, null))?.classId).toBe(1);
+  expect(await loadPlanner(sql, colleague, null)).toBe(null);
+});
+
+test("a class without an owner is shown to nobody", async () => {
+  const { id } = await newClass(2);
+  await sql`update classes set teacher_id = null where id = ${id}`;
+  for (const teacher of [me, colleague]) expect(await loadPlanner(sql, teacher, id)).toBe(null);
+});
+
 test("a class that doesn't exist is no class", async () => {
-  expect(await loadPlanner(sql, 999_999)).toBe(null);
+  expect(await loadPlanner(sql, me, 999_999)).toBe(null);
 });

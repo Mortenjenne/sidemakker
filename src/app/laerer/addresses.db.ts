@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
@@ -5,7 +6,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { freshDatabase } from "../../../scripts/fresh-database.mjs";
 import { setTeacher } from "../../../scripts/teacher.mjs";
 import { database } from "../../server/database";
-import { isLoggedIn, logIn, logOut } from "../../server/login";
+import { findTeacher, logIn, logOut } from "../../server/login";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({
@@ -14,6 +15,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const EMAIL = "laerer@example.com";
+const COLLEAGUE = "kollega@example.com";
 const PASSWORD = "en lang sætning på dansk";
 /** What has to work without a login. Everything else is the teacher's, wherever it is. */
 const OPEN = [
@@ -39,20 +41,24 @@ const addresses = filesIn(join(src, "app")).filter((file) =>
 let sql: postgres.Sql;
 let newest: string;
 let old: string;
+/** A colleague who is logged in, and has no classes. */
+let colleague: string;
 
 beforeAll(async () => {
   const url = await freshDatabase("sidemakker_addresses_test");
   vi.stubEnv("DATABASE_URL", url);
   sql = postgres(url, { onnotice: () => {} });
   await setTeacher(sql, EMAIL, PASSWORD);
-  const logInFrom = async (caller: string) => {
-    const answer = await logIn(sql, { email: EMAIL, password: PASSWORD }, caller);
+  await setTeacher(sql, COLLEAGUE, PASSWORD);
+  const logInFrom = async (caller: string, email = EMAIL) => {
+    const answer = await logIn(sql, { email, password: PASSWORD }, caller);
     if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
     return answer.key;
   };
   old = await logInFrom("old");
   await logOut(sql, old);
   newest = await logInFrom("newest");
+  colleague = await logInFrom("colleague", COLLEAGUE);
 });
 afterAll(() => Promise.all([sql.end(), database().end()]));
 
@@ -62,16 +68,23 @@ function headersWith(key: string | null) {
   return headers;
 }
 
+/** A question about class 1 that every address understands: in the address, and as a plan. */
+const aboutClassOne = () => ({
+  search: { klasse: "1" },
+  plan: { classId: 1, seats: Array(24).fill(null), turn: { page: randomUUID(), number: 1 } },
+});
+
 /** What an address answers: "refused", or anything else. */
 async function answerOf(file: string, key: string | null): Promise<string[]> {
   const address = `../${file}`;
   const module = await import(/* @vite-ignore */ address);
   const headers = headersWith(key);
+  const { search, plan } = aboutClassOne();
   if (file.endsWith("page.tsx")) {
     asked.headers = headers;
     const page = module.default({
       params: Promise.resolve({}),
-      searchParams: Promise.resolve({ klasse: "1" }),
+      searchParams: Promise.resolve(search),
     });
     return [
       await page.then(
@@ -85,8 +98,10 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
   expect(methods, file).not.toEqual([]);
   return Promise.all(
     methods.map(async (method) => {
-      const body = method === "GET" || method === "HEAD" ? null : "{}";
-      const request = new Request("https://app.test/laerer", { method, headers, body });
+      const body = method === "GET" || method === "HEAD" ? null : JSON.stringify(plan);
+      headers.set("content-type", "application/json");
+      headers.set("content-length", String(body?.length ?? 0));
+      const request = new Request("https://app.test/laerer?klasse=1", { method, headers, body });
       const { status } = await module[method](request, { params: Promise.resolve({}) });
       return status === 401 ? "refused" : `answered ${status}`;
     }),
@@ -110,6 +125,29 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
     const allowed = await answerOf(file, newest);
     if (file.endsWith("page.tsx")) expect(allowed).toEqual(["opened"]);
     else expect(allowed).not.toContain("refused");
+  },
+);
+
+/** Everything that is stored about the classes. */
+const everything = () => sql`
+  select (select jsonb_agg(c order by id) from classes c) as classes,
+    (select jsonb_agg(d order by class_id) from drafts d) as drafts,
+    (select jsonb_agg(p order by class_id) from published p) as published`;
+
+test.each(addresses.filter((file) => !OPEN.includes(file)))(
+  "%s gives a colleague nothing from my class, and changes nothing in it",
+  async (file) => {
+    // The colleague asks before the owner, so an address that deletes can't hide a mistake.
+    const before = await everything();
+    for (const answer of await answerOf(file, colleague)) {
+      expect(["refused", "answered 404", "answered 409"], answer).toContain(answer);
+    }
+    expect([...(await everything())]).toEqual([...before]);
+    // The owner gets an answer to the same question. An address that doesn't understand it fails
+    // here, and then the question above must be made to fit it.
+    for (const answer of await answerOf(file, newest)) {
+      expect(["opened", "answered 200"], answer).toContain(answer);
+    }
   },
 );
 
@@ -138,8 +176,8 @@ test("logging in again on the same device takes its old key away", async () => {
   };
   const first = await logInWith(null);
   const second = await logInWith(first);
-  expect(await isLoggedIn(sql, first)).toBe(false);
-  expect(await isLoggedIn(sql, second)).toBe(true);
+  expect(await findTeacher(sql, first)).toBe(null);
+  expect(await findTeacher(sql, second)).not.toBe(null);
 });
 
 test("there is no other way in: a server action can be called through any page", async () => {
