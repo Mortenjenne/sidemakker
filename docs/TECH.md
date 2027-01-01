@@ -74,7 +74,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 - **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
 - **No component library,** as decided before. The app must not look like other apps.
 - **What happens to a plan is a reducer,** plain functions without React, in `src/app/laerer/plan.ts`. The screen only shows the result.
-- **The gate limits how long a file and a function may be,** so a page is split before it is too large: 200 lines for a file in `src` and 50 for a function, and 300 for tests and scripts. Empty lines and comments don't count, and `tryouts` is left out. A file over the limit is split. The limit isn't raised.
+- **The gate limits how long a file and a function may be,** so a page is split before it is too large: 200 lines for a file in `src` and 50 for a function, and 300 for tests and scripts. Empty lines and comments don't count, and `tryouts` and stylesheets are left out. A file over the limit is split. The limit isn't raised.
 
 ### The login: agreed on 2026-12-31, not built yet
 

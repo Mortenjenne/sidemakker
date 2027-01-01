@@ -10,29 +10,28 @@ type Props = {
   /** How many times the teacher has asked for a new plan. */
   presses: number;
   saving: Saving;
-  /** How many there are in the class, and how many of them have no seat. */
-  students: number;
-  waiting: number;
+  classSize: number;
+  withoutSeat: number;
   tables: readonly Table[];
   onSaveAgain: () => void;
 };
 
 /** Tells how it went: who has a seat, and whether the plan is saved. */
 export function Answer(props: Props) {
-  const { problem, presses, saving, students, waiting, tables, onSaveAgain } = props;
+  const { problem, presses, saving, classSize, withoutSeat, tables, onSaveAgain } = props;
   return (
     <div className={styles.answer}>
       {problem ? (
         <p role="alert" key={presses}>
-          {explain(problem, tables.length * 2, students)}
+          {explain(problem, tables.length * 2, classSize)}
         </p>
       ) : (
         <p role="status">
           {/* New words for every press, so a screen reader reads them again when they are the same. */}
           <span key={presses}>
-            {waiting > 0 ? teacherTexts.waiting(waiting) : describe(tables)}
+            {withoutSeat > 0 ? teacherTexts.waiting(withoutSeat) : describe(tables)}
           </span>{" "}
-          {waiting < students && saving !== "failed" && (
+          {withoutSeat < classSize && saving !== "failed" && (
             <span key={saving} className={saving === "saving" ? styles.saving : undefined}>
               {teacherTexts[saving]}
             </span>

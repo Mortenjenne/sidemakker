@@ -48,8 +48,8 @@ export function Planner({ page, ...data }: Props) {
           problem={plan.problem}
           presses={plan.presses}
           saving={plan.saving}
-          students={students.length}
-          waiting={waiting.length}
+          classSize={students.length}
+          withoutSeat={waiting.length}
           tables={seated}
           onSaveAgain={saveAgain}
         />

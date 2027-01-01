@@ -19,6 +19,7 @@ type Props = {
 
 /** How it went the last time, and with which plan. It says nothing about a newer one. */
 type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
+type Went = Attempt["went"] | "not tried";
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing({ seats, inOrder, published, hasChanged, onPublished }: Props) {
@@ -72,14 +73,14 @@ export function Publishing({ seats, inOrder, published, hasChanged, onPublished 
   );
 }
 
-function whatStudentsSee(went: Attempt["went"] | "not tried", hasCode: boolean): string {
+function whatStudentsSee(went: Went, hasCode: boolean): string {
   if (went === "well") return teacherTexts.visible;
   if (went === "refused") return teacherTexts.notPublished;
   if (went === "unknown") return teacherTexts.maybePublished;
   return hasCode ? teacherTexts.outdated : teacherTexts.hidden;
 }
 
-const isWrong = (went: Attempt["went"] | "not tried") => went === "refused" || went === "unknown";
+const isWrong = (went: Went) => went === "refused" || went === "unknown";
 
 const whatToPress = (hasCode: boolean) =>
   hasCode ? teacherTexts.publishAgain : teacherTexts.publish;
