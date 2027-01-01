@@ -55,7 +55,7 @@ Start fresh agents at the same time. Give them the issue and the diff, not your 
 
 If an agent can't be started by name, start an ordinary fresh agent and tell it to follow the file in `.claude/agents/`.
 
-Fix everything marked Critical, High or Required, then have the fixes reviewed again. The same goes for any code you change later, for example to make the gate green. After three rounds without agreement, stop and ask the user.
+Fix everything marked Critical, High or Required, then check the fixes yourself: a test that fails without the fix, `pnpm check`, and a look at everything that changed since the review. Don't ask the agents again. The same goes for any code you change later, for example to make the gate green. If you don't agree with a serious finding, or can't fix it, stop and ask the user.
 
 ## 6. Open the pull request
 
@@ -70,7 +70,7 @@ On the user's computer, `pnpm deliver` does steps 6 and 7 and moves the card: `d
 - Don't wait for the user, unless the third rule at the top says so.
 - Look again for an open `red-night` issue just before you merge, because an old green gate doesn't know about it. Use the label `fixes-red-night` only on the pull request that fixes it.
 - If main has moved, bring your branch up to date and wait for the gate again.
-- Merge exactly the commit you checked last. Only bringing in main doesn't need a new review, unless you had to solve a conflict.
+- Merge exactly the commit you checked last. Only bringing in main doesn't need a new check, unless you had to solve a conflict.
 - Never go around the gate, and never change a rule on GitHub.
 - After the merge, check that the author's email on main ends in `@users.noreply.github.com`. If it doesn't, stop merging and tell the user, without repeating the address.
 

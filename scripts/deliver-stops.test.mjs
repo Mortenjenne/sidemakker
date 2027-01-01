@@ -13,7 +13,7 @@ test("nothing that came after the review gets through, except main itself", asyn
   await assert.rejects(send({ reviewed: "HEAD" }), /Add --reviewed/);
   const before = git("rev-parse", "HEAD");
   commit("sneaky");
-  await assert.rejects(send(), /Have it reviewed again/);
+  await assert.rejects(send(), /Check it, and give the newest commit/);
 
   // Hidden in the merge with main.
   git("reset", "--quiet", "--hard", before);
@@ -21,7 +21,7 @@ test("nothing that came after the review gets through, except main itself", asyn
   git("fetch", "--quiet");
   git("merge", "--quiet", "--no-commit", "--no-ff", "origin/main");
   commit("sneaky");
-  await assert.rejects(send(), /Have it reviewed again/);
+  await assert.rejects(send(), /Check it, and give the newest commit/);
 
   // Another branch than main.
   git("reset", "--quiet", "--hard", before);
@@ -29,7 +29,7 @@ test("nothing that came after the review gets through, except main itself", asyn
   commit("sneaky");
   git("switch", "--quiet", "ticket-26");
   git("merge", "--quiet", "--no-edit", "elsewhere");
-  await assert.rejects(send(), /Have it reviewed again/);
+  await assert.rejects(send(), /Check it, and give the newest commit/);
   assert.deepEqual([hub.pulls, hub.merged], [[], []]);
 });
 

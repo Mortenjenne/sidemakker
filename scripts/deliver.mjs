@@ -1,7 +1,8 @@
 // Takes a finished branch through the pull request and the gate to main, and moves its card:
 //   pnpm deliver --reviewed COMMIT --text FILE
 //   pnpm deliver 61 63 --title "..." --reviewed COMMIT --text FILE     when the user wants two on one
-// COMMIT is the last one the reviewers saw. FILE is the text of the pull request, after the template.
+// COMMIT is the last one that was checked, by the reviewers or after their review. FILE is the text
+// of the pull request, after the template.
 // If it stops, fix what it says and run it again: it goes on from there. Needs the user's own `gh`.
 import { readFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
@@ -121,11 +122,13 @@ function readBranch(git, tickets) {
 /** Gives a check that stops when the branch holds anything that the reviewers haven't seen. */
 function reviewCheck(git, reviewed) {
   if (!/^[0-9a-f]{7,40}$/.test(reviewed ?? ""))
-    stop("Which commit did the reviewers see last? Add --reviewed COMMIT.");
+    stop("Which commit was checked last? Add --reviewed COMMIT.");
   const seen = git("rev-parse", "--verify", `${reviewed}^{commit}`);
   return () => {
     if (!isOnlyMainSince(git, seen, headOf(git)))
-      stop(`Something has changed since ${reviewed} was reviewed. Have it reviewed again.`);
+      stop(
+        `Something has changed since ${reviewed} was reviewed. Check it, and give the newest commit.`,
+      );
   };
 }
 
@@ -219,7 +222,7 @@ function bringInMain(git) {
     git("merge", "--no-edit", "origin/main");
   } catch {
     git("merge", "--abort");
-    stop("Main has changed the same lines. Bring it in by hand, and have that reviewed.");
+    stop("Main has changed the same lines. Bring it in by hand, and check the result.");
   }
 }
 

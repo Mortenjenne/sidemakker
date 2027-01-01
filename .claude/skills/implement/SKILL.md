@@ -9,8 +9,8 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Before you change behaviour, call the Skill tool with "tdd".
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly, only the tests that the change touches while you build, and the full test suite once before the review. `docs/QUALITY.md` says which, under "Which tests to run while building".
 
 Once done, commit your work to the current branch. Never commit to main: make a branch for the ticket first.
 
-Then call the Skill tool with "two-axis-review" to review all commits made in this session. Commit any fixes on top.
+Then call the Skill tool with "two-axis-review" to review all commits made in this session, and start the `security-auditor` at the same time if the change is risky. Once is enough: fix what matters, check the fixes yourself, and commit them on top. Don't ask the agents again.
