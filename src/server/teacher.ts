@@ -2,6 +2,7 @@ import { callerOf } from "./caller";
 import { database, inTime } from "./database";
 import { LONGEST_EMAIL } from "./email";
 import { isLoggedIn, logIn, logOut, type Typed } from "./login";
+import { logFailure } from "./log";
 
 /** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
 const LONG = 400 * 24 * 60 * 60;
@@ -41,8 +42,9 @@ export async function letIn(
 ): Promise<{ cookie: string } | "wrong" | "busy"> {
   const answer = await logIn(database(), typed, callerOf(headers));
   if (typeof answer === "string") return answer;
-  // The device gets a new key, so nobody needs the one it had.
-  await forget(headers);
+  // The device gets a new key, so nobody needs the one it had. If this fails, that one is forgotten
+  // after 30 days, and the teacher still gets in.
+  await forget(headers).catch((error: unknown) => logFailure("Forgetting an old key", error));
   const { name, rules } = cookieFor(headers);
   return { cookie: `${name}=${answer.key}; Max-Age=${LONG}; Path=/; ${rules}` };
 }
