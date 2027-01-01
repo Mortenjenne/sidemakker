@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
-import { setTeacher } from "../../scripts/teacher.mjs";
 import type { TeacherId } from "./login";
+import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
 
 let sql: postgres.Sql;
@@ -14,17 +14,10 @@ let colleague: TeacherId;
 beforeAll(async () => {
   const url = await freshDatabase("sidemakker_planner_test");
   sql = postgres(url, { debug: () => void queries++, onnotice: () => {} });
-  me = await newTeacher("laerer@example.com");
-  colleague = await newTeacher("kollega@example.com");
+  me = await newTeacher(sql, "laerer@example.com");
+  colleague = await newTeacher(sql, "kollega@example.com");
 });
 afterAll(() => sql.end());
-
-/** Makes an account with the command, and gives its number. */
-async function newTeacher(email: string): Promise<TeacherId> {
-  await setTeacher(sql, email, "en lang kode kun til test");
-  const [teacher] = await sql<{ id: TeacherId }[]>`select id from teacher where email = ${email}`;
-  return teacher!.id;
-}
 
 /** A class of its own for each test, with names s1, s2 and so on. */
 async function newClass(size: number) {

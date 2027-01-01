@@ -12,14 +12,14 @@ import { readPlan } from "./read-plan";
 export async function answerPlan(
   what: string,
   request: Request,
-  work: (teacher: TeacherId, plan: NewPlan) => Promise<string | boolean | null>,
+  work: (teacherId: TeacherId, plan: NewPlan) => Promise<string | boolean | null>,
 ): Promise<Response> {
   try {
-    const teacher = await teacherFrom(request.headers);
-    if (teacher === null) return Response.json(null, { status: 401 });
+    const teacherId = await teacherFrom(request.headers);
+    if (teacherId === null) return Response.json(null, { status: 401 });
     const plan = await readPlan(request);
     if (!plan) return Response.json(null, { status: 400 });
-    const answer = await inTime(work(teacher, plan));
+    const answer = await inTime(work(teacherId, plan));
     return Response.json(answer, { status: answer ? 200 : 409 });
   } catch (error) {
     logFailure(what, error);

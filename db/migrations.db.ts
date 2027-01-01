@@ -6,6 +6,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { emptyDatabase, freshDatabase } from "../scripts/fresh-database.mjs";
 import { migrate, migrationFiles } from "../scripts/migrate.mjs";
+import { setTeacher } from "../scripts/teacher.mjs";
 
 let sql: postgres.Sql;
 
@@ -63,8 +64,35 @@ test("the teacher who is there already keeps the password, the devices and every
     const owners = await old`select distinct teacher_id as id from ${old(table)}`;
     expect([...owners], table).toEqual([{ id: teacher?.id }]);
   }
-  // The version before this one may come back, and must still be able to log someone in.
+  await old.end();
+});
+
+/** What the command did in the version before. It may come back, and has to work all the same. */
+const commandBefore = (old: postgres.Sql, email: string) =>
+  old.begin(async (tx) => {
+    await tx`insert into teacher (email, password) values (${email}, '$argon2id$new')
+      on conflict (id) do update set email = excluded.email, password = excluded.password`;
+    await tx`delete from devices`;
+  });
+
+test("the version before this one can still log someone in and set a new password", async () => {
+  const old = await beforeOwners("sidemakker_way_back_test");
+  await commandBefore(old, "laerer@example.com");
+  await migrate(old);
   await old`insert into devices (fingerprint) values (sha256('from the version before'))`;
+  for (const email of ["laerer@example.com", "ny-adresse@example.com"]) {
+    await commandBefore(old, email);
+    expect([...(await old`select id, email from teacher`)]).toEqual([{ id: 1, email }]);
+  }
+  await old.end();
+});
+
+test("a first account that was made by the version before still gets the classes", async () => {
+  const old = await beforeOwners("sidemakker_forward_again_test");
+  await migrate(old);
+  await commandBefore(old, "laerer@example.com");
+  expect(await setTeacher(old, "laerer@example.com", "en lang kode kun til test")).toBe("changed");
+  expect([...(await old`select distinct teacher_id as id from classes`)]).toEqual([{ id: 1 }]);
   await old.end();
 });
 

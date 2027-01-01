@@ -92,9 +92,9 @@ export type NewPlan = {
 };
 
 /**
- * Saves the whole plan in one go, or nothing at all. Says no to a plan for a class that isn't the
- * teacher's own, with someone from another class, the same student twice or another number of seats than the room has, and to one that
- * arrives after a newer one from the same page.
+ * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
+ * and to a plan with someone from another class, the same student twice or another number of seats
+ * than the room has. And to one that arrives after a newer one from the same page.
  */
 export async function saveDraft(
   sql: ISql,

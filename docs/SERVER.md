@@ -91,6 +91,8 @@ docker exec -it sidemakker node scripts/teacher.mjs
 
 Run it once for each teacher. The first account gets the made-up classes, and each teacher only sees their own. With an email that has an account already, the same command sets a new password, for example when the old one is forgotten or someone else has seen it. That teacher's devices then have to log in again. The command tells which of the two it did, so a misspelled email is noticed.
 
+A new email is always a new account, and never closes the old one. If someone has seen a password, set a new one with the same email. Check the email of the very first account well, because it gets the classes and there is no command yet for moving them.
+
 **When the login replaces the shared password (once)**
 
 1. Let the version with the login go live, and make the account at once. Until then nobody can open the teacher's page. Students notice nothing.
@@ -109,12 +111,12 @@ Go through all of this guide once more, also what can wait while the classes are
 
 ## If something is wrong
 
-| What                            | Do this                                                                                                                                               |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                     |
-| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teachers' accounts" |
-| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back                                                                                         |
-| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                         |
-| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                      |
+| What                            | Do this                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                                                       |
+| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teachers' accounts"                                   |
+| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher |
+| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                           |
+| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                        |
 
 A change to the database must also work with the version before it, because that is the one that comes back. So first add, and remove only in a later version.

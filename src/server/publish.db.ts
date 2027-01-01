@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
-import { setTeacher } from "../../scripts/teacher.mjs";
 import { isFree } from "../room/placing";
 import { isClassCode } from "./class-code";
 import type { TeacherId } from "./login";
+import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
 import { publish } from "./publish";
 import { loadPublishedPlan } from "./published-plan";
@@ -21,16 +21,9 @@ beforeAll(async () => {
   sql = postgres(url, quiet);
   const asStudent = url.replace("//postgres@", "//sidemakker_student@");
   student = postgres(asStudent, { ...quiet, debug: () => void queries++ });
-  me = await newTeacher("laerer@example.com");
+  me = await newTeacher(sql, "laerer@example.com");
 });
 afterAll(() => Promise.all([sql.end(), student.end()]));
-
-/** Makes an account with the command, and gives its number. */
-async function newTeacher(email: string): Promise<TeacherId> {
-  await setTeacher(sql, email, "en lang kode kun til test");
-  const [teacher] = await sql<{ id: TeacherId }[]>`select id from teacher where email = ${email}`;
-  return teacher!.id;
-}
 
 const page = randomUUID();
 let number = 0;
@@ -101,7 +94,7 @@ test("a plan that can't be right is not published, and the old one stays", async
 });
 
 test("a colleague can't publish my class, and the students still see my plan", async () => {
-  const colleague = await newTeacher("kollega@example.com");
+  const colleague = await newTeacher(sql, "kollega@example.com");
   const seats = await seatsFor(1);
   const code = (await publishFor(1, seats))!;
   const before = await loadPublishedPlan(student, code);

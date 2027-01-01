@@ -17,17 +17,17 @@ export async function setTeacher(sql, email, password) {
     await tx`lock table teacher in share row exclusive mode`;
     const [known] = await tx`
       update teacher set password = ${locked} where email = ${email} returning id`;
-    if (known) {
-      // Also those without an owner, from an older version, because nobody knows whose they are.
-      await tx`delete from devices where teacher_id = ${known.id} or teacher_id is null`;
-      return "changed";
+    // Also the devices without an owner, from an older version, because nobody knows whose they are.
+    if (known) await tx`delete from devices where teacher_id = ${known.id} or teacher_id is null`;
+    else {
+      await tx`insert into teacher (id, email, password)
+        values (nextval('teacher_numbers'), ${email}, ${locked})`;
     }
-    const [{ isFirst }] = await tx`select not exists (select from teacher) as "isFirst"`;
-    const [made] = await tx`
-      insert into teacher (email, password) values (${email}, ${locked}) returning id`;
-    // The made-up classes were there before any teacher was.
-    if (isFirst) await tx`update classes set teacher_id = ${made.id} where teacher_id is null`;
-    return "made";
+    // The made-up classes were there before any teacher. With only one, there is no doubt whose
+    // they are.
+    await tx`update classes set teacher_id = (select id from teacher)
+      where teacher_id is null and (select count(*) from teacher) = 1`;
+    return known ? "changed" : "made";
   });
 }
 
@@ -84,9 +84,9 @@ async function run() {
   const { email, password } = process.stdin.isTTY ? await ask() : await read();
   const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
-    const went = await setTeacher(sql, email, password);
+    const outcome = await setTeacher(sql, email, password);
     console.log(
-      went === "made"
+      outcome === "made"
         ? "This is a new account. If you meant an old one, check the email and try again."
         : "The new password is set. That teacher's devices have to log in again.",
     );

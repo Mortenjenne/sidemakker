@@ -4,4 +4,4 @@ import { answerPlan } from "../answer-plan";
 
 /** Saves the teacher's plan. */
 export const POST = (request: Request) =>
-  answerPlan("Saving a plan", request, (teacher, plan) => saveDraft(database(), teacher, plan));
+  answerPlan("Saving a plan", request, (teacherId, plan) => saveDraft(database(), teacherId, plan));

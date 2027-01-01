@@ -132,16 +132,17 @@ const everything = () => sql`
 test.each(addresses.filter((file) => !OPEN.includes(file)))(
   "%s gives a colleague nothing from my class, and changes nothing in it",
   async (file) => {
-    // The owner gets an answer first. An address that doesn't understand the question fails here,
-    // and then the question above must be made to fit it.
-    for (const answer of await answerOf(file, newest)) {
-      expect(["opened", "answered 200"], answer).toContain(answer);
-    }
+    // The colleague asks first, while the class is surely there.
     const before = await everything();
     for (const answer of await answerOf(file, colleague)) {
       expect(["refused", "answered 404", "answered 409"], answer).toContain(answer);
     }
     expect([...(await everything())]).toEqual([...before]);
+    // The owner gets an answer to the same question. An address that doesn't understand it fails
+    // here, and then the question above must be made to fit it.
+    for (const answer of await answerOf(file, newest)) {
+      expect(["opened", "answered 200"], answer).toContain(answer);
+    }
   },
 );
 
