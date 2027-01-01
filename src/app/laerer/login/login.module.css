@@ -159,6 +159,11 @@
   cursor: pointer;
 }
 
+.again:active {
+  color: var(--ink);
+  transform: scale(0.97);
+}
+
 /* The desk shakes its head, as an answer to a wrong password or code. */
 .refused {
   animation: shake 380ms var(--ease-out);
@@ -183,6 +188,10 @@
 
   .refused {
     animation: none;
+  }
+
+  .again:active {
+    transform: none;
   }
 
   .desk label {

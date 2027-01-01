@@ -4,6 +4,8 @@ import { Secret, TOTP } from "otpauth";
 
 /** What every authenticator app expects. */
 const CODE = { algorithm: "SHA1", digits: 6, period: 30 };
+/** How long each code is shown, in milliseconds. */
+export const SHOWN_FOR = CODE.period * 1_000;
 /** How many codes before and after the one right now are accepted, because clocks differ. */
 const NEIGHBOURS = 1;
 

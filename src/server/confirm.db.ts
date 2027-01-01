@@ -211,3 +211,25 @@ test("a student who guesses without a break can't keep a known device out", asyn
   expect(stranger).toBe("busy");
   await Promise.all(guesses);
 });
+
+test("a new phone or a new password starts the count of wrong codes again", async () => {
+  for (const change of [
+    () => setTeacher(sql, ME.email, null, phone()),
+    () => setTeacher(sql, ME.email, ME.password, null),
+  ]) {
+    const waiting = await ask();
+    for (let i = 0; i < 5; i++) await confirm(waiting, wrongCode());
+    expect(await confirm(waiting, codeAt())).toBe("pause");
+    await change();
+    await sql`update teacher set last_step = 0`;
+    expect(await confirm(await ask(), codeAt())).toHaveProperty("key");
+  }
+});
+
+test("typing a code just as the phone is replaced never makes either of them fail", async () => {
+  for (let i = 0; i < 12; i++) {
+    const waiting = await ask();
+    await sql`update teacher set last_step = 0`;
+    await Promise.all([confirm(waiting, codeAt()), setTeacher(sql, ME.email, null, phone())]);
+  }
+});

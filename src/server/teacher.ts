@@ -1,8 +1,8 @@
 import { callerOf } from "./caller";
 import { database, inTime } from "./database";
-import { confirmDevice, MINUTES_TO_CONFIRM } from "./confirm";
+import { type CodeProblem, confirmDevice, MINUTES_TO_CONFIRM } from "./confirm";
 import { LONGEST_EMAIL } from "./email";
-import { findTeacher, logIn, logOut, type TeacherId, type Typed } from "./login";
+import { findTeacher, logIn, type LoginProblem, logOut, type TeacherId, type Typed } from "./login";
 import { logFailure } from "./log";
 
 /** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
@@ -49,7 +49,7 @@ export async function teacherFrom(headers: Headers): Promise<TeacherId | null> {
 export async function letIn(
   headers: Headers,
   typed: Typed,
-): Promise<{ cookies: string[] } | "wrong" | "busy" | "phone"> {
+): Promise<{ cookies: string[] } | LoginProblem> {
   const device = keyIn(headers, "-known");
   const answer = await logIn(database(), typed, callerOf(headers), device);
   if (typeof answer === "string") return answer;
@@ -63,7 +63,7 @@ export async function letIn(
 export async function letInWithCode(
   headers: Headers,
   code: string,
-): Promise<{ cookies: string[] } | "code" | "pause" | "late"> {
+): Promise<{ cookies: string[] } | CodeProblem> {
   const waiting = keyIn(headers, "-waiting");
   if (waiting === null) return "late";
   const before = keyIn(headers, "-known");

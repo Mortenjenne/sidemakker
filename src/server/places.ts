@@ -9,15 +9,19 @@ export class Places {
   readonly #strangers = new Set<string>();
   #known = 0;
 
-  /** One address gets one place, so a guesser can't take them all. Null is a known device. */
-  async use<Found>(stranger: string | null, check: () => Promise<Found>): Promise<Found | "busy"> {
-    if (this.#strangers.size + this.#known >= PLACES) return "busy";
-    if (stranger === null) {
-      this.#known++;
-      return check().finally(() => this.#known--);
-    }
-    if (this.#strangers.has(stranger) || this.#strangers.size >= FOR_STRANGERS) return "busy";
-    this.#strangers.add(stranger);
-    return check().finally(() => this.#strangers.delete(stranger));
+  async forKnown<Found>(check: () => Promise<Found>): Promise<Found | "busy"> {
+    if (this.#isFull()) return "busy";
+    this.#known++;
+    return check().finally(() => this.#known--);
   }
+
+  /** One address gets one place, so a guesser can't take them all. */
+  async forStranger<Found>(address: string, check: () => Promise<Found>): Promise<Found | "busy"> {
+    const isTaken = this.#strangers.has(address) || this.#strangers.size >= FOR_STRANGERS;
+    if (isTaken || this.#isFull()) return "busy";
+    this.#strangers.add(address);
+    return check().finally(() => this.#strangers.delete(address));
+  }
+
+  #isFull = () => this.#strangers.size + this.#known >= PLACES;
 }

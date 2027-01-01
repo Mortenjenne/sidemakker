@@ -4,10 +4,12 @@ import { Writable } from "node:stream";
 import { renderUnicodeCompact } from "uqr";
 import { readEmail } from "../src/server/email.ts";
 import { problemWith } from "../src/server/password.ts";
-import { addressOf, lockKey, newKey, stepOf } from "../src/server/phone.ts";
+import { addressOf, lockKey, newKey, SHOWN_FOR, stepOf } from "../src/server/phone.ts";
 
 /** An hour to each side. Only used to tell a wrong clock from a wrong code. */
 const FAR = 120;
+/** Someone who types slowly can be a few codes behind. That says nothing about the clock. */
+const SLOW = 3;
 
 /**
  * Asks for what is missing, without showing the password. `find` tells what there is already for an
@@ -37,7 +39,13 @@ function conversation(input, output) {
       done();
     },
   });
-  const typed = createInterface({ input, output: screen, terminal: true });
+  const typed = createInterface({
+    input,
+    output: screen,
+    terminal: true,
+    // Or the arrow up would bring the password back at the next question, where it can be seen.
+    historySize: 0,
+  });
   const stop = new AbortController();
   typed.on("SIGINT", () => stop.abort(new Error("It was stopped")));
   const question = (text) => typed.question(text, { signal: stop.signal });
@@ -90,13 +98,20 @@ async function connectPhone(talk, email) {
     // The code is used now, so it can't be used again to log in.
     if (step !== null) return { locked, step };
     const far = stepOf(key, code, now, FAR);
-    if (far !== null) throw new Error(aboutClocks(far * 30_000 - now));
-    talk.say("That isn't the right code. Wait for the next one, and try again.");
+    const apart = far === null ? 0 : far - Math.floor(now / SHOWN_FOR);
+    if (Math.abs(apart) > SLOW) throw new Error(aboutClocks(apart * SHOWN_FOR));
+    talk.say(
+      "That isn't the right code. Wait for the next one, and try again. " +
+        `The clock here says ${new Date(now).toTimeString().slice(0, 8)} (${timeZone()}). ` +
+        "If the phone's is different, set both to the right time first.",
+    );
   }
 }
 
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 function aboutClocks(apart) {
-  const minutes = Math.max(1, Math.round(Math.abs(apart) / 60_000));
+  const minutes = Math.round(Math.abs(apart) / 60_000);
   return (
     `The clock here is about ${minutes} min ${apart > 0 ? "behind" : "ahead of"} the phone's. ` +
     "Set both to the right time, or no code will work"

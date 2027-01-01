@@ -116,7 +116,7 @@ async function talk(play: (person: Talk) => Promise<void>) {
   if (outcome.status === "rejected") return { said: person.said, stopped: String(outcome.reason) };
   const { email, password, phone } = outcome.value;
   if (password !== null || phone !== null) await setTeacher(sql, email, password, phone);
-  return { said: person.said, ...outcome.value };
+  return { said: person.said, stopped: undefined, ...outcome.value };
 }
 
 const keyIn = (said: string) => /type this key in the app: ([A-Z2-7 ]+)/.exec(said)![1]!;
@@ -188,4 +188,30 @@ test("without a phone the command says so, and a key that can't be right is refu
   expect(without).toMatchObject({ code: 0, said: expect.stringContaining("No phone") });
   const wrong = await command("fem helt tilfældige ord her\nABC\n", email);
   expect(wrong).toMatchObject({ code: 1, said: expect.stringContaining("phone's key") });
+});
+
+test("the arrow up never brings the password back on the screen", async () => {
+  const password = "fem helt tilfældige ord her";
+  const { said } = await talk(async (person) => {
+    await person.answer("Email: ", "pil@example.com");
+    await person.answer("(it isn't shown): ", password);
+    await person.answer("once more: ", password);
+    await person.answer(DIGITS, "\u001b[A");
+    await person.answer(DIGITS, (text) => codeFor(text));
+  });
+  expect(said).not.toContain(password);
+});
+
+test("a wrong code is asked for again, and the clock here is shown to compare with", async () => {
+  const { said, stopped } = await talk(async (person) => {
+    await person.answer("Email: ", "langsom@example.com");
+    await person.answer("(it isn't shown): ", "fem helt tilfældige ord her");
+    await person.answer("once more: ", "fem helt tilfældige ord her");
+    // Two codes ago, by someone who types slowly. And from a clock that is hours away.
+    await person.answer(DIGITS, (text) => codeFor(text, -60_000));
+    await person.answer(DIGITS, (text) => codeFor(text, 3 * 60 * 60_000));
+    await person.answer(DIGITS, (text) => codeFor(text));
+  });
+  expect(stopped).toBe(undefined);
+  expect(said.match(/The clock here says \d\d:\d\d:\d\d/g)).toHaveLength(2);
 });

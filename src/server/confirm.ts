@@ -11,6 +11,7 @@ export const MINUTES_TO_CONFIRM = 10;
 
 /** The key that is logged in, and the one that says the device is known. */
 type Confirmed = { key: string; device: string };
+export type CodeProblem = "code" | "pause" | "late";
 type Asker = { id: TeacherId; phone: string; lastStep: number };
 
 /**
@@ -23,8 +24,10 @@ export async function confirmDevice(
   waiting: string,
   code: string,
   device: string | null,
-): Promise<Confirmed | "code" | "pause" | "late"> {
+): Promise<Confirmed | CodeProblem> {
   return sql.begin(async (tx) => {
+    // The command locks the whole table. Asked for first, so the two never wait for each other.
+    await tx`lock table teacher in row exclusive mode`;
     const teacher = await whoWaits(tx, fingerprintOf(waiting));
     if (!teacher) return "late";
     const [wrong] = await tx<{ count: number }[]>`
@@ -40,7 +43,7 @@ export async function confirmDevice(
     }
     await tx`update teacher set last_step = ${step} where id = ${teacher.id}`;
     await tx`delete from waiting_devices where fingerprint = ${fingerprintOf(waiting)}`;
-    return know(tx, teacher.id, device);
+    return rememberDevice(tx, teacher.id, device);
   });
 }
 
@@ -63,7 +66,7 @@ async function whoWaits(tx: TransactionSql, fingerprint: Buffer): Promise<Asker 
  * The browser gets a new key, because someone could have copied the one it had before the code was
  * typed. Colleagues who are known on the same computer move along to the new one.
  */
-async function know(
+async function rememberDevice(
   tx: TransactionSql,
   teacher: TeacherId,
   before: string | null,

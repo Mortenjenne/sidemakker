@@ -41,6 +41,8 @@ export async function setTeacher(sql, email, password, phone) {
 async function forgetDevices(tx, teacher) {
   await tx`delete from known_devices where teacher_id = ${teacher}`;
   await tx`delete from waiting_devices where teacher_id = ${teacher}`;
+  // Or the teacher would still have to wait, with a phone that works.
+  await tx`delete from wrong_codes where teacher_id = ${teacher}`;
   // Also the ones without an owner, from an older version, because nobody knows whose they are.
   await tx`delete from devices where teacher_id = ${teacher} or teacher_id is null`;
 }

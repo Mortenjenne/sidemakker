@@ -16,7 +16,8 @@ const KEPT = "30 days";
 export type Typed = { email: string; password: string };
 /** A key that is logged in, or one that only waits for a code. */
 type LetIn = { key: string } | { waiting: string };
-type Answer = LetIn | "wrong" | "busy" | "phone";
+export type LoginProblem = "wrong" | "busy" | "phone";
+type Answer = LetIn | LoginProblem;
 /** A number of its own kind, so it can't be mixed up with the number of a class. */
 export type TeacherId = number & { readonly kind: "teacher" };
 
@@ -38,7 +39,8 @@ export async function logIn(
     if (typed.password.length > LONGEST_PASSWORD) return null;
     const known = device === null ? null : await inTime(findKnown(sql, typed.email, device));
     // Or a database that has gone silent would keep the place for ever.
-    return places.use(known === null ? caller : null, () => inTime(keyFor(sql, typed, known)));
+    const check = () => inTime(keyFor(sql, typed, known));
+    return known === null ? places.forStranger(caller, check) : places.forKnown(check);
   });
   return answer ?? "wrong";
 }

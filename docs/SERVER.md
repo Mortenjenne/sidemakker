@@ -91,7 +91,7 @@ docker exec -it sidemakker node scripts/teacher.mjs
 
 Run it once for each teacher. The first account gets the made-up classes, and each teacher only sees their own. With an email that has an account already, the same command sets a new password, for example when the old one is forgotten or someone else has seen it, or connects another phone when the old one is lost. Press Enter at the password to keep it. That teacher's devices then have to log in again, with a code. The command tells which of the two it did, so a misspelled email is noticed.
 
-If an account was made while an older version was back, run the command once more with the same email before you make another account. Otherwise it has no classes.
+If an account was made while an older version was back, run the command once more with the same email before you make another account. Otherwise it has no classes. The same goes for a new password that was set while an older version was back: that version doesn't know about the devices that are remembered, so it can't forget them.
 
 A new email is always a new account, and never closes the old one. If someone has seen a password, set a new one with the same email. Check the email of the very first account well, because it gets the classes and there is no command yet for moving them.
 
