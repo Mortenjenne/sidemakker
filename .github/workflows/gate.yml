@@ -29,8 +29,35 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  # The app is built once. The browser and the rehearsal try that same build, at the same time, and
+  # it is also the one that goes live. Packed by us, because links would be lost on the way.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: tar -czf build.tar.gz .next/standalone
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: build.tar.gz
+          retention-days: 1
+          compression-level: 0
+
   # The database, and the finished app in a real browser. The runner already has Chrome.
   app:
+    needs: [build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     services:
@@ -53,10 +80,29 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+      - run: tar -xzf build.tar.gz
       - run: pnpm test:db
-      - run: pnpm build
       - run: pnpm test:e2e
-      # Going live, going back and the backups, in containers on this machine. Nothing is published.
+
+  # Going live, going back and the backups, in containers on this machine. Nothing is published.
+  rehearsal:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+      - run: tar -xzf build.tar.gz
       - run: sudo --preserve-env=PATH server/rehearsal.sh
       # Only when the user has switched it on: keeps exactly what was tested, for going live.
       - if: github.event_name == 'push' && vars.GO_LIVE == 'yes'
@@ -120,7 +166,7 @@ jobs:
   # The one check that GitHub requires before anything reaches main.
   gate:
     if: always()
-    needs: [checks, app, codeql, packages, red-night]
+    needs: [checks, build, app, rehearsal, codeql, packages, red-night]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
