@@ -63,8 +63,8 @@ function github(open) {
   };
   return { asked, gh };
 }
-const tooSlow = { slow: ["Student page"], text: "the numbers" };
-const fine = { slow: [], text: "the numbers" };
+const tooSlow = { slow: ["Student page"], isMet: false, text: "the numbers" };
+const fine = { slow: [], isMet: true, text: "the numbers" };
 
 test("too slow opens one issue, and adds to it while it is open", () => {
   const first = github(null);
@@ -73,6 +73,15 @@ test("too slow opens one issue, and adds to it while it is open", () => {
   const again = github(7);
   lookAfterIssue(tooSlow, "https://example.com/run", again.gh);
   assert.deepEqual(again.asked, ["issue comment 7"]);
+});
+
+test("a goal that was missed once neither opens an issue nor closes it", () => {
+  const once = judge([measured(slow), measured()], 200);
+  for (const open of [7, null]) {
+    const { asked, gh } = github(open);
+    lookAfterIssue(once, "https://example.com/run", gh);
+    assert.deepEqual(asked, []);
+  }
 });
 
 test("fast enough closes the issue, and does nothing when there is none", () => {

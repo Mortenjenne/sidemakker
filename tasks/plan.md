@@ -4,7 +4,7 @@ Source spec: [SPEC.md](../SPEC.md)
 
 ## How we use it
 
-- One ticket is one session, one branch and one pull request.
+- One ticket is one branch and one pull request.
 - A ticket touches about five files, takes at most a couple of hours and has at most three acceptance criteria.
 - The next tickets are written in full. What comes after them is headlines until we get there, because we'll know more by then.
 - Riskiest first: Next.js without JavaScript on the student page, and the show on the classroom's computer.

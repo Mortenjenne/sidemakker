@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 
 const AT_ONCE = 30;
 /** How many times the class opens the page in one round: 150 answers. */
-const TIMES = 5;
+const REPEATS = 5;
 const ROUNDS = 3;
 
 /** The time that `share` of all answers were faster than, in whole milliseconds. */
@@ -39,7 +39,8 @@ async function askAtOnce(url, expected) {
 export async function measurePage(url, expected) {
   await askAtOnce(url, expected);
   const answers = [];
-  for (let time = 0; time < TIMES; time++) answers.push(...(await askAtOnce(url, expected)));
+  for (let repeat = 0; repeat < REPEATS; repeat++)
+    answers.push(...(await askAtOnce(url, expected)));
   const times = answers.map(({ time }) => time);
   return {
     half: slowest(times, 0.5),
@@ -49,13 +50,17 @@ export async function measurePage(url, expected) {
   };
 }
 
+const STUDENT_PAGE = "Student page";
 /** Every page that can be opened without a login, and the answer it should give. */
-const pagesAt = (planPath) => [
+const OPEN_PAGES = [
   ["Start page", "/", 200],
   ["Health check, asks the database", "/health", 200],
   ["Login page", "/laerer", 401],
-  ...(planPath ? [["Student page", planPath, 200]] : []),
 ];
+export const PAGES = [...OPEN_PAGES.map(([name]) => name), STUDENT_PAGE];
+
+const pagesAt = (planPath) =>
+  planPath ? [...OPEN_PAGES, [STUDENT_PAGE, planPath, 200]] : OPEN_PAGES;
 
 async function measureAll(address, planPath) {
   const now = {};
@@ -98,11 +103,11 @@ function stop() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [address, beforeFile, afterFile] = process.argv.slice(2);
+  const [address, option, afterFile] = process.argv.slice(2);
   if (!address) throw new Error("Which address? node scripts/measure.mjs https://the-app");
   const planPath = process.env.PLAN_PATH;
 
-  if (beforeFile === "--rounds") {
+  if (option === "--rounds") {
     const rounds = await measureRounds(address, planPath);
     console.log(JSON.stringify(rounds));
     if (hasErrors(Object.values(rounds).flat())) stop();
@@ -110,6 +115,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   }
 
   const now = await measureAll(address, planPath);
+  const beforeFile = option;
   const before =
     beforeFile && existsSync(beforeFile) ? JSON.parse(readFileSync(beforeFile, "utf8")) : {};
   if (afterFile) writeFileSync(afterFile, JSON.stringify(now));

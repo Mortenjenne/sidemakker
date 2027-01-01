@@ -102,7 +102,7 @@ Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follow
 
 ### Labels, size and milestone
 
-- **Labels** say which part of the app an issue is about: `planner`, `student page`, `show` or `server`. `security review` means that a fresh agent tries to break the change before the merge. A label that would sit on nearly every issue is not worth having.
+- **Labels** say which part of the app an issue is about: `planner`, `student page`, `show` or `server`. `security review` means that a fresh agent tries to break the change before the merge. A label that would sit on nearly every issue is not worth having. GitHub puts `red-night` and `too-slow` on the issues it opens by itself.
 - **Size** is XS, S or M.
 - **Milestone** is the larger goal that the issue is part of.
 - **Priority** is the order on the board. The top card in Ready comes first.

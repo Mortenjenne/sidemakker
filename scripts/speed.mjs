@@ -4,11 +4,11 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { PAGES } from "./measure.mjs";
 
 /** From docs/TECH.md: 95% of the answers leave the server within this many milliseconds. */
 const GOAL = 200;
 const LABEL = "too-slow";
-const PAGES = ["Start page", "Health check, asks the database", "Login page", "Student page"];
 
 const isGoodRound = (round) =>
   Number.isFinite(round?.half) && Number.isFinite(round.most) && round.errors === 0;
@@ -59,17 +59,17 @@ export function judge(measurements, goal) {
     "| --- | --- | --- | --- | --- |",
     ...rows,
   ].join("\n");
-  return { slow, text };
+  return { slow, isMet: PAGES.every((page) => misses(page) === 0), text };
 }
 
-/** Opens, adds to or closes the one issue. Like "Red night", but it doesn't stop other work. */
-export function lookAfterIssue({ slow, text }, runUrl, gh) {
+/** Opens, adds to or closes the one issue. A goal that was missed once changes nothing. Like "Red night", but it doesn't stop other work. */
+export function lookAfterIssue({ slow, isMet, text }, runUrl, gh) {
   const list = ["--label", LABEL, "--state", "open", "--json", "number"];
   const issue = gh("issue", "list", ...list, "--jq", ".[0].number // empty").trim();
   const body = `${text}\n\n${runUrl}`;
 
   if (slow.length === 0) {
-    if (issue) gh("issue", "close", issue, "--comment", `Fast enough again.\n\n${body}`);
+    if (issue && isMet) gh("issue", "close", issue, "--comment", `Fast enough again.\n\n${body}`);
   } else if (issue) {
     gh("issue", "comment", issue, "--body", body);
   } else {

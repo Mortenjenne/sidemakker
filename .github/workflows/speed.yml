@@ -18,18 +18,19 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: speed
-
 jobs:
   measure:
     # A pull request from someone else can also come from a branch called main, so the event counts.
+    # Also after a red gate, because a later step can fail when the version is live already.
     if: >-
       vars.GO_LIVE == 'yes' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     environment: live
+    # Here and not for the whole workflow, or a run that is skipped could push out one that waits.
+    concurrency:
+      group: speed
     permissions:
       contents: read
       issues: write
