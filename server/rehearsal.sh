@@ -59,7 +59,7 @@ BACKUP_KEY=$work/backup-key
 BACKUPS_TO_KEEP=3
 PATIENCE=12
 LOG_FOLDER=$work/logs
-MEASURE_PLAN=/plan/ABCD2345
+MEASURE_PLAN=/plan/wrong
 DUMP="docker exec $NAME-db pg_dump -U postgres -Fc sidemakker"
 UNREACHABLE="$RANGE.1:5998 $RANGE.1:5999 $OUTSIDE.1:443"
 SETTINGS
@@ -190,8 +190,12 @@ node scripts/measure.mjs "http://$RANGE.10:3000"
 
 step "The server measures itself, and GitHub gets the numbers and nothing else"
 measure() { SSH_ORIGINAL_COMMAND=measure server/key-command.sh; }
-must_fail measure >"$work/seen" 2>&1
+# A plan that isn't there is a failure, never fast enough. The numbers may be seen, but not the reason.
+if measure >"$work/wrong.json" 2>"$work/seen"; then fail "a wrong page was measured as if it was right"; fi
+grep -q "Some answers were wrong" "$work/logs/measure.log" || fail "the reason isn't in the log on the server"
 [ ! -s "$work/seen" ] || fail "GitHub was told why it failed"
+if grep -qE "$RANGE|/plan/" "$work/wrong.json"; then fail "GitHub was told too much"; fi
+sed -i 's|^MEASURE_PLAN=.*|MEASURE_PLAN=/plan/ABCD2345|' "$SIDEMAKKER_SETTINGS"
 in_db -d sidemakker <<'SQL'
 insert into published (class_id, code, plan)
 select (select min(id) from classes), 'ABCD2345', jsonb_build_object(
