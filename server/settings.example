@@ -30,6 +30,9 @@ DUMP="docker exec sidemakker-db pg_dump -U postgres -Fc sidemakker"
 # What happened each time, for 30 days. It can hold names and addresses, so it stays on the server.
 LOG_FOLDER=/var/log/sidemakker
 
+# The page of a published plan with made-up names, for measuring the speed. Never a real class.
+MEASURE_PLAN=/plan/ABCD2345
+
 # Addresses that the app must not be able to reach, such as other apps and the server itself.
 # Every new version is tried against them before it may stay.
 # The one that ends in .1 is the server, seen from inside. The last one is somewhere on the internet.

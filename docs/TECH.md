@@ -108,6 +108,8 @@ Built in tickets 22 and 23.
 | Show          | 60 frames per second on the classroom's computer, never below 30. Lowers its own detail if the computer is slow                                                  |
 | Show download | Under 1.5 MB, fetched in advance so it starts at once                                                                                                            |
 
+The last goal, 95% within 0.2 seconds on the server, also counts for the start page, the login page and the health check (decided by the user on 2027-01-01). The server measures itself after each new version and every night: three rounds, and again a minute later. A page that misses the goal both times opens one issue on GitHub, which closes by itself when every page is fast enough. Numbers measured from GitHub include the network, so they are only a rough alarm.
+
 Measured on the real server on 2026-12-31, from the server itself, in three rounds of 150 answers with 30 at once. None were wrong:
 
 | Page         | One at a time, half within | 30 at once, 95% within |
@@ -116,6 +118,16 @@ Measured on the real server on 2026-12-31, from the server itself, in three roun
 | Student page | 8 ms                       | 194 to 344 ms          |
 
 The student page is 16 KB. Its goal of 0.2 seconds is only just met in the best round, so it is **not met yet**. It is measured again in January before anything is changed.
+
+Tried in containers on the development computer on 2027-01-01, to see what sets the limit. 30 at once, 95% within, in two rounds:
+
+| Processor   | Student page   | Login page     | Health check  |
+| ----------- | -------------- | -------------- | ------------- |
+| Half a core | 243 and 244 ms | 365 and 361 ms | 37 and 139 ms |
+| One core    | 54 and 49 ms   | 280 and 208 ms | 77 and 42 ms  |
+| Four cores  | 70 and 93 ms   | 218 and 242 ms | 78 and 35 ms  |
+
+So the processor sets the limit, not the database, and one app can't use more than about one core. A version that has just started is also slower at first: 160 ms in the student page's first round and 50 ms in its third.
 
 The show is the biggest risk. The prototype ran at about 30 frames per second on the development computer, so it must be tried on the real classroom computer early.
 

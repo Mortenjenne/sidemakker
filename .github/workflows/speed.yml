@@ -1,0 +1,72 @@
+name: Speed
+
+# Asks the server to measure itself: after each new version, and every night. One issue is kept
+# about the pages that are too slow. It doesn't stop other work, unlike a red night.
+on:
+  workflow_run:
+    workflows: [Gate]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: Another goal in milliseconds, only for trying this out
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    # A pull request from someone else can also come from a branch called main, so the event counts.
+    # Also after a red gate, because a later step can fail when the version is live already.
+    if: >-
+      vars.GO_LIVE == 'yes' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: live
+    # Here and not for the whole workflow, or a run that is skipped could push out one that waits.
+    concurrency:
+      group: speed
+    permissions:
+      contents: read
+      issues: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Ask the server to measure itself, twice
+        env:
+          KEY: ${{ secrets.LIVE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.LIVE_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.LIVE_SSH_TARGET }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; echo "$KEY" > ~/.ssh/live; echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          measure() {
+            # Its own messages name the server, and everyone can read this log.
+            ssh -i ~/.ssh/live -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=15 "$TARGET" measure 2>/dev/null > "$1" ||
+              { echo "::error::It couldn't be measured. The reason is in measure.log on the server"; exit 1; }
+          }
+          measure first.json
+          # One slow moment should not open an issue.
+          sleep 60
+          measure second.json
+          rm ~/.ssh/live
+      - name: Show the numbers, and open, update or close the one issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GOAL: ${{ inputs.goal }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/speed.mjs first.json second.json

@@ -59,6 +59,7 @@ BACKUP_KEY=$work/backup-key
 BACKUPS_TO_KEEP=3
 PATIENCE=12
 LOG_FOLDER=$work/logs
+MEASURE_PLAN=/plan/wrong
 DUMP="docker exec $NAME-db pg_dump -U postgres -Fc sidemakker"
 UNREACHABLE="$RANGE.1:5998 $RANGE.1:5999 $OUTSIDE.1:443"
 SETTINGS
@@ -95,8 +96,8 @@ printf 'FROM %s\nENV APP_VERSION=%s\nCMD ["node", "-e", "setInterval(() => {}, 1
 must_fail server/deploy.sh "$BROKEN"
 must_fail docker container inspect "$NAME" >/dev/null 2>&1
 
-step "The first good version goes live, and only GitHub's one command can do it"
-for asked in "" "deploy" "deploy $A; id" "deploy ../../$A" "sh" "deploy $A$A"; do
+step "The first good version goes live, and GitHub's key can do nothing else"
+for asked in "" "deploy" "deploy $A; id" "deploy ../../$A" "sh" "deploy $A$A" "measure; id" "measure $A" " measure"; do
   must_fail env SSH_ORIGINAL_COMMAND="$asked" server/key-command.sh 2>/dev/null
 done
 SSH_ORIGINAL_COMMAND="deploy $A" server/key-command.sh
@@ -186,6 +187,31 @@ step "The next good version goes live"
 server/deploy.sh "$B"
 [[ $(running) == *"$B"* ]] || fail "version B isn't live"
 node scripts/measure.mjs "http://$RANGE.10:3000"
+
+step "The server measures itself, and GitHub gets the numbers and nothing else"
+measure() { SSH_ORIGINAL_COMMAND=measure server/key-command.sh; }
+# A plan that isn't there is a failure, never fast enough. The numbers may be seen, but not the reason.
+if measure >"$work/wrong.json" 2>"$work/seen"; then fail "a wrong page was measured as if it was right"; fi
+grep -q "Some answers were wrong" "$work/logs/measure.log" || fail "the reason isn't in the log on the server"
+[ ! -s "$work/seen" ] || fail "GitHub was told why it failed"
+if grep -qE "$RANGE|/plan/" "$work/wrong.json"; then fail "GitHub was told too much"; fi
+sed -i 's|^MEASURE_PLAN=.*|MEASURE_PLAN=/plan/ABCD2345|' "$SIDEMAKKER_SETTINGS"
+in_db -d sidemakker <<'SQL'
+insert into published (class_id, code, plan)
+select (select min(id) from classes), 'ABCD2345', jsonb_build_object(
+  'room', jsonb_build_object('width', 900, 'depth', 700),
+  'tables', (select jsonb_agg(jsonb_build_object('x', 120 + 200 * (i % 4), 'y', 150 + 200 * (i / 4),
+    'names', jsonb_build_array('Alma', 'Bo'))) from generate_series(0, 11) i));
+SQL
+# It writes nothing but the numbers, also to where the messages go.
+measure >"$work/first.json" 2>"$work/seen" || fail "it can't be measured"
+[ ! -s "$work/seen" ] || fail "GitHub was told more than the numbers"
+jq -e 'length == 4 and all(.[]; length == 3 and all(.[]; .errors == 0))' "$work/first.json" >/dev/null || fail "numbers are missing"
+if grep -qE "$RANGE|ABCD2345|Alma" "$work/first.json"; then fail "GitHub was told too much"; fi
+exec 8>"$work/logs/.measure-lock"
+flock 8
+must_fail measure
+exec 8>&-
 
 step "A version that was stopped halfway is started again, however long ago it passed"
 docker stop "$NAME" >/dev/null

@@ -1,11 +1,14 @@
 // Measures a running app the way a class uses it, and shows the numbers next to those from before.
 //   node scripts/measure.mjs https://the-app [before.json] [after.json]
+//   node scripts/measure.mjs http://the-app --rounds      three rounds, as JSON for speed.mjs
 // PLAN_PATH, such as /plan/ABCD2345, measures a real plan as well. It is never written anywhere.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const AT_ONCE = 30;
-const ROUNDS = 5;
+/** How many times the class opens the page in one round: 150 answers. */
+const REPEATS = 5;
+const ROUNDS = 3;
 
 /** The time that `share` of all answers were faster than, in whole milliseconds. */
 export function slowest(times, share) {
@@ -25,13 +28,19 @@ async function ask(url, expected) {
   }
 }
 
-/** A whole class opens the page at once, five times. The first visit only wakes things up. */
+async function askAtOnce(url, expected) {
+  const answers = await Promise.all(Array.from({ length: AT_ONCE }, () => ask(url, expected)));
+  // A connection is only free a moment after its answer. Without this, 30 new ones are opened.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return answers;
+}
+
+/** A whole class opens the page at once, five times. Before that, once to open the connections. */
 export async function measurePage(url, expected) {
-  await ask(url, expected);
+  await askAtOnce(url, expected);
   const answers = [];
-  for (let round = 0; round < ROUNDS; round++) {
-    answers.push(...(await Promise.all(Array.from({ length: AT_ONCE }, () => ask(url, expected)))));
-  }
+  for (let repeat = 0; repeat < REPEATS; repeat++)
+    answers.push(...(await askAtOnce(url, expected)));
   const times = answers.map(({ time }) => time);
   return {
     half: slowest(times, 0.5),
@@ -39,6 +48,35 @@ export async function measurePage(url, expected) {
     errors: answers.filter(({ isError }) => isError).length,
     bytes: Math.max(...answers.map(({ size }) => size)),
   };
+}
+
+const STUDENT_PAGE = "Student page";
+/** Every page that can be opened without a login, and the answer it should give. */
+const OPEN_PAGES = [
+  ["Start page", "/", 200],
+  ["Health check, asks the database", "/health", 200],
+  ["Login page", "/laerer", 401],
+];
+export const PAGES = [...OPEN_PAGES.map(([name]) => name), STUDENT_PAGE];
+
+const pagesAt = (planPath) =>
+  planPath ? [...OPEN_PAGES, [STUDENT_PAGE, planPath, 200]] : OPEN_PAGES;
+
+async function measureAll(address, planPath) {
+  const now = {};
+  for (const [name, path, expected] of pagesAt(planPath))
+    now[name] = await measurePage(new URL(path, address).href, expected);
+  return now;
+}
+
+/** All pages, three times over. One after the other, so they don't slow each other down. */
+export async function measureRounds(address, planPath) {
+  const pages = {};
+  for (let round = 0; round < ROUNDS; round++) {
+    for (const [name, numbers] of Object.entries(await measureAll(address, planPath)))
+      (pages[name] ??= []).push(numbers);
+  }
+  return pages;
 }
 
 /** The numbers from before come from a file, so anything but a number is left out. */
@@ -58,24 +96,29 @@ export function table(now, before = {}) {
   ].join("\n");
 }
 
+const hasErrors = (numbers) => numbers.some(({ errors }) => errors > 0);
+function stop() {
+  console.error("Some answers were wrong or never came.");
+  process.exit(1);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const [address, beforeFile, afterFile] = process.argv.slice(2);
+  const [address, option, afterFile] = process.argv.slice(2);
   if (!address) throw new Error("Which address? node scripts/measure.mjs https://the-app");
-  const at = (path) => new URL(path, address).href;
+  const planPath = process.env.PLAN_PATH;
 
-  const now = {
-    "Start page": await measurePage(at("/"), 200),
-    "Health check, asks the database": await measurePage(at("/health"), 200),
-  };
-  if (process.env.PLAN_PATH)
-    now["Student page"] = await measurePage(at(process.env.PLAN_PATH), 200);
+  if (option === "--rounds") {
+    const rounds = await measureRounds(address, planPath);
+    console.log(JSON.stringify(rounds));
+    if (hasErrors(Object.values(rounds).flat())) stop();
+    process.exit();
+  }
 
+  const now = await measureAll(address, planPath);
+  const beforeFile = option;
   const before =
     beforeFile && existsSync(beforeFile) ? JSON.parse(readFileSync(beforeFile, "utf8")) : {};
   if (afterFile) writeFileSync(afterFile, JSON.stringify(now));
   console.log(table(now, before));
-  if (Object.values(now).some(({ errors }) => errors > 0)) {
-    console.error("Some answers were wrong or never came.");
-    process.exitCode = 1;
-  }
+  if (hasErrors(Object.values(now))) stop();
 }
