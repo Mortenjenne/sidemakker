@@ -103,5 +103,5 @@ Code and docs are in English. Prettier decides the formatting, and complexity st
 - The marble run, the departure board and the lamp. They come later, one at a time.
 - The show in sync on students' phones.
 - Drawing rooms in the app. The real classrooms are added from drawings.
-- More than one teacher.
+- A page where teachers sign up, and sharing a class between teachers. Changed on 2027-01-01: several accounts are possible, each with its own classes.
 - Installing it as an app from a store. It runs in the browser.
