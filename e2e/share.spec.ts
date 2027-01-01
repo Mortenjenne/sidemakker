@@ -126,6 +126,7 @@ test("if the answer is lost, I am told, and asking again gives the code that cam
 
   // Until somebody knows, the class isn't shown a code that may be dead.
   await button(page, "Annuller").click();
+  await expect(question(page)).toHaveCount(0);
   await expect(page.getByText("Koden er måske skiftet")).toBeVisible();
   await expect(button(page, "Vis QR-kode")).toHaveCount(0);
 
