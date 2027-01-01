@@ -12,3 +12,7 @@ pnpm-lock.yaml
 .claude/skills/implement
 .claude/skills/tdd
 .claude/skills/two-axis-review
+
+# Vendored Impeccable skill bundles; keep upstream files unchanged.
+.agents/skills/impeccable
+.claude/skills/impeccable

@@ -95,5 +95,9 @@
       }
     }
   ],
-  "ignorePatterns": ["prototypes/**"]
+  "ignorePatterns": [
+    "prototypes/**",
+    ".agents/skills/impeccable/**",
+    ".claude/skills/impeccable/**"
+  ]
 }
