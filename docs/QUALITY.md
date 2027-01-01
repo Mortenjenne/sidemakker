@@ -48,7 +48,7 @@ Formatting, lint and a search for passwords and keys.
 
 ### 2. Pull request: at most 5 minutes, blocks main
 
-Everything runs at the same time, and all of it must be green:
+As much as possible runs at the same time, and all of it must be green:
 
 - Types, lint, complexity, the length of files and functions, and architecture rules. For example: seating logic may not know about screens, and shows may not know about rules.
 - All logic tests, and database tests against a real Postgres, including every migration.
@@ -174,4 +174,4 @@ Run the checks yourself with `pnpm check`. Private words, such as the school's n
 | A healthy pull request while that issue was open | Could not be merged                                |
 | A green night                                    | Closed the issue, and the pull request could go on |
 
-The pull request gate took about 80 seconds, most of it CodeQL.
+The pull request gate took about 80 seconds then, most of it CodeQL. By 2027-01-01 it took 200 to 240, and once 278, because everything about the app ran one after the other. Since ticket 49 the app is built once, and the browser journeys and the rehearsal try that same build at the same time.
