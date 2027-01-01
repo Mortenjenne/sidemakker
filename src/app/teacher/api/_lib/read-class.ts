@@ -15,7 +15,8 @@ const Name = v.pipe(
   v.transform(readClassName),
   v.nonEmpty(),
 );
-const Student = v.pipe(v.string(), v.maxLength(LONGEST_NAME), v.check(isCleanName));
+/** Some letters count as two here. `questionsAbout` has the real limit. */
+const Student = v.pipe(v.string(), v.maxLength(2 * LONGEST_NAME), v.check(isCleanName));
 const Class = v.object({
   name: Name,
   students: v.pipe(

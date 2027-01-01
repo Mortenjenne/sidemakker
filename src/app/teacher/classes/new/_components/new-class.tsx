@@ -4,16 +4,16 @@ import { useRef, useState, useSyncExternalStore, type Ref, type SyntheticEvent }
 import { flushSync } from "react-dom";
 import { MOST_STUDENTS } from "../../../../../names/names";
 import { teacherTexts } from "../../../../../texts/teacher";
-import { NameCheck } from "./name-check";
+import { ColumnCheck, NameCheck } from "./name-check";
 import styles from "./new-class.module.css";
 import { useNewClass, type Problem } from "../_lib/use-new-class";
 
 const texts = teacherTexts.newClass;
 
-type Made = ReturnType<typeof useNewClass>;
+type Draft = ReturnType<typeof useNewClass>;
 
 /** Saves the class, and moves the keyboard to where the teacher has to go next. */
-function useForm(made: Made) {
+function useForm(draft: Draft) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const nameBox = useRef<HTMLInputElement>(null);
   const studentBox = useRef<HTMLTextAreaElement>(null);
@@ -22,9 +22,9 @@ function useForm(made: Made) {
 
   async function save(event: SyntheticEvent) {
     event.preventDefault();
-    if (made.isSaving) return;
+    if (draft.isSaving) return;
     setProblem(null);
-    const found = await made.save();
+    const found = await draft.save();
     if (!found) return;
     flushSync(() => setProblem(found));
     const places = { name: nameBox, students: studentBox, questions: check, save: saveButton };
@@ -46,7 +46,7 @@ function useForm(made: Made) {
   }
 
   function goTo(place: number) {
-    const end = made.found[place]?.end ?? 0;
+    const end = draft.students.found[place]?.end ?? 0;
     studentBox.current?.setSelectionRange(end, end);
     studentBox.current?.focus();
   }
@@ -55,8 +55,9 @@ function useForm(made: Made) {
 }
 
 export function NewClass() {
-  const made = useNewClass();
-  const { problem, nameBox, studentBox, check, saveButton, ...form } = useForm(made);
+  const draft = useNewClass();
+  const { students } = draft;
+  const { problem, nameBox, studentBox, check, saveButton, ...form } = useForm(draft);
   const { save, change, answer, goTo } = form;
 
   return (
@@ -64,19 +65,27 @@ export function NewClass() {
       <h1 className={styles.title}>{texts.title}</h1>
       <p className={styles.notice}>{texts.onlyMadeUp}</p>
       <form className={styles.form} onSubmit={save} autoComplete="off">
-        <Boxes made={made} change={change} nameBox={nameBox} studentBox={studentBox} />
+        <Boxes draft={draft} change={change} nameBox={nameBox} studentBox={studentBox} />
         <div className={styles.result}>
-          <NameCheck
-            ref={check}
-            questions={made.questions}
-            onUse={(chosen) => answer(() => made.useSuggestions(chosen))}
-            onKeep={(name) => answer(() => made.keep(name))}
-            onCorrect={goTo}
-          />
-          <Tags made={made} />
+          {students.isInColumns ? (
+            <ColumnCheck
+              ref={check}
+              onJoin={() => answer(students.joinColumns)}
+              onKeep={() => answer(students.keepColumns)}
+            />
+          ) : (
+            <NameCheck
+              ref={check}
+              questions={students.questions}
+              onUse={(chosen) => answer(() => students.applySuggestions(chosen))}
+              onKeep={(name) => answer(() => students.keep(name))}
+              onCorrect={goTo}
+            />
+          )}
+          <Tags students={students} />
         </div>
         <div className={styles.end}>
-          <SaveButton ref={saveButton} isSaving={made.isSaving} />
+          <SaveButton ref={saveButton} isSaving={draft.isSaving} />
           {problem && <p role="alert">{problem.text}</p>}
         </div>
       </form>
@@ -85,7 +94,7 @@ export function NewClass() {
 }
 
 type BoxesProps = {
-  made: Made;
+  draft: Draft;
   change: (work: () => void) => void;
   nameBox: Ref<HTMLInputElement>;
   studentBox: Ref<HTMLTextAreaElement>;
@@ -95,17 +104,17 @@ type BoxesProps = {
  * The boxes have no names, so the browser can never put what is in them in an address. Nor may it send
  * the students' names away to have their spelling checked.
  */
-function Boxes({ made, change, nameBox, studentBox }: BoxesProps) {
-  const isLocked = !useIsReady() || made.isSaving;
+function Boxes({ draft, change, nameBox, studentBox }: BoxesProps) {
+  const isLocked = !useIsReady() || draft.isSaving;
   return (
     <div className={styles.boxes}>
       <label htmlFor="class-name">{texts.name}</label>
       <input
         ref={nameBox}
         id="class-name"
-        value={made.name}
+        value={draft.name}
         readOnly={isLocked}
-        onChange={({ target }) => change(() => made.setName(target.value))}
+        onChange={({ target }) => change(() => draft.setName(target.value))}
       />
       <label htmlFor="students">{texts.students}</label>
       <p id="students-help">{texts.studentsHelp}</p>
@@ -117,16 +126,16 @@ function Boxes({ made, change, nameBox, studentBox }: BoxesProps) {
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="words"
-        value={made.text}
+        value={draft.students.text}
         readOnly={isLocked}
-        onChange={({ target }) => change(() => made.setText(target.value))}
+        onChange={({ target }) => change(() => draft.students.setText(target.value))}
       />
     </div>
   );
 }
 
 /** The names as the app has read them, so a mistake is seen before the class is saved. */
-function Tags({ made: { found, questions, isTooMany } }: { made: Made }) {
+function Tags({ students: { found, questions, isTooMany } }: { students: Draft["students"] }) {
   const asked = new Set(questions.map(({ place }) => place));
   return (
     <>

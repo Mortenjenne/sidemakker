@@ -73,7 +73,7 @@ Recommended by Claude, and approved with the plan the same day:
 
 Decided in ticket 25, on 2027-01-01:
 
-- **The teacher pastes a list of first names.** Lines, commas, semicolons and tabs separate them. Numbers in front and mail addresses are left out.
+- **The teacher pastes a list of first names.** Lines, commas and tabs separate them.
 - **A name of several words is questioned,** because it may be a full name. The app suggests the first name with a letter, and the teacher decides.
 - **Two alike need a letter each.** "Emma" and "Emma K" in the same class isn't enough, and capital letters make no difference.
 - **The class is placed in the room that exists.** Choosing a room comes with the real drawings.
@@ -82,6 +82,9 @@ Decided in ticket 25, on 2027-01-01:
 Chosen by Claude while building, for the user to judge:
 
 - **A teacher can't have two classes with the same name.** So trying again after a lost answer never makes the class twice.
+- **Semicolons and "og" separate names too.** Numbers in front and mail addresses are left out.
+- **When most lines hold several names, the app asks if the surnames came along,** as they do from a spreadsheet with a column for each. One line with "surname, first name" can't be told from two first names, so there the teacher has to see it in the tags.
+- **The browser asks before a half-written class is left.**
 - **A class has at most 100 students.** A longer list was pasted by mistake.
 
 ### What follows from this

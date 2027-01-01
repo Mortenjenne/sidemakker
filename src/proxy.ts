@@ -1,15 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { newAddressFor, OLD_TEACHER } from "./app/teacher/_lib/addresses";
+import {
+  CHECK_CODE,
+  CHECK_PASSWORD,
+  LOGIN,
+  LOGOUT,
+  newAddressFor,
+  OLD_TEACHER,
+} from "./app/teacher/_lib/addresses";
 import { logFailure } from "./server/log";
 import { teacherFrom } from "./server/teacher";
 
 /** The login page, and what its forms and the button for logging out send. */
-const OPEN = new Set([
-  "/teacher/login",
-  "/teacher/login/check",
-  "/teacher/login/code",
-  "/teacher/logout",
-]);
+const OPEN = new Set([LOGIN, CHECK_PASSWORD, CHECK_CODE, LOGOUT]);
 
 /** Stands at the door of everything that is the teacher's, and shows the login page instead. */
 export async function proxy(request: NextRequest) {
@@ -33,7 +35,7 @@ export async function proxy(request: NextRequest) {
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
   if (!isRead) return new NextResponse(null, { status, headers });
   const login = request.nextUrl.clone();
-  login.pathname = "/teacher/login";
+  login.pathname = LOGIN;
   const problem = teacher === "failed" ? "failed" : searchParams.get("problem");
   // The page that was asked for, so the login can lead on to it.
   login.search = new URLSearchParams({ to: page, ...(problem && { problem }) }).toString();

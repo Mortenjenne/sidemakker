@@ -6,30 +6,74 @@ export const MOST_STUDENTS = 100;
 /** A name, and where in the text it stands. */
 export type FoundName = { name: string; start: number; end: number };
 
-/** What stands between two names. Lists are copied from many places. */
-const PIECES = /[^\n\r\t,;\v\f\u0085\u2028\u2029]+/g;
+const LINE_ENDS = /[\n\r\v\f\u0085\u2028\u2029]+/;
+/** What stands between two names. Lists are copied from many places, also from a sentence. */
+const BETWEEN = /[\n\r\t,;\v\f\u0085\u2028\u2029]+|\s(?:og|&)\s/gi;
 
-/** Takes away letters that can't be seen, and writes the rest in one way only. */
-const visible = (text: string) => text.replace(/[^\P{C}\n\r\t\v\f]/gu, "").normalize("NFC");
+/** Takes away what can't be seen, and writes the rest in one way only. */
+const visible = (text: string) =>
+  text
+    .replace(/[^\P{C}\n\r\t\v\f]|\p{DI}/gu, "")
+    .replace(/[‘’´`]/g, "'")
+    .replace(/[\u2010\u2011\u2212]/g, "-")
+    .normalize("NFC");
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean);
+
+/** A word without the dots and the like after it. Empty if there is nothing else. */
+const withoutEnding = (word: string) => /^.*[\p{L}\p{M}\p{N}]/su.exec(word)?.[0] ?? "";
 
 /** The name in a piece of a list, without its number, dots, quotes and mail address. */
 function cleaned(piece: string): string {
   return wordsIn(visible(piece).replace(/["“”„»«<>()[\]{}]/g, " "))
     .filter((word) => !word.includes("@"))
+    .map(withoutEnding)
+    .filter(Boolean)
     .join(" ")
-    .replace(/^[^\p{L}]+/u, "")
-    .replace(/[^\p{L}\p{M}\p{N}]+$/u, "");
+    .replace(/^[^\p{L}]+/u, "");
 }
 
 /** The names in what the teacher has written or pasted, in that order. */
 export function findNames(text: string): FoundName[] {
-  return [...text.matchAll(PIECES)].flatMap(({ 0: piece, index: start }) => {
+  const found: FoundName[] = [];
+  const add = (start: number, end: number) => {
+    const piece = text.slice(start, end);
     const name = cleaned(piece);
-    return name ? [{ name, start, end: start + piece.trimEnd().length }] : [];
-  });
+    if (name) found.push({ name, start, end: start + piece.trimEnd().length });
+  };
+  let start = 0;
+  for (const { 0: between, index } of text.matchAll(BETWEEN)) {
+    add(start, index);
+    start = index + between.length;
+  }
+  add(start, text.length);
+  return found;
 }
+
+const namesIn = (text: string) => findNames(text).map(({ name }) => name);
+
+/** The lines with something on them. */
+export const linesIn = (text: string) => text.split(LINE_ENDS).filter((line) => line.trim());
+
+/**
+ * True if most lines hold two to four names, as when first names and surnames are copied from columns
+ * of their own. `listed` are lines that the teacher has said hold nothing but first names.
+ */
+export function hasColumns(text: string, listed: ReadonlySet<string>): boolean {
+  const lines = linesIn(text).filter((line) => !listed.has(line));
+  const inColumns = lines.filter((line) => {
+    const { length } = findNames(line);
+    return length >= 2 && length <= 4;
+  });
+  return inColumns.length >= 2 && inColumns.length > lines.length / 2;
+}
+
+/** The same list with one name on each line, made of all its columns. */
+export const joinColumns = (text: string) =>
+  linesIn(text)
+    .map((line) => namesIn(line).join(" "))
+    .filter(Boolean)
+    .join("\n");
 
 /** The same text with another name in that place. */
 export function replaceName(text: string, place: number, name: string): string {
@@ -74,7 +118,7 @@ function firstNameWithLetter(name: string): string {
 
 /**
  * The names that need a look, each with one question at a time. `kept` are names of several words
- * that the teacher has said are first names.
+ * that the teacher has said are first names, also when they get a letter.
  */
 export function questionsAbout(names: string[], kept: ReadonlySet<string>): Question[] {
   const times = new Map<string, number>();
@@ -85,7 +129,9 @@ export function questionsAbout(names: string[], kept: ReadonlySet<string>): Ques
     if (plain !== key(name)) withLetter.add(plain);
   }
   return names.flatMap((name, place): Question[] => {
-    if (withoutLetter(name).length > 1 && !kept.has(name)) {
+    const firstName = withoutLetter(name);
+    const isKept = kept.has(name) || kept.has(firstName.join(" "));
+    if (firstName.length > 1 && !isKept) {
       return [{ place, name, kind: "full name", suggestion: firstNameWithLetter(name) }];
     }
     if ([...name].length > LONGEST_NAME) return [{ place, name, kind: "too long" }];

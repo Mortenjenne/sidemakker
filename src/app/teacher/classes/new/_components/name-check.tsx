@@ -64,6 +64,28 @@ export function NameCheck({ ref, questions, onUse, onKeep, onCorrect }: Props) {
   );
 }
 
+/** Asks about a list where each line may hold a first name and a surname. */
+export function ColumnCheck(props: {
+  ref: Ref<HTMLElement>;
+  onJoin: () => void;
+  onKeep: () => void;
+}) {
+  return (
+    <section ref={props.ref} tabIndex={-1} className={styles.check} aria-labelledby="columns">
+      <h2 id="columns">{texts.columns}</h2>
+      <p>{texts.columnsHelp}</p>
+      <div className={styles.checkTitle}>
+        <button type="button" className={styles.choice} onClick={props.onJoin}>
+          {texts.joinColumns}
+        </button>
+        <button type="button" className={styles.choice} onClick={props.onKeep}>
+          {texts.keepColumns}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 const whatIsWrong: Record<Question["kind"], string> = {
   "full name": texts.fullName,
   alike: texts.alike,

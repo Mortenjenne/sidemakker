@@ -87,6 +87,26 @@ test("what looks like a full name is asked about before it is stored", async ({ 
   await expect(page.getByRole("listitem")).toHaveText(["Alma B", "Anne Sofie", "Ida H", "Noah L"]);
 });
 
+test("surnames in a column of their own are asked about, and never become students", async ({
+  page,
+}) => {
+  await page.goto("/teacher/classes/new");
+  await nameBox(page).fill(freeName());
+  await studentBox(page).fill("Alma\tBerg\nNoah\tLind");
+  await save(page).click();
+  await expect(problem(page)).toHaveText("Se navnene efter, før du gemmer.");
+  await page.getByRole("button", { name: "Ja, hver linje er én elev" }).click();
+  await page.getByRole("button", { name: "Brug alle forslag" }).click();
+  await expect(tags(page)).toHaveText(["Alma B", "Noah L"]);
+
+  await studentBox(page).fill("Alma, Bo\nIda, Noah");
+  await page.getByRole("button", { name: "Nej, alle er fornavne" }).click();
+  await expect(save(page)).toBeFocused();
+  await save(page).click();
+  await classIsOpen(page);
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+});
+
 test("a save that fails keeps everything, and trying again works", async ({ page }) => {
   await page.goto("/teacher/classes/new");
   const name = freeName();

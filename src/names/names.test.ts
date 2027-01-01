@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { findNames, isCleanName, questionsAbout, readClassName, replaceName } from "./names";
+import {
+  findNames,
+  hasColumns,
+  isCleanName,
+  joinColumns,
+  linesIn,
+  questionsAbout,
+  readClassName,
+  replaceName,
+} from "./names";
 
 const read = (text: string) => findNames(text).map(({ name }) => name);
 
@@ -82,4 +91,47 @@ test("only a name that has been read already is clean", () => {
 test("the name of a class may start with a number, but never hides a letter", () => {
   expect(readClassName(" 8.\u00A0B\u200B\n")).toBe("8. B");
   expect(readClassName(" \u200B ")).toBe("");
+});
+
+test("punctuation in the middle can't hide that two are alike", () => {
+  expect(read("Emma. K\nEmma.")).toEqual(["Emma K", "Emma"]);
+  expect(read("D’Arcy, D'Arcy, Anne\u2011Sophie, Anne-Sophie, Alma\u034F, \u3164")).toEqual([
+    "D'Arcy",
+    "D'Arcy",
+    "Anne-Sophie",
+    "Anne-Sophie",
+    "Alma",
+  ]);
+});
+
+test("the last two in a sentence are two students", () => {
+  expect(read("Alma, Bo og Clara")).toEqual(["Alma", "Bo", "Clara"]);
+  expect(read("Bo & Ogden")).toEqual(["Bo", "Ogden"]);
+});
+
+test("a first name of several words stays one when it gets its letter", () => {
+  expect(ask(["Anne Sofie K", "Anne Sofie S"], ["Anne Sofie"])).toEqual([]);
+});
+
+const columns = (text: string, listed: string[] = []) => hasColumns(text, new Set(listed));
+
+test("first names and surnames in columns of their own are noticed", () => {
+  expect(columns("Alma\tBerg\nNoah\tLind")).toBe(true);
+  expect(columns("1\tAlma\tBerg\n2\tNoah\tLind\n3\tBo")).toBe(true);
+  expect(columns("Berg, Alma\nLind, Noah")).toBe(true);
+  expect(columns("1\tAlma\n2\tNoah")).toBe(false);
+  expect(columns("Alma\tNoah\tBo")).toBe(false);
+  expect(columns("Alma\nNoah\nBo, Ida")).toBe(false);
+  // The teacher has said that these lines are only first names.
+  expect(columns("Alma, Bo\nIda, Noah", linesIn("Alma, Bo\nIda, Noah"))).toBe(false);
+});
+
+test("the columns of a line become one name, which can then be questioned", () => {
+  expect(joinColumns("1\tAlma\tBerg\n\n2\tNoah\tLind")).toBe("Alma Berg\nNoah Lind");
+});
+
+test("odd text that is very long is read at once", () => {
+  const start = performance.now();
+  for (const odd of ["!", " ", "\u200B", "a ", ". "]) read(`a${odd.repeat(80_000)}a!`);
+  expect(performance.now() - start).toBeLessThan(1500);
 });

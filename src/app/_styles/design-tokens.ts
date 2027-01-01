@@ -8,6 +8,7 @@ export const designTokens = /* CSS */ `
   --wall: #fff;
   --line: #d3dade;
   --line-control: #aab7bf;
+  --line-field: #7f848d;
   --page: #f4f5f6;
   --paper: #fcfcfa;
   --sidebar: #f0f3f4;

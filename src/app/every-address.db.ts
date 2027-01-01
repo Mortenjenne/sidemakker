@@ -3,10 +3,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { freshDatabase } from "../../../scripts/fresh-database.mjs";
-import { database } from "../../server/database";
-import { findTeacher, logOut } from "../../server/login";
-import { codeAt, logInWithCode, newTeacher } from "../../server/new-teacher";
+import { freshDatabase } from "../../scripts/fresh-database.mjs";
+import { database } from "../server/database";
+import { findTeacher, logOut } from "../server/login";
+import { codeAt, logInWithCode, newTeacher } from "../server/new-teacher";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({
@@ -35,7 +35,7 @@ const NOT_ABOUT_A_CLASS = [
   "teacher/classes/new/page.tsx",
 ];
 
-const src = join(import.meta.dirname, "../..");
+const src = join(import.meta.dirname, "..");
 // Windows writes paths with another slash.
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" }).map((file) =>
@@ -81,7 +81,7 @@ const aboutClassOne = () => ({
 
 /** What an address answers: "refused", or anything else. */
 async function answerOf(file: string, key: string | null): Promise<string[]> {
-  const address = `../${file}`;
+  const address = `./${file}`;
   const module = await import(/* @vite-ignore */ address);
   const headers = headersWith(key);
   const { params, plan } = aboutClassOne();
@@ -173,7 +173,7 @@ test("a colleague who makes a class gets it as their own, and mine stay as they 
     select classes.*, (select jsonb_agg(s order by id) from students s where class_id = classes.id)
     from classes where teacher_id = (select id from teacher where email = ${EMAIL}) order by id`;
   const before = await mine();
-  const { POST: makeClass } = await import("./api/create-class/route");
+  const { POST: makeClass } = await import("./teacher/api/create-class/route");
   const body = JSON.stringify({ name: "Eksempel", students: ["Alma"], teacherId: 1, classId: 1 });
   const headers = headersWith(colleague);
   headers.set("content-type", "application/json");
@@ -215,8 +215,8 @@ const KNOWN = "__Host-sidemakker-known";
 const WAITING = "__Host-sidemakker-waiting";
 
 test("the forms give cookies that only this address gets, and that no script can read", async () => {
-  const { POST: sendPassword } = await import("./login/check/route");
-  const { POST: sendCode } = await import("./login/code/route");
+  const { POST: sendPassword } = await import("./teacher/login/check/route");
+  const { POST: sendCode } = await import("./teacher/login/code/route");
   await sql`update teacher set last_step = 0`;
   const first = await fill(sendPassword, password, {});
   expect(first.to).toBe("/teacher/classes/2");
@@ -247,8 +247,8 @@ test("the forms give cookies that only this address gets, and that no script can
 });
 
 test("the form for the code says what is wrong, and only counts what could be a code", async () => {
-  const { POST: sendPassword } = await import("./login/check/route");
-  const { POST: sendCode } = await import("./login/code/route");
+  const { POST: sendPassword } = await import("./teacher/login/check/route");
+  const { POST: sendCode } = await import("./teacher/login/code/route");
   const { cookies } = await fill(sendPassword, password, {});
   for (const code of ["", "12345", "1234567", "abcdef"]) {
     const answer = await fill(sendCode, { code }, cookies);
@@ -283,5 +283,5 @@ test("there is no other way in: a server action can be called through any page",
   );
   // One that is missing here needs a check of its own, and a test like the one above.
   expect(actions).toEqual(["app/_lib/find-plan.ts"]);
-  expect(Object.keys(await import("../_lib/find-plan"))).toEqual(["findPlan"]);
+  expect(Object.keys(await import("./_lib/find-plan"))).toEqual(["findPlan"]);
 });

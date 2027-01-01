@@ -152,6 +152,9 @@ test("a page on another site can't log anyone in, or log the teacher out", async
 test("a colleague has a page of their own, and can't open my class", async ({ page }) => {
   await logIn(page, "/teacher", COLLEAGUE);
   await expect(page.getByRole("heading")).toHaveText("Du har ingen klasser endnu");
+  await page.getByRole("link", { name: "Ny klasse" }).click();
+  await expect(page.getByRole("heading", { name: "Ny klasse" })).toBeVisible();
+  await expect(page.getByText("Eksempel")).toHaveCount(0);
   for (const address of [await classOfItsOwn("Eksempel"), "/teacher/classes/1"]) {
     const response = await page.goto(address);
     expect(response?.status()).toBe(404);

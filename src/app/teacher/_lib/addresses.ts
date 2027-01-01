@@ -6,6 +6,11 @@ export const SAVE_PLAN = `${TEACHER}/api/save-plan`;
 export const PUBLISH_PLAN = `${TEACHER}/api/publish-plan`;
 export const CREATE_CLASS = `${TEACHER}/api/create-class`;
 
+export const LOGIN = `${TEACHER}/login`;
+export const CHECK_PASSWORD = `${LOGIN}/check`;
+export const CHECK_CODE = `${LOGIN}/code`;
+export const LOGOUT = `${TEACHER}/logout`;
+
 /** The names of the cookies that remember how the teacher left the page. */
 export const LAST_CLASS = "last-class";
 export const SIDEBAR = "class-sidebar";
@@ -25,8 +30,8 @@ export const isTeacherPage = (address: unknown): address is string =>
   /^\/teacher(\/classes\/(new|\d{1,9}(\/students)?))?$/.test(address);
 
 /**
- * Where a page is now that had its address in Danish until 2027-01-01. The server's own check still
- * asks for the old one, so that it can also check the version before.
+ * Where a page is now that had its address in Danish until 2027-01-01. The server's own check and
+ * `scripts/measure.mjs` still ask for the old one, which also works for the version before.
  */
 export const OLD_TEACHER = "/laerer";
 export function newAddressFor(search: URLSearchParams): string {

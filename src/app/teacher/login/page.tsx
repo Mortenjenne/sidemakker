@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { isWaiting, TYPED_EMAIL } from "../../../server/teacher";
 import { texts } from "../../../texts";
 import { Room } from "../../_components/room";
+import { CHECK_CODE, CHECK_PASSWORD } from "../_lib/addresses";
 import { type Problem, PROBLEMS } from "../_lib/login-answer";
 import { boxWith, Desk } from "./_components/desk";
 import styles from "./_components/login.module.css";
@@ -41,7 +42,7 @@ async function PasswordStep({ to, problem }: Step) {
   const box = boxWith(problem);
   return (
     <Desk
-      action="/teacher/login/check"
+      action={CHECK_PASSWORD}
       to={to}
       isRefused={problem === "wrong"}
       problem={problem}
@@ -80,7 +81,7 @@ function CodeStep({ to, problem }: Step) {
   const { confirm } = texts.login;
   return (
     <Desk
-      action="/teacher/login/code"
+      action={CHECK_CODE}
       to={to}
       isRefused={problem === "code"}
       problem={problem}

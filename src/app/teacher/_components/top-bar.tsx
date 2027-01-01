@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { teacherTexts, texts } from "../../../texts/teacher";
 import { DeskIcon } from "./desk-icon";
+import { LOGOUT } from "../_lib/addresses";
 import styles from "./top-bar.module.css";
 
 /**
@@ -14,7 +15,7 @@ export function TopBar({ controls }: { controls?: ReactNode }) {
         <p className="brand">{texts.name}</p>
         {controls}
       </div>
-      <form method="post" action="/teacher/logout">
+      <form method="post" action={LOGOUT}>
         <button className={styles.quiet}>
           <DeskIcon name="logout" />
           {teacherTexts.logOut}
