@@ -3,7 +3,7 @@ import {
   COLLEAGUE,
   EMAIL,
   givePassword,
-  KNOWN_DEVICE,
+  knownDevice,
   PASSWORD,
   TEACHER_WITH_CLASS,
   THEIR_CLASS,
@@ -14,7 +14,11 @@ import { expect, test, type Page } from "./test";
 // two sizes stays within that.
 test.describe.configure({ mode: "default" });
 // Nobody is logged in here, but the device has been confirmed with a code before.
-test.use({ storageState: KNOWN_DEVICE });
+test.use({
+  // Playwright reads what a fixture needs from this pattern, also when it needs nothing.
+  // oxlint-disable-next-line no-empty-pattern
+  storageState: async ({}, use, { project }) => use(knownDevice(project.name)),
+});
 
 const email = (page: Page) => page.getByLabel("E-mail");
 const box = (page: Page) => page.getByLabel("Adgangskode");

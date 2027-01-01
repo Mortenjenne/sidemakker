@@ -233,3 +233,15 @@ test("typing a code just as the phone is replaced never makes either of them fai
     await Promise.all([confirm(waiting, codeAt()), setTeacher(sql, ME.email, null, phone())]);
   }
 });
+
+test("someone who has copied the key of a known device can't take every place with it", async () => {
+  const copied = await logInWithCode(sql, ME, somewhere());
+  const mine = await logInWithCode(sql, ME, somewhere());
+  const flood = Array.from({ length: 20 }, () =>
+    logIn(sql, { ...ME, password: "forkert" }, somewhere(), copied.device),
+  );
+  expect(await logIn(sql, ME, "elsewhere", null)).toHaveProperty("waiting");
+  const answers = await Promise.all(flood);
+  expect(answers.filter((answer) => answer === "wrong")).toHaveLength(1);
+  expect(await logIn(sql, ME, somewhere(), mine.device)).toHaveProperty("key");
+});

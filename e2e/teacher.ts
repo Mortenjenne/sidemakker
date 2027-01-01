@@ -16,8 +16,11 @@ export const THEIR_CLASS = "Røn";
 
 /** Where the setup keeps the cookies of a teacher who is logged in. */
 export const LOGGED_IN = "test-results/logged-in.json";
-/** And those of a computer that all three have confirmed with a code, where nobody is logged in. */
-export const KNOWN_DEVICE = "test-results/known-device.json";
+/**
+ * And those of a device that all three have confirmed with a code, where nobody is logged in. There is
+ * one for each size, because the app checks one password at a time from each.
+ */
+export const knownDevice = (size: string) => `test-results/known-${size}.json`;
 
 /** The password behind the keys in the phones, also in the app that is tested. */
 export const PHONE_PASSWORD = "only for the browser tests, and nowhere else";

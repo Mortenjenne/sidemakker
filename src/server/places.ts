@@ -7,12 +7,14 @@ const FOR_STRANGERS = PLACES - 1;
 export class Places {
   /** The addresses of new devices that are being checked right now. */
   readonly #strangers = new Set<string>();
-  #known = 0;
+  /** And the numbers of the known ones. */
+  readonly #known = new Set<number>();
 
-  async forKnown<Found>(check: () => Promise<Found>): Promise<Found | "busy"> {
-    if (this.#isFull()) return "busy";
-    this.#known++;
-    return check().finally(() => this.#known--);
+  /** One each here too, or a key that someone has copied could be used to take them all. */
+  async forKnown<Found>(device: number, check: () => Promise<Found>): Promise<Found | "busy"> {
+    if (this.#known.has(device) || this.#isFull()) return "busy";
+    this.#known.add(device);
+    return check().finally(() => this.#known.delete(device));
   }
 
   /** One address gets one place, so a guesser can't take them all. */
@@ -23,5 +25,5 @@ export class Places {
     return check().finally(() => this.#strangers.delete(address));
   }
 
-  #isFull = () => this.#strangers.size + this.#known >= PLACES;
+  #isFull = () => this.#strangers.size + this.#known.size >= PLACES;
 }

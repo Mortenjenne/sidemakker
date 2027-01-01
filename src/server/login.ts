@@ -40,7 +40,7 @@ export async function logIn(
     const known = device === null ? null : await inTime(findKnown(sql, typed.email, device));
     // Or a database that has gone silent would keep the place for ever.
     const check = () => inTime(keyFor(sql, typed, known));
-    return known === null ? places.forStranger(caller, check) : places.forKnown(check);
+    return known === null ? places.forStranger(caller, check) : places.forKnown(known, check);
   });
   return answer ?? "wrong";
 }
