@@ -48,6 +48,7 @@ Tickets 5 to 11 are built in one go. [Building in the cloud](../docs/CLOUD.md) s
 | [22. Log in with my own password](https://github.com/Mortenjenne/sidemakker/issues/22)                          | M    | Nothing       |
 | [45. Give each teacher their own classes](https://github.com/Mortenjenne/sidemakker/issues/45)                  | M    | 22            |
 | [23. Confirm a new device with a code from my phone](https://github.com/Mortenjenne/sidemakker/issues/23)       | M    | 22 and 45     |
+| [57. Invite a teacher with a link](https://github.com/Mortenjenne/sidemakker/issues/57)                         | M    | 23            |
 | [44. Get a message when something is wrong with the login](https://github.com/Mortenjenne/sidemakker/issues/44) | M    | 23            |
 | [24. Switch class in a sidebar that folds away](https://github.com/Mortenjenne/sidemakker/issues/24)            | M    | 21, 22 and 45 |
 | [25. Create a class by pasting names](https://github.com/Mortenjenne/sidemakker/issues/25)                      | M    | 24            |
