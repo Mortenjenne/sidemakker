@@ -21,4 +21,5 @@ The first version: seat a class with one press, and let every student find their
 ### Good to know
 
 - The classes, the names, the rules and the room are made up. You can't add your own yet.
-- Accounts are made by whoever runs the server.
+- The made-up classes belong to the first teacher. A new colleague has no classes yet.
+- Accounts and new passwords are made by the person who runs Sidemakker. You can't do it on the page yet.
