@@ -19,7 +19,7 @@ pnpm build
 pnpm start
 ```
 
-`pnpm teacher` asks for the email and the password that you want to use on the teacher's page. The password needs at least 20 characters.
+`pnpm teacher` asks for the email and the password that you want to use on the teacher's page. The password needs at least 20 characters. It then shows a QR code for an authenticator app on your phone, such as Apple's Passwords. First write a `PHONE_PASSWORD` in `.env`, as the file says.
 
 Then open http://localhost:3000. To try it on a phone, connect it to the same network and open `http://`, the computer's own address on the network and `:3000`.
 
@@ -152,3 +152,19 @@ Ideas that weren't built:
 
 - A command that shows which accounts there are, without the passwords.
 - A command that closes the account of a teacher who leaves.
+
+## Ticket 23: confirm a new device with a code from my phone
+
+Add `PHONE_PASSWORD` to `.env` first. `.env.example` has a command that makes one. Then run `pnpm db:migrate` and `pnpm build`. You are logged out, and can't log in before step 1.
+
+1. Run `pnpm teacher` with the email you have. Press Enter to keep the password, and scan the QR code with an authenticator app. Type the six digits.
+2. Wait until the phone shows new digits, and log in at http://localhost:3000/laerer. The page asks for a code: try a wrong one, and then the right one.
+3. Press "Log ud" and log in again. Now only the password is asked for.
+4. Log in from another browser. The code that you have just used is refused, and the next one works.
+5. Run `pnpm teacher` again and answer "y" to another phone. Both browsers are logged out, and the old entry on the phone no longer works. Delete it there.
+
+Not checked: a real phone and its camera, Safari, Firefox, a real screen reader, password managers that fill in the code, and the real server.
+
+Ideas that weren't built:
+
+- A list of the devices that are known, with a button to forget one of them.

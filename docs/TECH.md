@@ -1,6 +1,6 @@
 # Technology
 
-**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner, its database, publishing and the login with a password are built.
+**Status: agreed by the user on 2026-12-30.** The start page, the student page, the first of the planner, its database, publishing and the login with a password and a code are built.
 
 ## The stack
 
@@ -78,11 +78,11 @@ Before launch: check that there is a data processing agreement with the hosting 
 
 ### The login: agreed on 2026-12-31
 
-The password is built (ticket 22). The code from a phone is ticket 23.
+Built in tickets 22 and 23.
 
 - **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for a few teachers that the user knows. Look at it again if teachers should be able to sign up by themselves.
 - **The password** is stored with Argon2id, which Node has built in. Node's guide has no warning about it, so no package is needed. It uses 46 MiB of memory and goes through it twice, which is twice the work that OWASP asks for as the least. Each stored password remembers what it was made with, so this can be raised.
-- **A device has a random key** in a cookie that scripts can't read and that only the app's own address gets. The database keeps a SHA-256 fingerprint of it. That is enough here, because the key is random and far too long to guess. A device is forgotten when it logs out, when the password is changed and after 30 days without use.
+- **A login has a random key** in a cookie that scripts can't read and that only the app's own address gets. The database keeps a SHA-256 fingerprint of it. That is enough here, because the key is random and far too long to guess. A login ends when the teacher logs out, when the password or the phone is changed and after 30 days without use.
 - **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try it is kept for five minutes in a cookie that scripts can't read, so it isn't typed again. It is never put in the address, because addresses end up in logs.
 - **Guessing is slowed down and tells nothing.** The answer is the same for a wrong email and a wrong password. After ten wrong passwords in ten minutes, an address waits three seconds for each answer. Someone who sends many at once can still try about eight a second, so what really protects the login is that the password is long and not a known sentence. The comparison takes as long however much is right, and an app without an account takes just as long to say no.
 - **The login page stands on the address that was asked for,** with the answer 401. It is an ordinary form without scripts. The browser tells which site a form comes from, and only our own may log in or out. Saving and publishing only take JSON, which other sites can't send.
@@ -90,11 +90,13 @@ The password is built (ticket 22). The code from a phone is ticket 23.
 - **A request to the teacher's addresses can be 20 KB at most.** Next.js keeps a copy of each before our own checks. Its own limit is 10 MB, and the security review used that to fill the memory and stop the app.
 - **The time a device was last used has no index,** although it is searched when someone logs in. There are only ever a few devices.
 - **A test finds every address by itself** and asks it without a login, with an old key and with a made-up one. It also fails if someone adds a server action, because those can be called through any page.
-- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once. A new phone or a new password makes the app forget all of that teacher's devices.
-- **Wrong codes close the door for a while.** The limit for class codes never makes a right answer wait, and six digits are too few for that. After 5 wrong codes in 15 minutes, new codes are refused without being looked at, also right ones. They are counted for the account, in the database. Only someone who has just given the right password can try a code, and devices that are remembered aren't affected.
-- **Two passwords are checked at a time,** and only one from each address, because Argon2id uses a lot of memory on purpose. The rest are turned away before the work starts, and a password can have at most 1,000 characters. **Known weakness:** a student who guesses without a break on the school's network can keep the teacher from logging in there for as long as it lasts, because the whole school shares one address. Nobody gets in that way, and devices that are logged in aren't affected. Mobile data is the way around it.
-- **The key behind the codes is stored locked,** with a password that is only in the server's settings. A copy of the database is then not enough to make codes.
-- **Accounts are made by a command on the server,** `scripts/teacher.mjs`, never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
+- **The code is asked for on a new device,** and that device is then known. It has a second key of its own, which stays when the teacher logs out, and lasts for 30 days after it was last used. A code can only be used once. A new phone or a new password makes the app forget all of that teacher's devices. A login that never had a code opens nothing, also those from before the codes.
+- **A device gets a new key when a code is typed,** in case someone has copied the one it had. Two teachers can share a computer, and both are then known on it.
+- **Between the password and the code** the browser has a third key, which is worth nothing but a try at the code. It lasts for ten minutes.
+- **Wrong codes close the door for a while.** The limit for class codes never makes a right answer wait, and six digits are too few for that. After 5 wrong codes in 15 minutes, new codes are refused without being looked at, also right ones. They are counted for the account, in the database, one at a time. Only someone who has just given the right password can try a code, and devices that are known aren't affected. **Known weakness:** someone who has the password can try 480 codes a day, and three codes are right at any time. That is about one chance in 700 each day. It also keeps the teacher from confirming new devices for as long as it lasts. A new password stops both, and ticket 44 tells the teacher about it.
+- **Three passwords are checked at a time,** because Argon2id uses a lot of memory on purpose. Two of the places are for new devices, with one for each address, and the last is kept for known devices. So a student who guesses without a break on the school's network can't keep a known device out. The rest are turned away before the work starts, and a password can have at most 1,000 characters. **Known weakness:** the same student can keep a new device from logging in there for as long as it lasts, because the whole school shares one address. Mobile data is the way around it.
+- **The key behind the codes is stored locked** with AES-256-GCM, and the password is only in the server's settings, as `PHONE_PASSWORD`. A copy of the database is then not enough to make codes. The setting has to be random, so no slow work is needed to protect it.
+- **Accounts are made by a command on the server,** `scripts/teacher.mjs`, never on a page. It shows the QR code in the terminal, and only connects the phone when a code from it is right. The same command helps when the phone is lost, so there are no rescue codes to lose. If the clocks are more than half a minute apart, it says so.
 
 ## Speed
 
