@@ -8,7 +8,6 @@ import { Answer } from "./answer";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
 import { SeatButton } from "./seat-button";
-import { TopBar } from "./top-bar";
 import { usePlan } from "./use-plan";
 import { WaitingList } from "./waiting-list";
 
@@ -36,9 +35,8 @@ export function Planner({ page, ...data }: Props) {
   }
 
   return (
-    <main className={`page ${styles.planner}`}>
+    <main className={styles.planner}>
       <header>
-        <TopBar />
         <h1>{teacherTexts.title}</h1>
       </header>
 

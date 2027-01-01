@@ -1,0 +1,20 @@
+import type { Student } from "../../server/planner";
+import { teacherTexts } from "../../texts/teacher";
+import styles from "./class-desk.module.css";
+
+export function Students({ students }: { students: Student[] }) {
+  return (
+    <main>
+      <h1>{teacherTexts.studentsTab}</h1>
+      {students.length === 0 ? (
+        <p>{teacherTexts.noStudents}</p>
+      ) : (
+        <ul role="list" className={styles.students}>
+          {students.map(({ id, name }) => (
+            <li key={id}>{name}</li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

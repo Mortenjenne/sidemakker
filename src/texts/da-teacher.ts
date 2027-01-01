@@ -1,6 +1,13 @@
 /** Only for the teacher's page, so that no student is ever sent a word about rules. */
 export const daTeacher = {
   title: "Hvem sidder hvor?",
+  classes: "Klasser",
+  classTabs: "Faner for klassen",
+  planTab: "Plan",
+  studentsTab: "Elever",
+  closeClasses: "Luk klasser",
+  noClasses: "Du har ingen klasser endnu.",
+  noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
   seat: "Giv alle en plads",
   again: "Bland igen",

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { TYPED_EMAIL } from "../../../server/teacher";
 import { texts } from "../../../texts";
 import { Room } from "../../room";
-import { isClassNumber, PROBLEMS } from "../teacher-page";
+import { isClassNumber, PROBLEMS, STUDENTS_TAB } from "../teacher-page";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = { title: `${texts.login.enter} · ${texts.name}` };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: `${texts.login.enter} · ${texts.name
  * class. An ordinary form without any script, so the password goes straight to the server.
  */
 export default async function LoginPage({ searchParams }: PageProps<"/laerer/login">) {
-  const { klasse, problem: sent } = await searchParams;
+  const { klasse, fane, problem: sent } = await searchParams;
   const problem = PROBLEMS.find((known) => known === sent);
   const email = (await cookies()).get(TYPED_EMAIL)?.value ?? "";
   // The stylesheet asks for a placeholder that nobody sees, to know if a box is empty.
@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/laerer/log
         {/* The browser's own messages are in the computer's language, so we give ours instead. */}
         <form method="post" action="/laerer/login/check" noValidate>
           {isClassNumber(klasse) && <input type="hidden" name="klasse" value={klasse} />}
+          {fane === STUDENTS_TAB && <input type="hidden" name="fane" value={fane} />}
           <div className={problem === "wrong" ? `${styles.desk} ${styles.refused}` : styles.desk}>
             <div className={styles.line}>
               <input
@@ -55,11 +56,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/laerer/log
               <Arrow />
             </div>
           </div>
-          <div id="help" className={styles.help}>
-            {problem ? <p role="alert">{texts.login[problem]}</p> : <p>{texts.login.hint}</p>}
-          </div>
+          <Help problem={problem} />
         </form>
       </Room>
+    </div>
+  );
+}
+
+function Help({ problem }: { problem: (typeof PROBLEMS)[number] | undefined }) {
+  return (
+    <div id="help" className={styles.help}>
+      {problem ? <p role="alert">{texts.login[problem]}</p> : <p>{texts.login.hint}</p>}
     </div>
   );
 }

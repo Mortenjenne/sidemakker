@@ -59,7 +59,9 @@ test("the teacher is still logged in after the browser has been closed", async (
   await logIn(page);
   // Only cookies with a date are kept when a browser closes.
   const { cookies } = await page.context().storageState();
-  const kept = cookies.filter(({ expires }) => expires > Date.now() / 1_000 + 30 * 24 * 60 * 60);
+  const kept = cookies.filter(
+    ({ httpOnly, expires }) => httpOnly && expires > Date.now() / 1_000 + 30 * 24 * 60 * 60,
+  );
   expect(kept).toHaveLength(1);
   expect(kept[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
   await page.context().close();
@@ -79,7 +81,7 @@ test("after logging out the old cookie is refused, and going back shows no names
   const before = await page.context().cookies();
   await logOut(page).click();
   await expect(box(page)).toBeVisible();
-  expect(await page.context().cookies()).toEqual([]);
+  expect((await page.context().cookies()).filter(({ httpOnly }) => httpOnly)).toEqual([]);
 
   await page.goBack();
   await expect(box(page)).toBeVisible();

@@ -39,3 +39,10 @@
     transform: none;
   }
 }
+
+.leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  flex-wrap: wrap;
+}

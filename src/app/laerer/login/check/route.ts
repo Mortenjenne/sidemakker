@@ -12,6 +12,7 @@ const Form = v.object({
   email: v.optional(v.pipe(v.string(), v.maxLength(LONGEST_EMAIL)), ""),
   password: v.optional(v.pipe(v.string(), v.maxLength(LONGEST_PASSWORD)), ""),
   klasse: v.optional(v.string(), ""),
+  fane: v.optional(v.string()),
 });
 
 /** What the form on the login page sends. */
@@ -20,15 +21,15 @@ export async function POST(request: Request) {
   if (!isFromHere(headers)) return new Response(null, { status: 403 });
   const form = await readForm(request);
   if (!form) return sendToTeacherPage("", "wrong");
-  const { email, password, klasse } = form;
+  const { email, password, klasse, fane } = form;
   const tryAgain = (problem: Problem) =>
-    sendToTeacherPage(klasse, problem, [typedEmail(headers, email)]);
+    sendToTeacherPage(klasse, problem, [typedEmail(headers, email)], fane);
 
   if (!email.trim() || !password) return tryAgain("empty");
   try {
     const answer = await letIn(headers, { email, password });
     if (typeof answer === "string") return tryAgain(answer);
-    return sendToTeacherPage(klasse, null, [answer.cookie, typedEmail(headers, "")]);
+    return sendToTeacherPage(klasse, null, [answer.cookie, typedEmail(headers, "")], fane);
   } catch (error) {
     logFailure("Logging in", error);
     return tryAgain("failed");

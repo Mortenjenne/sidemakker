@@ -49,6 +49,7 @@ Ideas that weren't built:
 1. Open http://localhost:3000/laerer and press the black button. Watch the names find their seats.
 2. Press it ten times, also quickly. Yusuf and Åse always share a table. Noah never sits with Oskar or Emil, and Emma K never with Emma S.
 3. Three other made-up classes show what can happen:
+   Open **Klasser** to switch plans. **Elever** shows the names in the selected class.
    - http://localhost:3000/laerer?klasse=2 has 23 students, so one sits alone.
    - http://localhost:3000/laerer?klasse=3 has 27 students for 24 seats.
    - http://localhost:3000/laerer?klasse=4 has rules that can't be followed.
