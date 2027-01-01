@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, type ComponentProps } from "react";
-import { Toaster } from "sonner";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { SeatDrawing } from "../../../../_components/seat-drawing";
+import { Notifications } from "../../../_components/notifications";
 import { Answer } from "./answer";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
@@ -14,6 +14,9 @@ import { WaitingList } from "./waiting-list";
 
 /** `page` is a name for this opening of the page, so the server can put its saves in order. */
 type Props = PlannerData & { page: string };
+
+/** On a phone the large button lies at the bottom of the screen. */
+const ABOVE_THE_BUTTON = "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))";
 
 export function Planner({ page, ...data }: Props) {
   const { students, room, published } = data;
@@ -64,7 +67,7 @@ export function Planner({ page, ...data }: Props) {
           />
         </div>
       </main>
-      <PlanNotifications />
+      <Notifications visibleToasts={1} mobileOffset={{ bottom: ABOVE_THE_BUTTON }} />
     </>
   );
 }
@@ -92,19 +95,5 @@ function PlanDrawing({ room, tables }: ComponentProps<typeof SeatDrawing>) {
         <SeatDrawing room={room} tables={tables} />
       </div>
     </figure>
-  );
-}
-
-function PlanNotifications() {
-  return (
-    <Toaster
-      className={styles.toasts}
-      containerAriaLabel={teacherTexts.notifications}
-      position="bottom-right"
-      mobileOffset={{
-        bottom: "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))",
-      }}
-      visibleToasts={1}
-    />
   );
 }

@@ -14,7 +14,7 @@ export default async function StudentsPage({
   const classId = await classIdIn(params);
   const roster = await inTime(loadRoster(database(), teacherId, classId)).catch(openingFailed);
   if (!roster) notFound();
-  const { classes, students } = roster;
+  const { classes, students, published } = roster;
   return (
     <ClassDesk
       classes={classes}
@@ -22,7 +22,7 @@ export default async function StudentsPage({
       tab="students"
       folded={folded}
     >
-      <Students students={students} />
+      <Students key={classId} classId={classId} students={students} published={published} />
     </ClassDesk>
   );
 }

@@ -5,7 +5,8 @@ import { saveDraft, type NewPlan } from "./planner";
 
 /**
  * Saves the plan and makes the copy that the students see, both or neither. Gives the class's code,
- * which is made the first time and then stays the same, or null if the plan can't be right.
+ * which is made the first time and then stays the same, or null if the plan can't be right. That goes
+ * for a plan without everyone too: the page that sent it may not know of a student who is new.
  */
 export async function publish(
   sql: Sql,
@@ -13,6 +14,10 @@ export async function publish(
   plan: NewPlan,
 ): Promise<string | null> {
   return sql.begin(async (tx) => {
+    const [leftOut] = await tx`
+      select from students where class_id = ${plan.classId} and id <> all(array_remove(${plan.seats}::uuid[], null))
+      limit 1`;
+    if (leftOut) return null;
     if (!(await saveDraft(tx, teacherId, plan))) return null;
     // Only names, tables, seats and the room are copied. Nothing else may be added here.
     const [row] = await tx<{ code: string }[]>`

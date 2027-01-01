@@ -102,13 +102,13 @@ export type Question = {
 const isLetter = (word: string | undefined) => word !== undefined && /^\p{L}\p{M}*$/u.test(word);
 
 /** The words of a name, without the letter that tells two students apart. */
-function withoutLetter(name: string): string[] {
+export function withoutLetter(name: string): string[] {
   const words = name.split(" ");
   return words.length > 1 && isLetter(words.at(-1)) ? words.slice(0, -1) : words;
 }
 
 /** Two names are alike however they are written. */
-const key = (name: string) => name.toLocaleLowerCase("da");
+export const key = (name: string) => name.toLocaleLowerCase("da");
 
 function firstNameWithLetter(name: string): string {
   const [first = "", ...rest] = name.split(" ");
@@ -139,3 +139,9 @@ export function questionsAbout(names: string[], kept: ReadonlySet<string>): Ques
     return isAlike ? [{ place, name, kind: "alike" }] : [];
   });
 }
+
+const danish = new Intl.Collator("da");
+
+/** The order of a class list. */
+export const byStudentName = (a: { name: string }, b: { name: string }) =>
+  danish.compare(a.name, b.name);

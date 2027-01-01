@@ -1,4 +1,5 @@
 import type { ISql, Sql } from "postgres";
+import { byStudentName } from "../names/names";
 import type { TeacherId } from "./login";
 
 export type ClassSummary = { id: number; name: string };
@@ -17,24 +18,27 @@ export function classSummaries(sql: ISql, teacherId: TeacherId) {
   )`;
 }
 
-const danish = new Intl.Collator("da");
-
-export function byStudentName(a: { name: string }, b: { name: string }) {
-  return danish.compare(a.name, b.name);
-}
-
+/** The students in a class, and if the others can see them as they are now. */
 export async function loadRoster(sql: ISql, teacherId: TeacherId, classId: number) {
   const [roster] = await sql<
-    { classes: ClassSummary[]; students: { id: string; name: string }[] }[]
+    {
+      classes: ClassSummary[];
+      students: { id: string; name: string }[];
+      published: "newest" | "old" | null;
+    }[]
   >`
     select ${classSummaries(sql, teacherId)} as classes,
       coalesce((
         select jsonb_agg(jsonb_build_object('id', id, 'name', name))
         from students where class_id = classes.id
-      ), '[]') as students
+      ), '[]') as students,
+      (
+        select case when published_at >= saved_at then 'newest' else 'old' end
+        from published join drafts using (class_id) where class_id = classes.id
+      ) as published
     from classes where id = ${classId} and teacher_id = ${teacherId}`;
   if (!roster) return null;
-  return { classes: roster.classes, students: roster.students.toSorted(byStudentName) };
+  return { ...roster, students: roster.students.toSorted(byStudentName) };
 }
 
 export type NewClass = { name: string; students: string[] };

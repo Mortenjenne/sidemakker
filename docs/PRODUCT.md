@@ -87,6 +87,23 @@ Chosen by Claude while building, for the user to judge:
 - **The browser asks before a half-written class is left.**
 - **A class has at most 100 students.** A longer list was pasted by mistake.
 
+### Correcting the students in a class
+
+Decided in ticket 26, on 2027-01-01:
+
+- **Everyone else keeps their seat.** A new student waits for a seat, and a removed one leaves an empty chair.
+- **The rules about a removed student disappear with them.**
+- **Removing can be undone for a few seconds,** instead of a question every time. The undo brings back the student, the seat and the rules.
+- **Students see the old plan until it is published again,** and the page says so. That also goes for a student who is removed or gets another name.
+- **A student with a protected name can be given another name,** and the page says it.
+
+Chosen by Claude while building, for the user to judge:
+
+- **The undo is there for 10 seconds,** and is gone when the page is left.
+- **The undo moves nobody.** If the seat is taken by then, the student waits for another.
+- **When "Emma" is in the class, "Emma S" can't be added before Emma has a letter too.**
+- **A plan that leaves someone out can't be published.** The page never offered it, and now the server refuses it too, because a window that was opened earlier may not know of a new student.
+
 ### What follows from this
 
 - The student view is read-only and must never reveal the teacher's private information, such as who should or should not sit together. That data must not be sent to the student's browser at all.

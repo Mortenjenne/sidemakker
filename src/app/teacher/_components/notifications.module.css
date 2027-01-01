@@ -1,0 +1,12 @@
+.toasts:global([data-sonner-toaster]) {
+  --normal-bg: var(--paper);
+  --normal-border: var(--line-control);
+  --normal-text: var(--ink);
+  --border-radius: var(--corner-control);
+  font-family: var(--font-geist-sans), var(--font-ui);
+}
+
+.toasts:global([data-sonner-toaster]) :global([data-button]) {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-control);
+}
