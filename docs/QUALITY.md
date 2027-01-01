@@ -48,7 +48,7 @@ Formatting, lint and a search for passwords and keys.
 
 ### 2. Pull request: at most 5 minutes, blocks main
 
-Everything runs at the same time, and all of it must be green:
+As much as possible runs at the same time, and all of it must be green:
 
 - Types, lint, complexity, the length of files and functions, and architecture rules. For example: seating logic may not know about screens, and shows may not know about rules.
 - All logic tests, and database tests against a real Postgres, including every migration.

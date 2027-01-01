@@ -30,8 +30,8 @@ jobs:
       - run: pnpm check
 
   # The app is built once. The browser and the rehearsal try that same build, at the same time, and
-  # it is also the one that goes live. Packed by us, because links would be lost on the way. The
-  # minute here and the four after it are the same five as before.
+  # it is also the one that goes live. Packed by us, because links would be lost on the way. One
+  # minute here and four after it keep the limit of five.
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 1
