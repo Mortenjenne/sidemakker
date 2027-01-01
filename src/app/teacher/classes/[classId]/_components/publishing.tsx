@@ -3,9 +3,16 @@ import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import type { PlannerData, Seats } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { spacedCode } from "../_lib/spaced-code";
+import { useNewCode } from "../_lib/use-new-code";
 import styles from "./publishing.module.css";
+import { Sharing } from "./sharing";
 
 type Props = {
+  classId: number;
+  address: string | null;
+  /** False while someone waits for a seat. What was published can still be shared. */
+  canPublish: boolean;
   seats: Seats;
   publishPlan: (seats: Seats) => Promise<string | null>;
   /** What the students could see when the page was opened. */
@@ -20,8 +27,10 @@ type Props = {
 type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
 type Went = Attempt["went"] | "not tried";
 
-function usePublication({ seats, publishPlan, published, hasChanged, onPublished }: Props) {
+function usePublication(props: Props) {
+  const { classId, seats, publishPlan, published, hasChanged, onPublished } = props;
   const [code, setCode] = useState(published?.code ?? null);
+  const newCode = useNewCode(classId, code, setCode);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
@@ -31,7 +40,7 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
   const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
-    if (isWaiting) return;
+    if (isWaiting || newCode.isWaiting) return;
     setAttempt({ seats, went: "on its way" });
     const answer = await publishPlan(seats);
     // Without an answer it may have worked all the same, so don't say that it didn't.
@@ -48,6 +57,7 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     const hadFocus = document.activeElement === button.current;
     flushSync(() => {
       setCode(answer);
+      newCode.settle();
       setAttempt({ seats, went: "well" });
     });
     onPublished(seats);
@@ -56,12 +66,13 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     if (hadFocus) link.current?.focus();
   }
 
-  return { code, went, isWaiting, publish, button, link };
+  return { code, newCode, went, isWaiting, publish, button, link };
 }
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing(props: Props) {
-  const { code, went, isWaiting, publish, button, link } = usePublication(props);
+  const { code, newCode, went, isWaiting, ...publication } = usePublication(props);
+  if (!props.canPublish && code === null) return null;
   return (
     <section className={styles.publication} aria-label={teacherTexts.publish}>
       {/* "has-code" has no style of its own. The browser tests find the code by it. */}
@@ -71,11 +82,11 @@ export function Publishing(props: Props) {
           <p className={isWrong(went) ? styles.wrong : undefined}>
             {whatStudentsSee(went, code !== null)}
           </p>
-          {code && <strong>{`${code.slice(0, 4)} ${code.slice(4)}`}</strong>}
+          {code && <strong>{spacedCode(code)}</strong>}
         </div>
         {went === "well" ? (
           <a
-            ref={link}
+            ref={publication.link}
             className="press workspace-action"
             href={`/plan/${code}`}
             target="_blank"
@@ -84,16 +95,21 @@ export function Publishing(props: Props) {
             {teacherTexts.open}
           </a>
         ) : (
-          <button
-            ref={button}
-            className="press workspace-action"
-            aria-disabled={isWaiting}
-            onClick={publish}
-          >
-            {isWaiting ? teacherTexts.publishing : whatToPress(code !== null)}
-          </button>
+          props.canPublish && (
+            <button
+              ref={publication.button}
+              className="press workspace-action"
+              aria-disabled={isWaiting || newCode.isWaiting}
+              onClick={publication.publish}
+            >
+              {isWaiting ? teacherTexts.publishing : whatToPress(code !== null)}
+            </button>
+          )
         )}
       </div>
+      {code && (
+        <Sharing address={props.address} code={code} newCode={newCode} isPublishing={isWaiting} />
+      )}
     </section>
   );
 }

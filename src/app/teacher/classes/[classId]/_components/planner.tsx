@@ -13,13 +13,17 @@ import { usePlan } from "../_lib/use-plan";
 import { WaitingList } from "./waiting-list";
 
 /** `page` is a name for this opening of the page, so the server can put its saves in order. */
-type Props = PlannerData & { page: string };
+type Props = PlannerData & {
+  page: string;
+  /** Where the app is on the internet. Null if the server hasn't been told. */
+  address: string | null;
+};
 
 /** On a phone the large button lies at the bottom of the screen. */
 const ABOVE_THE_BUTTON = "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))";
 
-export function Planner({ page, ...data }: Props) {
-  const { students, room, published } = data;
+export function Planner({ page, address, ...data }: Props) {
+  const { classId, students, room, published } = data;
   const plan = usePlan(data, page);
   const mainButton = useRef<HTMLButtonElement>(null);
 
@@ -49,15 +53,16 @@ export function Planner({ page, ...data }: Props) {
             tables={seated}
             onSaveAgain={saveAgain}
           />
-          {canPublish && (
-            <Publishing
-              seats={plan.seats}
-              publishPlan={plan.publishPlan}
-              published={published}
-              hasChanged={plan.hasChanged}
-              onPublished={plan.wasPublished}
-            />
-          )}
+          <Publishing
+            classId={classId}
+            address={address}
+            canPublish={canPublish}
+            seats={plan.seats}
+            publishPlan={plan.publishPlan}
+            published={published}
+            hasChanged={plan.hasChanged}
+            onPublished={plan.wasPublished}
+          />
           {waiting.length > 0 && <WaitingList students={waiting} />}
           <SeatButton
             ref={mainButton}

@@ -2,6 +2,10 @@
   --seat-button-height: var(--target-large);
   --seat-bar-gap: var(--space-s);
   --seat-bar-bottom: max(var(--edge), env(safe-area-inset-bottom));
+  /* How far up from the bottom something must be to be seen above the button. */
+  --seat-bar-clearance: calc(
+    var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)
+  );
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-control);

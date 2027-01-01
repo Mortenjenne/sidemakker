@@ -7,6 +7,12 @@ import { expect, type Page } from "./test";
 export const EMAIL = "laerer@example.com";
 export const PASSWORD = "kun til test, aldrig andet: æøå";
 
+/**
+ * Where the app is told that it can be found. The tests open it as "localhost", so a link that was
+ * made from the request instead of the setting would be noticed.
+ */
+export const SHARED_ADDRESS = "http://127.0.0.1:3210";
+
 /** Another teacher, who has no classes. */
 export const COLLEAGUE = "kollega@example.com";
 

@@ -7,7 +7,7 @@ import { isClassCode } from "./class-code";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
-import { publish } from "./publish";
+import { publish, replaceCode } from "./publish";
 import { loadPublishedPlan } from "./published-plan";
 
 let sql: postgres.Sql;
@@ -200,4 +200,34 @@ test("no table in the made-up room overlaps another or goes through a wall", asy
   placed.forEach((table, i) => {
     expect(isFree(table, placed.toSpliced(i, 1), room)).toBe(true);
   });
+});
+
+test("a new code opens the same plan, and the old one is like any wrong code", async () => {
+  const seats = await seatsFor(1);
+  const old = (await publishFor(1, seats))!;
+  const plan = await loadPublishedPlan(student, old);
+  const code = (await replaceCode(sql, me, { classId: 1, code: old }))!;
+  expect(isClassCode(code)).toBe(true);
+  expect(code).not.toBe(old);
+  expect(await loadPublishedPlan(student, old)).toBe(null);
+  expect(await loadPublishedPlan(student, code)).toEqual(plan);
+  // The plan is as new as it was, and the next one keeps the new code.
+  expect((await loadPlanner(sql, me, 1))?.published).toEqual({ code, isNewest: true });
+  expect(await publishFor(1, seats.toReversed())).toBe(code);
+});
+
+test("asking again about a code that is stopped gives the one that came instead", async () => {
+  const old = (await publishFor(1, await seatsFor(1)))!;
+  const code = await replaceCode(sql, me, { classId: 1, code: old });
+  expect(await replaceCode(sql, me, { classId: 1, code: old })).toBe(code);
+});
+
+test("only the owner can change a code, and only for a class that is published", async () => {
+  const colleague = await newTeacher(sql, "nabo@example.com");
+  const code = (await publishFor(1, await seatsFor(1)))!;
+  expect(await replaceCode(sql, colleague, { classId: 1, code })).toBe(null);
+  expect(await loadPublishedPlan(student, code)).not.toBe(null);
+  // Class 3 has no plan, and a code from another class doesn't help.
+  expect(await replaceCode(sql, me, { classId: 3, code })).toBe(null);
+  expect(await loadPublishedPlan(student, code)).not.toBe(null);
 });

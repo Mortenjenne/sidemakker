@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
+import { appAddress } from "../../../../server/app-address";
 import { database, inTime } from "../../../../server/database";
 import { loadPlanner } from "../../../../server/planner";
 import { seatDrawingStyles } from "../../../_styles/seat-drawing-styles";
@@ -18,7 +19,7 @@ export default async function PlanPage({ params }: PageProps<"/teacher/classes/[
   return (
     <ClassDesk classes={classes} active={activeClass(classes, classId)} folded={folded}>
       <style>{seatDrawingStyles}</style>
-      <Planner key={planner.classId} page={randomUUID()} {...planner} />
+      <Planner key={planner.classId} page={randomUUID()} address={appAddress()} {...planner} />
     </ClassDesk>
   );
 }

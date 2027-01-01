@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { LOGGED_IN, PHONE_PASSWORD } from "./e2e/teacher";
+import { LOGGED_IN, PHONE_PASSWORD, SHARED_ADDRESS } from "./e2e/teacher";
 import { databaseServer } from "./scripts/fresh-database.mjs";
 
 const port = 3210;
@@ -36,6 +36,7 @@ export default defineConfig({
       PORT: String(port),
       ALLOW_HTTP: "yes",
       PHONE_PASSWORD,
+      APP_ADDRESS: SHARED_ADDRESS,
       DATABASE_URL: databaseUrl,
       STUDENT_DATABASE_URL: databaseUrl.replace("//postgres@", "//sidemakker_student@"),
     },

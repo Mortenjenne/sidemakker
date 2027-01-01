@@ -45,3 +45,24 @@ export async function publish(
     return row?.code ?? null;
   });
 }
+
+/**
+ * Gives the class another code, so the old one stops working at once. Gives the code that the class
+ * has afterwards, or null if it has no published plan. If the old code was replaced already, nothing
+ * is changed: a teacher who never got the answer can ask again, and the code they see is the right one.
+ */
+export function replaceCode(
+  sql: Sql,
+  teacherId: TeacherId,
+  { classId, code }: { classId: number; code: string },
+): Promise<string | null> {
+  return sql.begin(async (tx) => {
+    // Publishing waits for this, and gives the new code afterwards.
+    if (!(await lockClass(tx, teacherId, classId))) return null;
+    const [row] = await tx<{ code: string }[]>`
+      update published set code = case when code = ${code} then ${newClassCode()} else code end
+      where class_id = ${classId}
+      returning code`;
+    return row?.code ?? null;
+  });
+}

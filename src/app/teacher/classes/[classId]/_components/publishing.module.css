@@ -49,8 +49,6 @@
   }
 
   .students :is(a, button) {
-    scroll-margin-block-end: calc(
-      var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)
-    );
+    scroll-margin-block-end: var(--seat-bar-clearance);
   }
 }

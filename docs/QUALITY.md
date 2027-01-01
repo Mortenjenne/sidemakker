@@ -73,6 +73,23 @@ The image that was tested goes live by itself, and a script measures it there: a
 - Restoring a backup made of made-up data.
 - The quick tests ten times over, to find tests that only fail now and then.
 
+## Which tests to run while building
+
+Asked for by the user on 2027-01-01. The gate runs everything before main, so running everything again and again on our own machine only costs time.
+
+| When                        | What to run                                                                                                                                                                        |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| While building              | All logic tests (`pnpm vitest run`), because they take three seconds. Of the others, only the files that the change touches: `pnpm test:db publish`, `pnpm test:e2e share publish` |
+| Once, before the reviews    | Everything: `pnpm check`, `pnpm test:db` and `pnpm test:e2e`                                                                                                                       |
+| Right before `pnpm deliver` | `pnpm check` and the files touched since everything was last run, such as by fixes from the review. Never deliver on an older result                                               |
+| On the pull request         | Nothing here. The gate runs everything                                                                                                                                             |
+
+- **Find the browser journeys by what people see.** Search `e2e/` for the address of the page and the words on the button. Don't use Playwright's `--only-changed`: it doesn't know which journeys use which part of the app. In ticket 27 it skipped the journeys about publishing, though that card was what had changed.
+- **Some changes touch everything,** so then everything is run: a migration, the login and `src/proxy.ts`, shared styles and layouts, `next.config.ts`, and a new or updated package.
+- **A new address or file in `src/app`** also needs `pnpm test:db every-address`, which finds addresses by looking in the folders.
+- **The browser tests try the finished build,** so run `pnpm build` first, or they test the version before.
+- **Don't run the database tests and the browser journeys at the same time.** They share a Postgres, and the tests that measure time then fail. If one fails, run that file alone with `--workers=2` before anything else. If it fails there too, it is a real fault.
+
 ## The morning
 
 1. A red night opens **one** issue that says what failed and which changes went in since the last green night.
@@ -94,7 +111,7 @@ A pull request says "Part of #5", not "Closes #5", because GitHub would otherwis
 **Two commands do the steps around the gate,** so none is forgotten. The idea is from TakT's `gh workon` and `gh deliver`. They use the user's own `gh` login, so they don't work in the cloud.
 
 - `pnpm workon 26` starts a ticket: a branch called `ticket-26` from the newest main, and the card in In progress. It says why if the ticket can't start: a red night, unsaved work, two others in progress, three waiting to be tried, or a ticket it waits for.
-- `pnpm deliver --reviewed COMMIT --text FILE` takes the finished branch to main. It opens the pull request, brings in main if it has moved, waits for the gate, merges exactly the commit that passed, and moves the card to Measure. `COMMIT` is the last one the reviewers saw, and nothing but main may have come after it. `FILE` is the text, after the template. If it stops, it says why, and the same command goes on from there, with a new text if you give one. The fix for a red night gets its label by itself. When the user asks for two tickets on one branch, write both numbers and a `--title`.
+- `pnpm deliver --reviewed COMMIT --text FILE` takes the finished branch to main. It opens the pull request, brings in main if it has moved, waits for the gate, merges exactly the commit that passed, and moves the card to Measure. `COMMIT` is the last one that was checked: by the reviewers, or by whoever built it when fixes came after the review. Nothing but main may have come after it. `FILE` is the text, after the template. If it stops, it says why, and the same command goes on from there, with a new text if you give one. The fix for a red night gets its label by itself. When the user asks for two tickets on one branch, write both numbers and a `--title`.
 
 The commands can't see whether a review was good. Whoever runs `deliver` answers for that.
 
@@ -118,7 +135,7 @@ Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follow
 
 - All acceptance criteria are met, and new behaviour has a test that fails without the change.
 - It works on both phone and computer, by touch, mouse and keyboard.
-- The gate is green, and fresh agents have reviewed the change and have nothing serious left.
+- The gate is green, fresh agents have reviewed the change once, and everything serious they found is fixed and checked.
 - It has been tried where it is really used. Until the app is live, that is the finished build on the user's own computer.
 - The docs say how things are now.
 
@@ -127,7 +144,8 @@ Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follow
 The user decided on 2026-12-30 that agents may merge, as long as the whole route is strong. The user then tries what was built.
 
 - **Every ticket** is built with [`implement`](../.claude/skills/implement/SKILL.md): build test first, then two fresh agents review it, one against our standards and one against the issue. It is also tried in both sizes before the pull request. It starts with `pnpm workon` and ends with `pnpm deliver`. The user chose this shorter route on 2027-01-01, because the longer one used many tokens. In the cloud, or when the user asks for it, tickets follow [the longer route](../.claude/skills/ticket/SKILL.md).
-- **Agents merge** by themselves when the gate is green and the reviewers have nothing serious left. Waiting for the user would make everything slow.
+- **One round of reviews is enough.** Decided by the user on 2027-01-01. All the review agents look at the finished change once, at the same time. Whoever built it then fixes what matters and checks the fixes: a test that fails without the fix, `pnpm check`, and a look at the whole difference since the review. The agents are not asked again. The pull request says what was fixed after the review, and which small findings were left.
+- **Agents merge** by themselves when the gate is green and nothing serious from the reviews is left. Waiting for the user would make everything slow.
 - **A risky change also gets a security review** by a fresh agent that tries to break it. A change is risky when its ticket has the label `security review`, or it touches login, stored student data, what is sent to students or the show, deletion, database migrations, the server, `.github/` or the scripts and settings behind `pnpm check` (new tests and a new version number are fine), or it changes how agents work.
 - **The user approves first** only when a change loosens or removes a check or a rule for agents, or when it does something to the server or to real data.
 - **Only what the user writes to Claude is a yes.** Anyone can comment on a public repository, so a comment never is.

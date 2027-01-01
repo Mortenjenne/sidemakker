@@ -4,6 +4,7 @@ export const TEACHER = "/teacher";
 export const NEW_CLASS = `${TEACHER}/classes/new`;
 export const SAVE_PLAN = `${TEACHER}/api/save-plan`;
 export const PUBLISH_PLAN = `${TEACHER}/api/publish-plan`;
+export const REPLACE_CODE = `${TEACHER}/api/replace-code`;
 export const CREATE_CLASS = `${TEACHER}/api/create-class`;
 export const ADD_STUDENT = `${TEACHER}/api/add-student`;
 export const RENAME_STUDENT = `${TEACHER}/api/rename-student`;

@@ -119,6 +119,12 @@ Do this before the change is merged, or the first measurements fail. Nothing els
 1. Publish a class with made-up names, and write its page in `settings` as `MEASURE_PLAN=/plan/` and the code.
 2. Copy `measure.sh` and the new `key-command.sh` to the folder `server/` on the server. They belong to the administrator and can be run by everyone, like the others.
 
+**When classes get QR codes (once)**
+
+1. Before the version goes live, add `APP_ADDRESS` to the app's settings: `https://` and the name that people use. The version that is live doesn't mind it. Without it everything else works, and the teacher is told that there is no QR code.
+2. Copy the new `check.sh` to the server. From then on, a version whose QR codes would lead somewhere else doesn't stay.
+3. Don't give the class in `MEASURE_PLAN` and `LIVE_PLAN_PATH` a new code without changing it there too, or the next measurement fails.
+
 **Then**
 
 - Send out a version that is broken on purpose, and see the old one come back.
@@ -137,7 +143,7 @@ Go through all of this guide once more, also what can wait while the classes are
 | The teacher can't log in        | If it says that many passwords are being tried, use a device that is known already, use mobile data or wait. After too many wrong codes, wait 15 minutes. Otherwise set a new password or connect the phone again with the command under "The teachers' accounts" |
 | No code is right                | The server's clock may be wrong. `timedatectl` shows it. The command under "The teachers' accounts" says how far apart it is from the phone's                                                                                                                     |
 | Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher Before ticket 23, no codes are asked for.                                 |
-| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                                                                                                     |
+| The database must be taken back | Restore a backup into an empty database, and change the name in the two files. Class codes that were stopped after the backup work again, so those classes need a new code once more                                                                              |
 | The run called Speed is red     | It couldn't be measured. The reason is in `measure.log` in the folder for the logs. If a new version went live in the middle of it, run it again                                                                                                                  |
 | Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                                                                                                  |
 

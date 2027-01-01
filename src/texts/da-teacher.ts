@@ -97,6 +97,24 @@ export const daTeacher = {
   publishNoReply: "Intet svar på udgivelsen",
   publishRefused: "Kunne ikke udgive planen",
   open: "Se siden",
+  share: {
+    show: "Vis QR-kode",
+    view: "QR-kode til klassens plan",
+    picture: "QR-kode",
+    close: "Luk",
+    noAddress: "Der er ingen QR-kode, fordi serveren mangler appens adresse.",
+    newCode: "Ny kode",
+    question: "Giv klassen en ny kode?",
+    consequence:
+      "Den gamle kode, linket og QR-koden holder op med at virke med det samme. Det gælder også dem, der er printet.",
+    cancel: "Annuller",
+    replace: "Lav en ny kode",
+    replacing: "Laver en ny kode …",
+    replaced: "Klassen har fået en ny kode",
+    refused: "Koden blev ikke skiftet. Du er måske logget ud. Genindlæs siden.",
+    noAnswer: "Der kom intet svar, så koden er måske skiftet. Prøv igen.",
+    uncertain: "Koden er måske skiftet. Genindlæs siden, og se den.",
+  },
   missing: (missing: number, seats: number, students: number) =>
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
     `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
