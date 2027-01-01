@@ -3,6 +3,7 @@ import {
   findNames,
   hasColumns,
   isCleanName,
+  isSameClassName,
   joinColumns,
   linesIn,
   questionsAbout,
@@ -91,6 +92,15 @@ test("only a name that has been read already is clean", () => {
 test("the name of a class may start with a number, but never hides a letter", () => {
   expect(readClassName(" 8.\u00A0B\u200B\n")).toBe("8. B");
   expect(readClassName(" \u200B ")).toBe("");
+});
+
+test("a class is known by its whole name, however the capitals and spaces are written", () => {
+  for (const typed of ["8. Ærø", " 8.  ærø ", "8. ÆRØ"]) {
+    expect(isSameClassName(typed, "8. Ærø"), typed).toBe(true);
+  }
+  for (const typed of ["", " ", "8.", "8. Ær", "8. Ærø B", "8 Ærø"]) {
+    expect(isSameClassName(typed, "8. Ærø"), typed).toBe(false);
+  }
 });
 
 test("punctuation in the middle can't hide that two are alike", () => {

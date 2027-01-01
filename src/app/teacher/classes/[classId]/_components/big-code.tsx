@@ -3,7 +3,7 @@ import { teacherTexts } from "../../../../../texts/teacher";
 import { DeskIcon } from "../../../_components/desk-icon";
 import { spacedCode } from "../_lib/spaced-code";
 import styles from "./big-code.module.css";
-import { openAtOnce } from "./open-at-once";
+import { openAtOnce } from "../../../_lib/open-at-once";
 
 const texts = teacherTexts.share;
 

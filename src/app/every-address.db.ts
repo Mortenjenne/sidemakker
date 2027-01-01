@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postgres from "postgres";
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
+import { createClass } from "../server/classes";
 import { database } from "../server/database";
-import { findTeacher, logOut } from "../server/login";
+import { findTeacher, logOut, type TeacherId } from "../server/login";
 import { codeAt, logInWithCode, newTeacher } from "../server/new-teacher";
+import { publish } from "../server/publish";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({
@@ -51,15 +53,16 @@ let newest: string;
 let old: string;
 /** A colleague who is logged in, and has no classes. */
 let colleague: string;
+let owner: TeacherId;
+/** A published class that is new for each test, because one of the addresses deletes it. */
+let mine: { classId: number; className: string };
 
 beforeAll(async () => {
   const url = await freshDatabase("sidemakker_addresses_test");
   vi.stubEnv("DATABASE_URL", url);
   sql = postgres(url, { onnotice: () => {} });
-  await newTeacher(sql, EMAIL, PASSWORD);
+  owner = await newTeacher(sql, EMAIL, PASSWORD);
   await newTeacher(sql, COLLEAGUE, PASSWORD);
-  // Room for those that the addresses add, so everyone still has a seat.
-  await sql`delete from students where class_id = 1 and name in ('Liv', 'Zoe', 'Bo', 'Ida')`;
   const logInFrom = async (caller: string, email = EMAIL) =>
     (await logInWithCode(sql, { email, password: PASSWORD }, caller)).key;
   old = await logInFrom("old");
@@ -69,23 +72,37 @@ beforeAll(async () => {
 });
 afterAll(() => Promise.all([sql.end(), database().end()]));
 
+beforeEach(async () => {
+  const className = `Elm ${randomUUID().slice(0, 8)}`;
+  // Fewer than there are seats, because some of the addresses add one.
+  const students = Array.from({ length: 20 }, (_, i) => `Elev${i}`);
+  const classId = await createClass(sql, owner, { name: className, students });
+  if (classId === "taken") throw new Error("The name was free");
+  mine = { classId, className };
+  const { seats, turn } = (await aboutMyClass()).question;
+  await publish(sql, owner, { classId, seats, turn });
+});
+
 function headersWith(key: string | null) {
   const headers = new Headers({ host: "app.test", origin: "https://app.test" });
   if (key !== null) headers.set("cookie", `other=1; __Host-sidemakker=${key}`);
   return headers;
 }
 
-/** A question about class 1 that every address understands: in the address, as a plan and about a student. */
-async function aboutClassOne() {
+/** A question about my class that every address understands: in the address, as a plan and about a student. */
+async function aboutMyClass() {
+  const { classId, className } = mine;
   const students = await sql<{ id: string }[]>`
-    select id from students where class_id = 1 order by name`;
-  const [published] = await sql<{ code: string }[]>`select code from published where class_id = 1`;
+    select id from students where class_id = ${classId} order by name`;
+  const [published] = await sql<{ code: string }[]>`
+    select code from published where class_id = ${classId}`;
   // Nobody else has this name, however many times we ask.
   const name = `Ny${randomUUID().replace(/[^a-f]/g, "")}`;
   return {
-    params: { classId: "1" },
+    params: { classId: String(classId) },
     question: {
-      classId: 1,
+      classId,
+      className,
       seats: Array.from({ length: 24 }, (_, i) => students[i]?.id ?? null),
       turn: { page: randomUUID(), number: 1 },
       studentId: students[0]!.id,
@@ -104,7 +121,7 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
   const address = `./${file}`;
   const module = await import(/* @vite-ignore */ address);
   const headers = headersWith(key);
-  const { params, question } = await aboutClassOne();
+  const { params, question } = await aboutMyClass();
   if (file.endsWith("page.tsx")) {
     asked.headers = headers;
     const page = module.default({
@@ -191,10 +208,10 @@ test("the start page sends a colleague without classes to none of mine", async (
 });
 
 test("a colleague who makes a class gets it as their own, and mine stay as they were", async () => {
-  const mine = () => sql`
+  const myClasses = () => sql`
     select classes.*, (select jsonb_agg(s order by id) from students s where class_id = classes.id)
     from classes where teacher_id = (select id from teacher where email = ${EMAIL}) order by id`;
-  const before = await mine();
+  const before = await myClasses();
   const { POST: makeClass } = await import("./teacher/api/create-class/route");
   const body = JSON.stringify({ name: "Eksempel", students: ["Alma"], teacherId: 1, classId: 1 });
   const headers = headersWith(colleague);
@@ -205,7 +222,7 @@ test("a colleague who makes a class gets it as their own, and mine stay as they 
   );
   expect(answer.status).toBe(200);
   const made: unknown = await answer.json();
-  expect([...(await mine())]).toEqual([...before]);
+  expect([...(await myClasses())]).toEqual([...before]);
   const [theirs] = await sql`
     select email from classes join teacher on teacher.id = teacher_id
     where classes.id = ${made as number}`;

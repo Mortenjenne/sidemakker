@@ -44,8 +44,16 @@
   border-block-end: 1px solid var(--line);
 }
 
-.className {
+.classTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-inline-size: 0;
   margin-block-end: var(--space-s);
+}
+
+.className {
+  min-inline-size: 0;
   font-size: clamp(2rem, 1.1rem + 2.5vw, 3rem);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;

@@ -9,13 +9,16 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { toast } from "sonner";
 import type { ClassSummary } from "../../../server/classes";
 import { teacherTexts } from "../../../texts/teacher";
 import styles from "./class-desk.module.css";
+import { ClassMenu } from "./class-menu";
 import { ClassDrawer, ClassSidebar } from "./class-sidebar";
 import { DeskIcon } from "./desk-icon";
 import { BlockClassNavigation } from "../_lib/class-navigation";
 import { classAddress, LAST_CLASS, SIDEBAR, type Tab, TEACHER } from "../_lib/addresses";
+import { takeDeleted } from "../_lib/leaving";
 import { TopBar } from "./top-bar";
 
 type Props = {
@@ -36,6 +39,10 @@ export function ClassDesk({
   isNew = false,
   children,
 }: Props) {
+  useEffect(() => {
+    const name = takeDeleted();
+    if (name !== null) toast.success(teacherTexts.deletion.done(name));
+  }, []);
   const list = { classes, activeId: active?.id, isNew };
   const hasClasses = classes.length > 0;
   const drawer = useRef<HTMLDialogElement>(null);
@@ -101,6 +108,8 @@ function useClassPreferences(
 
   useEffect(() => {
     const remember = (event?: PageTransitionEvent) => {
+      // The browser kept the page as it was, but the class can have been changed or deleted since.
+      if (event?.persisted && activeId !== undefined) return location.reload();
       drawer.current?.close();
       if (event?.persisted) setClosed(document.cookie.split("; ").includes(`${SIDEBAR}=folded`));
       if (activeId !== undefined) savePreference(LAST_CLASS, String(activeId));
@@ -157,7 +166,10 @@ function ClassControls({
 function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary }) {
   return (
     <div className={styles.classBar}>
-      <h1 className={styles.className}>{active.name}</h1>
+      <div className={styles.classTitle}>
+        <h1 className={styles.className}>{active.name}</h1>
+        <ClassMenu key={active.id} active={active} />
+      </div>
       <nav className={styles.tabs} aria-label={teacherTexts.classTabs}>
         <a
           data-class-navigation

@@ -22,49 +22,13 @@
   cursor: pointer;
 }
 
-.sharing > button[aria-disabled="true"],
-.answers button[aria-disabled="true"] {
+.sharing > button[aria-disabled="true"] {
   cursor: progress;
 }
 
 .sharing p.wrong {
   color: var(--wrong);
   font-weight: var(--weight-medium);
-}
-
-.question {
-  inline-size: min(26rem, 100% - 2 * var(--space-m));
-  margin: auto;
-  padding: var(--space-l);
-  border: 0;
-  border-radius: var(--corner);
-  background: var(--wall);
-  color: var(--ink);
-}
-
-.question::backdrop {
-  background: color-mix(in srgb, var(--ink) 42%, transparent);
-}
-
-.question h2 {
-  font-size: var(--text-heading-small);
-}
-
-.question p {
-  margin-block-start: var(--space-s);
-  font-size: var(--text-note);
-}
-
-.question p:empty {
-  display: none;
-}
-
-.answers {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-s);
-  margin-block-start: var(--space-l);
 }
 
 @media (hover: hover) {

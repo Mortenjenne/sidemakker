@@ -10,6 +10,22 @@ export const daTeacher = {
   foldClasses: "Fold klasselisten sammen",
   noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
+  classMenu: (name: string) => `Mere om ${name}`,
+  deletion: {
+    start: "Slet klassen",
+    question: (name: string) => `Slet ${name}?`,
+    consequence:
+      "Elever, regler og planer bliver slettet med det samme, og koden til elevernes side holder op med at virke. Det kan ikke fortrydes.",
+    backups: "Sikkerhedskopierne har stadig klassen, indtil de ældste af dem bliver fjernet.",
+    write: (name: string) => `Skriv ${name} for at slette klassen`,
+    cancel: "Annuller",
+    deleting: "Sletter …",
+    done: (name: string) => `${name} er slettet.`,
+    otherName: "Det er ikke klassens navn. Der er ikke slettet noget.",
+    refused:
+      "Det kunne ikke lade sig gøre. Klassen er måske allerede slettet, eller du er logget ud. Genindlæs siden.",
+    noAnswer: "Der kom intet svar, så klassen er måske slettet. Prøv igen.",
+  },
   noClasses: {
     title: "Du har ingen klasser endnu",
     text: "Indsæt en liste med fornavne, så kan du give alle en plads.",

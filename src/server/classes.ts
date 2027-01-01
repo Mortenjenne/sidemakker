@@ -1,5 +1,5 @@
 import type { ISql, Sql } from "postgres";
-import { byStudentName } from "../names/names";
+import { byStudentName, isSameClassName } from "../names/names";
 import type { TeacherId } from "./login";
 
 export type ClassSummary = { id: number; name: string };
@@ -80,5 +80,27 @@ export function createClass(
     await one`
       insert into students (class_id, name) select ${made.id}::int, unnest(${students}::text[])`;
     return made.id;
+  });
+}
+
+/** The class to delete, and its name as the teacher wrote it to confirm. */
+export type ClassToDelete = { classId: number; className: string };
+
+/**
+ * Deletes the class and everything about it. Every table about classes points at this one, and its
+ * rows go along. The room stays. Null if the teacher has no such class.
+ */
+export function deleteClass(
+  sql: Sql,
+  teacherId: TeacherId,
+  { classId, className }: ClassToDelete,
+): Promise<true | "other name" | null> {
+  return sql.begin(async (tx) => {
+    const [found] = await tx<{ name: string }[]>`
+      select name from classes where id = ${classId} and teacher_id = ${teacherId} for update`;
+    if (!found) return null;
+    if (!isSameClassName(className, found.name)) return "other name";
+    await tx`delete from classes where id = ${classId} and teacher_id = ${teacherId}`;
+    return true;
   });
 }

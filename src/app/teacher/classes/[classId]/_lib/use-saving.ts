@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { askBeforeLeaving } from "../../../_lib/leaving";
 
 export type Saving = "saved" | "saving" | "failed";
 
@@ -12,9 +13,8 @@ export function useSaving<Plan>(save: (plan: Plan) => Promise<boolean>) {
   // The browser asks before the page is closed with a plan that isn't saved.
   useEffect(() => {
     if (saving === "saved") return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
+    window.addEventListener("beforeunload", askBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", askBeforeLeaving);
   }, [saving]);
 
   /** One save at a time. Plans that are replaced while waiting are never sent. */
