@@ -55,18 +55,14 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn the sub-agents
+### 4. Spawn both sub-agents in parallel
 
-**A small change gets one sub-agent** with both briefs below, and reports on each axis by itself. A change is small when it isn't risky, as `docs/QUALITY.md` describes it, and changes fewer than 150 lines, not counting tests and documents. If you are in doubt, it isn't small.
-
-**Every other change gets two.** Issue both sub-agent calls together, in the foreground, and aggregate the reports they return. A risky change also gets a `security-auditor`.
-
-**Keep what they read small.** Each one starts from nothing, and reading everything costs about 100,000 tokens. Name the sections of the documents that matter for this change, not whole files. Tell them to start with the diff, and to open another file only to check a suspicion.
+Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
 **Standards sub-agent prompt** should include:
 
 - Both diff commands and the commit list.
-- The sections from the standards-source files in step 3 that matter for this change, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 
 **Spec sub-agent prompt** should include:
