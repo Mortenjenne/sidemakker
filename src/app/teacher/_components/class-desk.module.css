@@ -1,0 +1,286 @@
+.desk {
+  container: teacher-content / inline-size;
+  --desk-sidebar: 12rem;
+  --desk-sidebar-compact: 3.5rem;
+  --desk-sidebar-width: var(--desk-sidebar);
+  --desk-toolbar: 3.625rem;
+  --desk-edge: clamp(var(--space-m), 2.6vw, 2.5rem);
+  --edge: var(--desk-edge);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+  background: var(--paper);
+}
+
+.desk:has(.sidebar[data-folded="true"]) {
+  --desk-sidebar-width: var(--desk-sidebar-compact);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.content {
+  inline-size: min(100%, 89rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: var(--desk-edge);
+  padding-block-end: max(var(--desk-edge), env(safe-area-inset-bottom));
+}
+
+.sidebar {
+  display: none;
+}
+
+.classBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-l);
+  margin-block-end: var(--space-m);
+  border-block-end: 1px solid var(--line);
+}
+
+.className {
+  margin-block-end: var(--space-s);
+  font-size: clamp(2rem, 1.1rem + 2.5vw, 3rem);
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.tabs,
+.classes {
+  display: flex;
+  gap: calc(var(--space-s) / 2);
+}
+
+.classes {
+  flex-direction: column;
+  padding: calc(var(--space-s) / 2);
+}
+
+.control,
+.tabs a,
+.classes a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-block-size: var(--target-size);
+  min-inline-size: 0;
+  padding-inline: var(--space-s);
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.desk svg {
+  flex: none;
+}
+
+.control {
+  justify-content: center;
+  inline-size: var(--target-size);
+  border-radius: var(--corner-control);
+}
+
+.classes a {
+  border-radius: var(--corner-control);
+  padding-inline: var(--space-control);
+}
+
+.classes a span {
+  overflow-wrap: anywhere;
+}
+
+.tabs a {
+  position: relative;
+  padding-inline: var(--space-m);
+  border-radius: var(--corner-control) var(--corner-control) 0 0;
+}
+
+.tabs a[aria-current] {
+  color: var(--navigation);
+  font-weight: var(--weight-strong);
+}
+
+.tabs a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--space-s) -1px;
+  border-block-end: 2px solid currentColor;
+}
+
+.classes a[aria-current] {
+  background: var(--navigation-selected);
+  color: var(--navigation);
+  font-weight: var(--weight-strong);
+}
+
+@media (hover: hover) {
+  .control:hover,
+  .tabs a:hover,
+  .classes a:not([aria-current]):hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+.desktopControl {
+  display: none;
+}
+
+.mobileControl {
+  order: -1;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  inline-size: min(20rem, 88%);
+  block-size: 100dvh;
+  max-block-size: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--corner) var(--corner) 0;
+  background: var(--sidebar);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.drawer::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(var(--space-s), env(safe-area-inset-top)) var(--space-m) var(--space-s);
+  border-block-end: 1px solid var(--line);
+}
+
+.drawer .classes {
+  margin: var(--space-s);
+}
+
+.students {
+  max-inline-size: 44rem;
+  margin-block-start: var(--space-m);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--wall);
+  list-style: none;
+}
+
+.students li {
+  padding: var(--space-s) var(--space-m);
+  overflow-wrap: anywhere;
+}
+
+.students li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.rosterTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+}
+
+.rosterTitle h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.rosterTitle span {
+  color: var(--quiet);
+  font-size: var(--text-note);
+  font-variant-numeric: tabular-nums;
+}
+
+.saveNotice {
+  margin-block-end: var(--space-m);
+  color: var(--wrong);
+  font-weight: 550;
+}
+
+@container teacher-content (min-width: 56rem) {
+  .workspace:has(.sidebar) {
+    grid-template-columns: var(--desk-sidebar-width) minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: block;
+    border-inline-end: 1px solid var(--line);
+    background: var(--sidebar);
+  }
+
+  .sidebarInner {
+    position: sticky;
+    inset-block-start: 0;
+    max-block-size: 100dvh;
+    overflow: auto;
+    padding: var(--space-m) var(--space-s);
+  }
+
+  .sidebarLabel {
+    margin: 0 var(--space-m) var(--space-s);
+    color: var(--quiet);
+    font-size: var(--text-small);
+    font-weight: 650;
+  }
+
+  .sidebar[data-folded="true"] .sidebarLabel {
+    display: none;
+  }
+
+  .sidebar[data-folded="true"] .sidebarInner {
+    padding: var(--space-s) var(--space-xs);
+  }
+
+  .sidebar[data-folded="true"] .classes {
+    padding-inline: 0;
+  }
+
+  .sidebar[data-folded="true"] .classes a {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  /* Fixed positioning lets the label escape the scrolling sidebar. */
+  .sidebar[data-folded="true"] .classes a span {
+    position: fixed;
+    inset-inline-start: calc(var(--desk-sidebar-compact) + var(--space-s));
+    z-index: 4;
+    max-inline-size: 16rem;
+    padding: var(--space-xs) var(--space-s);
+    border: 1px solid var(--line-control);
+    border-radius: var(--corner-control);
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sidebar[data-folded="true"] .classes a:is(:hover, :focus-visible) span {
+    opacity: 1;
+  }
+
+  .desktopControl {
+    display: inline-flex;
+  }
+
+  .mobileControl {
+    display: none;
+  }
+}

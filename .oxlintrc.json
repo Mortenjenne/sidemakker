@@ -52,6 +52,22 @@
       }
     },
     {
+      "files": ["src/names/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./*", "!vitest"],
+                "message": "The rules for names know nothing about screens, seating or the database."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/room/**"],
       "rules": {
         "no-restricted-imports": [
@@ -68,12 +84,7 @@
       }
     },
     {
-      "files": [
-        "src/app/plan/**",
-        "src/app/seat-drawing*",
-        "src/server/published-plan*",
-        "src/shows/**"
-      ],
+      "files": ["src/app/plan/**", "src/app/_*/**", "src/server/published-plan*", "src/shows/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -83,7 +94,7 @@
                 "group": [
                   "**/seating",
                   "**/seating/**",
-                  "**/laerer/**",
+                  "**/teacher/**",
                   "**/server/planner*",
                   "**/texts/*teacher"
                 ],
@@ -95,5 +106,9 @@
       }
     }
   ],
-  "ignorePatterns": ["prototypes/**"]
+  "ignorePatterns": [
+    "prototypes/**",
+    ".agents/skills/impeccable/**",
+    ".claude/skills/impeccable/**"
+  ]
 }

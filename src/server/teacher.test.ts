@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
 import { beforeEach, expect, test, vi } from "vitest";
-import { POST as logIn } from "../app/laerer/login/check/route";
-import { POST as sendCode } from "../app/laerer/login/code/route";
-import { POST as save } from "../app/laerer/gem/route";
-import { POST as logOut } from "../app/laerer/logout/route";
+import { POST as logIn } from "../app/teacher/login/check/route";
+import { POST as sendCode } from "../app/teacher/login/code/route";
+import { POST as save } from "../app/teacher/api/save-plan/route";
+import { POST as logOut } from "../app/teacher/logout/route";
 import { proxy } from "../proxy";
 import config from "../../next.config";
 
@@ -33,33 +33,33 @@ test("a form sent from another site can't log anyone in or out", async () => {
   const body = form({ email: EMAIL, password: PASSWORD });
   for (const origin of ["https://evil.test", "https://app.test.evil.test", "null", "app.test"]) {
     for (const post of [logIn, sendCode, logOut]) {
-      const answer = await post(sent("/laerer/login/check", { origin }, body));
+      const answer = await post(sent("/teacher/login/check", { origin }, body));
       expect(answer.status, origin).toBe(403);
       expect(answer.headers.get("set-cookie")).toBe(null);
     }
   }
-  const unknown = sent("/laerer/login/check", {}, body);
+  const unknown = sent("/teacher/login/check", {}, body);
   unknown.headers.delete("origin");
   expect((await logIn(unknown)).status).toBe(403);
 });
 
 test("when the database doesn't answer nobody gets in, and is told so", async () => {
-  const body = form({ email: EMAIL, password: PASSWORD, klasse: "2" });
-  const answer = await logIn(sent("/laerer/login/check", {}, body));
-  expect(answer.headers.get("location")).toBe("/laerer?klasse=2&problem=failed");
+  const body = form({ email: EMAIL, password: PASSWORD, to: "/teacher/classes/2" });
+  const answer = await logIn(sent("/teacher/login/check", {}, body));
+  expect(answer.headers.get("location")).toBe("/teacher/classes/2?problem=failed");
   // The email is kept for the next try, but never in the address, and the password not at all.
   expect(answer.headers.getSetCookie()).toEqual([
-    "sidemakker-typed=laerer%40example.com; Max-Age=300; Path=/laerer; HttpOnly; SameSite=Lax; Secure",
+    "sidemakker-typed=laerer%40example.com; Max-Age=300; Path=/teacher; HttpOnly; SameSite=Lax; Secure",
   ]);
 
   const json = { "content-type": "application/json" };
-  expect((await save(sent("/laerer/gem", json, "{}"))).status).toBe(503);
-  expect((await proxy(sent("/laerer/gem", json, "{}"))).status).toBe(503);
+  expect((await save(sent("/teacher/api/save-plan", json, "{}"))).status).toBe(503);
+  expect((await proxy(sent("/teacher/api/save-plan", json, "{}"))).status).toBe(503);
   const headers = { cookie: `__Host-sidemakker=${KEY}` };
-  const page = await proxy(new NextRequest("https://app.test/laerer?klasse=2", { headers }));
+  const page = await proxy(new NextRequest("https://app.test/teacher/classes/2", { headers }));
   expect(page.status).toBe(503);
   expect(page.headers.get("x-middleware-rewrite")).toBe(
-    "https://app.test/laerer/login?klasse=2&problem=failed",
+    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2&problem=failed",
   );
   const logged = JSON.stringify(log.mock.calls);
   expect(logged).toContain("ECONNREFUSED");
@@ -68,8 +68,8 @@ test("when the database doesn't answer nobody gets in, and is told so", async ()
 
 test("a code isn't let through when the database doesn't answer, and never ends up in the log", async () => {
   const cookie = `__Host-sidemakker-waiting=${KEY}`;
-  const answer = await sendCode(sent("/laerer/login/code", { cookie }, form({ code: "123456" })));
-  expect(answer.headers.get("location")).toBe("/laerer?problem=failed");
+  const answer = await sendCode(sent("/teacher/login/code", { cookie }, form({ code: "123456" })));
+  expect(answer.headers.get("location")).toBe("/teacher?problem=failed");
   expect(answer.headers.get("set-cookie")).toBe(null);
   const logged = JSON.stringify(log.mock.calls);
   expect(logged).toContain("Checking a code");
@@ -77,7 +77,7 @@ test("a code isn't let through when the database doesn't answer, and never ends 
 });
 
 test("the key leaves the device also when the database doesn't answer", async () => {
-  const answer = await logOut(sent("/laerer/logout"));
+  const answer = await logOut(sent("/teacher/logout"));
   expect(answer.status).toBe(303);
   expect(answer.headers.get("set-cookie")).toContain("__Host-sidemakker=; Max-Age=0;");
 });
@@ -85,7 +85,7 @@ test("the key leaves the device also when the database doesn't answer", async ()
 test("without HTTPS the cookie is only less safe when the settings say so", async () => {
   const plain = { "x-forwarded-proto": "http" };
   const cookie = async () =>
-    (await logOut(sent("/laerer/logout", plain))).headers.get("set-cookie");
+    (await logOut(sent("/teacher/logout", plain))).headers.get("set-cookie");
   expect(await cookie()).toMatch(/^__Host-sidemakker=;.*; Secure$/);
   vi.stubEnv("ALLOW_HTTP", "yes");
   expect(await cookie()).toMatch(/^sidemakker=;/);
@@ -97,22 +97,46 @@ test("Next.js keeps no more of a request in memory than a plan can fill", () => 
 });
 
 test("the form only leads on to the teacher's page, whatever it asks for", async () => {
-  for (const klasse of ["//evil.test", "https://evil.test", "1&x=2", "1234567890"]) {
-    const answer = await logIn(sent("/laerer/login/check", {}, form({ klasse })));
-    expect(answer.headers.get("location"), klasse).toBe("/laerer?problem=empty");
+  for (const to of [
+    "//evil.test",
+    "https://evil.test",
+    "/teacher/classes/1?x=2",
+    "/teacher/classes/1234567890",
+    "/teacher//evil.test",
+    "/teacher/../plan",
+    "/teacher/classes/2\n",
+    "/teacher/logout",
+  ]) {
+    const answer = await logIn(sent("/teacher/login/check", {}, form({ to })));
+    expect(answer.headers.get("location"), to).toBe("/teacher?problem=empty");
   }
 });
 
 test("a form that is far too large is never read", async () => {
-  const large = sent("/laerer/login/check", {}, form({ password: "x".repeat(20_000) }));
+  const large = sent("/teacher/login/check", {}, form({ password: "x".repeat(20_000) }));
   const answer = await logIn(large);
-  expect(answer.headers.get("location")).toBe("/laerer?problem=wrong");
+  expect(answer.headers.get("location")).toBe("/teacher?problem=wrong");
   expect(large.bodyUsed).toBe(false);
 });
 
 test("without a login the door shows the login page, and refuses everything that is sent", async () => {
-  const page = await proxy(new NextRequest("https://app.test/laerer?klasse=2"));
+  const page = await proxy(new NextRequest("https://app.test/teacher/classes/2"));
   expect(page.status).toBe(401);
-  expect(page.headers.get("x-middleware-rewrite")).toBe("https://app.test/laerer/login?klasse=2");
-  expect((await proxy(sent("/laerer/gem", { cookie: "" }))).status).toBe(401);
+  expect(page.headers.get("x-middleware-rewrite")).toBe(
+    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2",
+  );
+  expect((await proxy(sent("/teacher/api/save-plan", { cookie: "" }))).status).toBe(401);
+});
+
+test("the addresses from before still ask for a login, and lead on to the same page", async () => {
+  // The server's own check asks for the old one, whichever version is running.
+  const page = await proxy(new NextRequest("https://app.test/laerer?klasse=2&fane=elever"));
+  expect(page.status).toBe(401);
+  expect(page.headers.get("x-middleware-rewrite")).toBe(
+    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2%2Fstudents",
+  );
+  const odd = await proxy(new NextRequest("https://app.test/laerer?klasse=//evil.test"));
+  expect(odd.headers.get("x-middleware-rewrite")).toBe(
+    "https://app.test/teacher/login?to=%2Fteacher",
+  );
 });

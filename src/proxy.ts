@@ -1,34 +1,46 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  CHECK_CODE,
+  CHECK_PASSWORD,
+  LOGIN,
+  LOGOUT,
+  newAddressFor,
+  OLD_TEACHER,
+} from "./app/teacher/_lib/addresses";
 import { logFailure } from "./server/log";
 import { teacherFrom } from "./server/teacher";
 
 /** The login page, and what its forms and the button for logging out send. */
-const OPEN = new Set([
-  "/laerer/login",
-  "/laerer/login/check",
-  "/laerer/login/code",
-  "/laerer/logout",
-]);
+const OPEN = new Set([LOGIN, CHECK_PASSWORD, CHECK_CODE, LOGOUT]);
 
 /** Stands at the door of everything that is the teacher's, and shows the login page instead. */
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
   if (OPEN.has(pathname)) return NextResponse.next();
   const teacher = await teacherFrom(request.headers).catch((error: unknown) => {
     logFailure("Checking the login", error);
     return "failed" as const;
   });
-  if (typeof teacher === "number") return NextResponse.next();
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  const page = pathname === OLD_TEACHER ? newAddressFor(searchParams) : pathname;
+  if (typeof teacher === "number") {
+    if (page === pathname || !isRead) return NextResponse.next();
+    const now = request.nextUrl.clone();
+    now.pathname = page;
+    now.search = "";
+    return NextResponse.redirect(now);
+  }
 
   const status = teacher === "failed" ? 503 : 401;
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new NextResponse(null, { status, headers });
-  }
+  if (!isRead) return new NextResponse(null, { status, headers });
   const login = request.nextUrl.clone();
-  login.pathname = "/laerer/login";
-  if (teacher === "failed") login.searchParams.set("problem", "failed");
+  login.pathname = LOGIN;
+  const problem = teacher === "failed" ? "failed" : searchParams.get("problem");
+  // The page that was asked for, so the login can lead on to it.
+  login.search = new URLSearchParams({ to: page, ...(problem && { problem }) }).toString();
   return NextResponse.rewrite(login, { status, headers });
 }
 
-export const config = { matcher: ["/laerer/:path*"] };
+// Next.js reads this without running it, so the addresses have to be written out.
+export const config = { matcher: ["/teacher/:path*", "/laerer/:path*"] };

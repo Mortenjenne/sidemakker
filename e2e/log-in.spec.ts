@@ -27,7 +27,7 @@ const logOut = (page: Page) => page.getByRole("button", { name: "Log ud" });
 const message = (page: Page) => page.getByRole("main").getByRole("alert");
 const planner = (page: Page) => page.getByRole("heading", { name: "Hvem sidder hvor?" });
 
-async function logIn(page: Page, address = "/laerer", who = EMAIL) {
+async function logIn(page: Page, address = "/teacher", who = EMAIL) {
   await page.goto(address);
   await givePassword(page, who);
   await expect(logOut(page)).toBeVisible();
@@ -80,7 +80,7 @@ test("the teacher is still logged in after the browser has been closed", async (
 
   const reopened = await browser.newContext({ storageState: { cookies: kept, origins: [] } });
   const again = await reopened.newPage();
-  await again.goto("/laerer");
+  await again.goto("/teacher");
   await expect(planner(again)).toBeVisible();
   await reopened.close();
 });
@@ -101,14 +101,14 @@ test("after logging out the old cookie is refused, and going back shows no names
   await expect(page.getByText("Alma")).toHaveCount(0);
 
   await page.context().addCookies(before);
-  const response = await page.goto("/laerer");
+  const response = await page.goto("/teacher");
   expect(response?.status()).toBe(401);
   await expect(page.getByText("Alma")).toHaveCount(0);
 });
 
 test("logging out asks first while a plan isn't saved", async ({ page }) => {
   await logIn(page, await classOfItsOwn("Eksempel"));
-  await page.route("/laerer/gem", (route) => route.abort());
+  await page.route("/teacher/api/save-plan", (route) => route.abort());
   await page.getByRole("button", { name: "Giv alle en plads" }).click();
   await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
   const asked = page.waitForEvent("dialog");
@@ -119,7 +119,7 @@ test("logging out asks first while a plan isn't saved", async ({ page }) => {
   await pressed;
   await expect(planner(page)).toBeVisible();
 
-  await page.unroute("/laerer/gem");
+  await page.unroute("/teacher/api/save-plan");
   await page.getByRole("button", { name: "Gem igen" }).click();
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
 });
@@ -131,7 +131,7 @@ test("a page on another site can't log anyone in, or log the teacher out", async
   await logIn(page);
   // The same computer under another name is another site to the browser.
   const other = baseURL!.replace("localhost", "127.0.0.1");
-  for (const address of ["/laerer/login/check", "/laerer/login/code", "/laerer/logout"]) {
+  for (const address of ["/teacher/login/check", "/teacher/login/code", "/teacher/logout"]) {
     const trap = await page.context().newPage();
     await trap.route(`${other}/trap`, (route) =>
       route.fulfill({
@@ -145,19 +145,22 @@ test("a page on another site can't log anyone in, or log the teacher out", async
     await trap.getByRole("button", { name: "Vind" }).click();
     expect((await answer).status()).toBe(403);
   }
-  await page.goto("/laerer");
+  await page.goto("/teacher");
   await expect(planner(page)).toBeVisible();
 });
 
 test("a colleague has a page of their own, and can't open my class", async ({ page }) => {
-  await logIn(page, "/laerer", COLLEAGUE);
+  await logIn(page, "/teacher", COLLEAGUE);
   await expect(page.getByRole("heading")).toHaveText("Du har ingen klasser endnu");
-  for (const address of [await classOfItsOwn("Eksempel"), "/laerer?klasse=1"]) {
+  await page.getByRole("link", { name: "Ny klasse" }).click();
+  await expect(page.getByRole("heading", { name: "Ny klasse" })).toBeVisible();
+  await expect(page.getByText("Eksempel")).toHaveCount(0);
+  for (const address of [await classOfItsOwn("Eksempel"), "/teacher/classes/1"]) {
     const response = await page.goto(address);
     expect(response?.status()).toBe(404);
     await expect(page.getByText("Alma")).toHaveCount(0);
   }
-  await page.goto("/laerer");
+  await page.goto("/teacher");
   await logOut(page).click();
   await expect(email(page)).toBeVisible();
 });
@@ -166,7 +169,7 @@ test("a colleague only sees their own class in the Plan and Elever sidebars", as
   page,
   hasTouch,
 }) => {
-  await logIn(page, "/laerer", TEACHER_WITH_CLASS);
+  await logIn(page, "/teacher", TEACHER_WITH_CLASS);
   await expect(page.getByRole("heading", { name: THEIR_CLASS, level: 1 })).toBeVisible();
 
   const sidebar = page.getByRole("navigation", { name: "Klasser" });
@@ -177,8 +180,11 @@ test("a colleague only sees their own class in the Plan and Elever sidebars", as
   }
   await checkSidebar();
   await page.getByRole("link", { name: "Elever", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Elever", exact: true })).toBeVisible();
+  // The menu on a phone opens when the scripts have come.
+  await page.waitForLoadState();
   await checkSidebar();
-  const foreign = await page.goto("/laerer?klasse=1&fane=elever");
+  const foreign = await page.goto("/teacher/classes/1/students");
   expect(foreign?.status()).toBe(404);
   await expect(page.getByText("Alma", { exact: true })).toHaveCount(0);
 });
@@ -194,7 +200,8 @@ test.describe("before the JavaScript has arrived", () => {
 });
 
 test("works with the keyboard alone, and nothing scrolls sideways", async ({ page }) => {
-  await page.goto("/laerer");
+  await page.goto("/teacher");
+  await expect(email(page)).toBeFocused();
   await page.keyboard.type(EMAIL);
   await page.keyboard.press("Tab");
   await page.keyboard.type(PASSWORD);

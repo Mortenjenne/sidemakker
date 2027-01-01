@@ -46,13 +46,13 @@ Ideas that weren't built:
 
 ## Ticket 7: seat a class with one press
 
-1. Open http://localhost:3000/laerer and press the black button. Watch the names find their seats.
+1. Open http://localhost:3000/teacher and press the black button. Watch the names find their seats.
 2. Press it ten times, also quickly. Yusuf and Åse always share a table. Noah never sits with Oskar or Emil, and Emma K never with Emma S.
 3. Three other made-up classes show what can happen:
    Open **Klasser** to switch plans. **Elever** shows the names in the selected class.
-   - http://localhost:3000/laerer?klasse=2 has 23 students, so one sits alone.
-   - http://localhost:3000/laerer?klasse=3 has 27 students for 24 seats.
-   - http://localhost:3000/laerer?klasse=4 has rules that can't be followed.
+   - http://localhost:3000/teacher/classes/2 has 23 students, so one sits alone.
+   - http://localhost:3000/teacher/classes/3 has 27 students for 24 seats.
+   - http://localhost:3000/teacher/classes/4 has rules that can't be followed.
 
 Not checked: a real phone, Safari, Firefox and a real screen reader.
 
@@ -64,7 +64,7 @@ Ideas that weren't built:
 
 ## Ticket 8: find the plan again
 
-1. Open http://localhost:3000/laerer, press the button, and close the browser. Open the page again: everyone sits where they sat.
+1. Open http://localhost:3000/teacher, press the button, and close the browser. Open the page again: everyone sits where they sat.
 2. Open the same page on a phone. It shows the same plan.
 3. Stop the database (`docker stop sidemakker-db`) and press the button. The plan stays on the screen, and you are told that it wasn't saved.
 4. Start it again (`docker start sidemakker-db`) and press "Gem igen". It is saved.
@@ -80,7 +80,7 @@ Ideas that weren't built:
 
 If you tried an earlier ticket before this one was built, copy the new line about `STUDENT_DATABASE_URL` from `.env.example` to `.env`, and run `pnpm db:migrate` and `pnpm build` again.
 
-1. Open http://localhost:3000/laerer on the computer and press "Giv alle en plads".
+1. Open http://localhost:3000/teacher on the computer and press "Giv alle en plads".
 2. Press "Udgiv". A yellow card shows the class's code.
 3. Open the start page on a phone and type the code. You see the same plan.
 4. Press "Bland igen" on the computer and load the page on the phone again: the old plan is still there, and the card says so.
@@ -125,7 +125,7 @@ Ideas that weren't built:
 
 If you have tried an earlier ticket, run `pnpm db:migrate`, `pnpm teacher` and `pnpm build` first. In `.env`, the line with `TEACHER_PASSWORD` can go. To log in from a phone on your own network, add `ALLOW_HTTP=yes`.
 
-1. Open http://localhost:3000/laerer. Type your email and a wrong password: the answer is friendly, and your email is still there. Then type the right one.
+1. Open http://localhost:3000/teacher. Type your email and a wrong password: the answer is friendly, and your email is still there. Then type the right one.
 2. Close the browser and open the page again. You are still logged in.
 3. Press "Log ud" at the top, and then the browser's back button. No names are shown.
 4. Log in again, run `pnpm teacher` with a new password, and reload the page. You are logged out, and only the new password works.
@@ -143,7 +143,7 @@ Run `pnpm db:migrate` and `pnpm build` first. Your account, your password and yo
 
 1. Run `pnpm teacher` with another email, such as `kollega@example.com`. It says that this is a new account.
 2. Log in with it in a private window. The page says that there are no classes yet.
-3. In the same window, open http://localhost:3000/laerer?klasse=1. It is your class, so your colleague is told that the page doesn't exist.
+3. In the same window, open http://localhost:3000/teacher/classes/1. It is your class, so your colleague is told that the page doesn't exist.
 4. Load the page in your own window. You are still logged in, and everything is there.
 
 Not checked: a real phone, Safari, Firefox and a real screen reader.
@@ -158,7 +158,7 @@ Ideas that weren't built:
 Add `PHONE_PASSWORD` to `.env` first. `.env.example` has a command that makes one. Then run `pnpm db:migrate` and `pnpm build`. You are logged out, and can't log in before step 1.
 
 1. Run `pnpm teacher` with the email you have. Press Enter to keep the password, and scan the QR code with an authenticator app. Type the six digits.
-2. Wait until the phone shows new digits, and log in at http://localhost:3000/laerer. The page asks for a code: try a wrong one, and then the right one.
+2. Wait until the phone shows new digits, and log in at http://localhost:3000/teacher. The page asks for a code: try a wrong one, and then the right one.
 3. Press "Log ud" and log in again. Now only the password is asked for.
 4. Log in from another browser. The code that you have just used is refused, and the next one works.
 5. Run `pnpm teacher` again and answer "y" to another phone. Both browsers are logged out, and the old entry on the phone no longer works. Delete it there.
@@ -168,3 +168,14 @@ Not checked: a real phone and its camera, Safari, Firefox, a real screen reader,
 Ideas that weren't built:
 
 - A list of the devices that are known, with a button to forget one of them.
+
+## Ticket 25: create a class by pasting names
+
+Use made-up names only. Run `pnpm build` first.
+
+1. Press "Ny klasse" in the sidebar, give the class a name, and paste a list from a spreadsheet and one from a mail. Take the time until everyone has a seat.
+2. Write two who are called Emma, and try to save. Each needs a letter, and "Ret Emma" goes to the right one.
+3. Write "Alma Berg" and "Anne Sofie". Use the suggestion for the first, and say that the second is a first name.
+4. Turn the network off and save. Everything stays, and it works when the network is back.
+
+Not checked: a real spreadsheet or mail program, a real phone, Safari, Firefox and a real screen reader.

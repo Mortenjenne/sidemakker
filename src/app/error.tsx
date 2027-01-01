@@ -1,7 +1,7 @@
 "use client";
 
 import { texts } from "../texts";
-import { Room } from "./room";
+import { Room } from "./_components/room";
 
 /** Shown when the server can't be reached. The link loads the same page again, also after an update. */
 export default function Failed() {

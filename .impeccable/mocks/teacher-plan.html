@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sidemakker · Forslag til lærerens plan</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #171b20;
+        --quiet: #505b65;
+        --line: #d3dade;
+        --paper: #fcfcfa;
+        --shell: #e9edef;
+        --nav: #274c78;
+        --seat: #ffd400;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--shell);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      button:not(:disabled) {
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--nav);
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      .review {
+        max-width: 1360px;
+        margin: auto;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        font-size: 0.875rem;
+      }
+      .review p {
+        color: var(--quiet);
+      }
+      .review strong {
+        color: var(--ink);
+      }
+      .review-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+      }
+      .review-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .review button {
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+      }
+      .review button[aria-pressed="true"] {
+        background: white;
+        border-color: var(--line);
+      }
+
+      .preview {
+        container: preview / inline-size;
+        max-width: 1316px;
+        margin: 0 auto 28px;
+        background: var(--paper);
+        border: 1px solid #c8d0d5;
+      }
+      .preview.phone {
+        max-width: 390px;
+      }
+      .top {
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 clamp(16px, 3cqw, 38px);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: inline-flex;
+        gap: 9px;
+        align-items: center;
+        font-weight: 720;
+        letter-spacing: -0.025em;
+      }
+      .mark {
+        display: flex;
+        gap: 3px;
+      }
+      .mark i {
+        width: 11px;
+        height: 11px;
+        border-radius: 4px 4px 2px 2px;
+        background: var(--ink);
+      }
+      .mark i:first-child {
+        background: var(--seat);
+      }
+      .logout,
+      .class-menu {
+        font-size: 0.875rem;
+        color: var(--quiet);
+      }
+      .class-menu {
+        display: none;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 154px minmax(0, 1fr);
+        min-height: 685px;
+      }
+      .sidebar {
+        padding: 27px 14px;
+        background: #f0f3f4;
+        border-right: 1px solid var(--line);
+      }
+      .sidebar h2 {
+        font-size: 0.875rem;
+        padding: 2px 10px 10px;
+      }
+      .sidebar ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .sidebar li {
+        padding: 11px 10px;
+        color: var(--quiet);
+      }
+      .sidebar .current {
+        background: #dee8f1;
+        color: var(--nav);
+        font-weight: 680;
+        border-radius: 5px;
+      }
+      main {
+        min-width: 0;
+        padding: 24px clamp(18px, 3.1cqw, 40px) 36px;
+      }
+      .heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 10px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        font-size: clamp(2rem, 3.7cqw, 3.15rem);
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+        font-weight: 690;
+        margin-bottom: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 16px;
+        font-size: 0.9375rem;
+        color: var(--quiet);
+      }
+      .tabs span {
+        padding: 10px 3px 12px;
+        min-width: 44px;
+        text-align: center;
+      }
+      .tabs [aria-current] {
+        color: var(--nav);
+        font-weight: 680;
+        box-shadow: inset 0 -2px var(--nav);
+      }
+      .work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(186px, 19cqw, 245px);
+        gap: clamp(20px, 3.25cqw, 42px);
+        margin-top: 21px;
+        align-items: start;
+      }
+      .drawing {
+        margin: 0;
+        min-width: 0;
+      }
+      .drawing figcaption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 9px;
+      }
+      .drawing figcaption strong,
+      .state h2 {
+        font-size: 1rem;
+        font-weight: 680;
+        letter-spacing: -0.018em;
+      }
+      .measure {
+        color: var(--quiet);
+        font-size: 0.8125rem;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .sheet {
+        display: grid;
+        place-items: center;
+        padding: clamp(12px, 1.7cqw, 24px);
+        background-color: #edf1f2;
+        background-image:
+          linear-gradient(90deg, #dce3e533 1px, transparent 1px),
+          linear-gradient(#dce3e533 1px, transparent 1px);
+        background-size: 16px 16px;
+      }
+      .room {
+        position: relative;
+        width: min(100%, 496px);
+        aspect-ratio: 1;
+        container-type: inline-size;
+        border: 6px solid #fcfdfc;
+        background: #e0e6e8;
+        box-shadow:
+          0 0 0 1px #98a7af,
+          2px 5px 12px #25384712;
+        isolation: isolate;
+      }
+      .room::before {
+        content: "";
+        position: absolute;
+        inset: -6px auto -6px -6px;
+        width: 6px;
+        background: linear-gradient(
+          transparent 8%,
+          #a8c0ce 8% 30%,
+          transparent 30% 39%,
+          #a8c0ce 39% 61%,
+          transparent 61% 70%,
+          #a8c0ce 70% 92%,
+          transparent 92%
+        );
+      }
+      .light {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .light::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          transparent 8%,
+          #fff8 8% 29%,
+          transparent 29% 39%,
+          #fff8 39% 60%,
+          transparent 60% 70%,
+          #fff8 70% 91%,
+          transparent 91%
+        );
+        transform: skewY(13deg);
+        transform-origin: left center;
+        mask-image: linear-gradient(90deg, black, transparent 86%);
+        filter: blur(2px);
+      }
+      .board {
+        position: absolute;
+        inset: -1px 32% auto;
+        padding: 3px 0;
+        background: #263138;
+        color: white;
+        text-align: center;
+        font-size: 0.6875rem;
+        line-height: 1.2;
+      }
+      .door {
+        position: absolute;
+        inset: auto 5.2% -2px auto;
+        width: 9%;
+        aspect-ratio: 1;
+        border: 1px dashed #7b8b94;
+        border-left: 1px solid #7b8b94;
+        border-radius: 0 100% 0 0;
+        transform: scaleY(-1);
+      }
+      .tables {
+        position: absolute;
+        inset: 12% 9% 9%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: 10% 12%;
+        align-items: start;
+      }
+      .table {
+        position: relative;
+      }
+      .names {
+        display: grid;
+        gap: 1px;
+        padding: 4px 5px;
+        border: 1px solid #aebac0;
+        border-radius: 2px;
+        background: #fbfbf8;
+        box-shadow: 1px 2px 2px #344c5520;
+        font-size: clamp(0.625rem, 3cqw, 0.8125rem);
+        line-height: 1.12;
+        font-weight: 610;
+        white-space: nowrap;
+      }
+      .names span:last-child {
+        text-align: right;
+      }
+      .chairs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 8% 0;
+      }
+      .chairs i {
+        width: 29%;
+        height: clamp(4px, 1.4cqw, 7px);
+        background: var(--seat);
+        border-radius: 0 0 3px 3px;
+        box-shadow: inset 0 -1px #836e0057;
+      }
+      .chairs span {
+        font-size: clamp(0.5625rem, 2.3cqw, 0.6875rem);
+        line-height: 1;
+        color: var(--quiet);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .state {
+        margin-top: 32px;
+        border-top: 1px solid var(--line);
+        padding-top: 15px;
+      }
+      .state-copy {
+        min-height: 74px;
+      }
+      .state p {
+        color: var(--quiet);
+        font-size: 0.875rem;
+        margin-top: 5px;
+      }
+      .code {
+        display: block;
+        margin-top: 8px;
+        font:
+          700 1.375rem/1.25 ui-monospace,
+          Consolas,
+          monospace;
+        letter-spacing: 0.07em;
+      }
+      .actions {
+        display: grid;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .actions button,
+      .dialog-head button {
+        min-height: 44px;
+        padding: 8px 11px;
+        border: 1px solid #aab7bf;
+        border-radius: 5px;
+        background: transparent;
+        font-size: 0.875rem;
+        line-height: 1.2;
+        font-weight: 650;
+      }
+      .actions button:hover,
+      .dialog-head button:hover {
+        background: #e8edf0;
+      }
+      .actions .primary {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      .actions .primary:hover {
+        background: #35414a;
+      }
+      dialog {
+        width: min(540px, calc(100% - 24px));
+        max-height: 94dvh;
+        padding: 16px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #17212b75;
+      }
+      .dialog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .dialog-head h2 {
+        font-size: 1.25rem;
+      }
+
+      @container preview (max-width: 790px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+          min-height: auto;
+        }
+        .sidebar {
+          display: none;
+        }
+        .class-menu {
+          display: inline;
+        }
+        .logout {
+          display: none;
+        }
+        .work {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+        .state {
+          display: contents;
+        }
+        .state-copy {
+          grid-row: 1;
+          min-height: 0;
+          padding-bottom: 10px;
+          border-bottom: 1px solid var(--line);
+        }
+        .state-copy:has(.code:not([hidden])) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 0 12px;
+        }
+        .state-copy:has(.code:not([hidden])) p {
+          grid-column: 1;
+        }
+        .code {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+          align-self: center;
+          margin: 0;
+          font-size: 1.1rem;
+        }
+        .actions {
+          grid-template-columns: 1fr 1fr;
+          margin-top: 2px;
+        }
+      }
+      @container preview (max-width: 470px) {
+        .top {
+          min-height: 49px;
+        }
+        main {
+          padding: 17px 12px 16px;
+        }
+        .heading {
+          gap: 3px 12px;
+        }
+        h1 {
+          font-size: 2.15rem;
+          margin: 0 0 8px;
+        }
+        .tabs {
+          gap: 12px;
+        }
+        .work {
+          margin-top: 12px;
+        }
+        .sheet {
+          padding: 10px;
+        }
+        .room {
+          border-width: 4px;
+        }
+        .room::before {
+          inset: -4px auto -4px -4px;
+          width: 4px;
+        }
+        .tables {
+          gap: 8% 8%;
+          inset: 12% 6% 10%;
+        }
+        .names {
+          padding: 3px 4px;
+          font-size: clamp(0.5625rem, 3.4cqw, 0.75rem);
+        }
+        .drawing figcaption {
+          margin-bottom: 6px;
+        }
+        .state p {
+          font-size: 0.8125rem;
+        }
+      }
+      @media (max-width: 520px) {
+        .review {
+          padding: 10px 12px;
+          gap: 6px;
+        }
+        .review-controls {
+          gap: 4px 10px;
+        }
+        .review button {
+          padding-inline: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="review">
+      <p><strong>Designforslag til Plan</strong> · Eksempel med fiktive elever</p>
+      <div class="review-controls">
+        <div class="review-group" role="group" aria-label="Skærmstørrelse">
+          <button type="button" data-size="desktop" aria-pressed="true">Computer</button>
+          <button type="button" data-size="phone" aria-pressed="false">Telefon</button>
+        </div>
+        <div class="review-group" role="group" aria-label="Udgivelsesstatus">
+          <button type="button" data-state="draft" aria-pressed="true">Kladde</button>
+          <button type="button" data-state="published" aria-pressed="false">Udgivet</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="preview">
+      <header class="top">
+        <span class="brand"
+          ><span class="mark" aria-hidden="true"><i></i><i></i></span>Sidemakker</span
+        >
+        <span class="class-menu">Klasser</span>
+        <span class="logout">Log ud</span>
+      </header>
+      <div class="workspace">
+        <aside class="sidebar">
+          <h2>Klasser</h2>
+          <ul>
+            <li>7.A</li>
+            <li class="current" aria-current="true">8.B</li>
+            <li>9.A</li>
+          </ul>
+        </aside>
+        <main>
+          <header class="heading">
+            <h1>8.B</h1>
+            <div class="tabs" aria-label="Faner for klassen">
+              <span aria-current="page">Plan</span><span>Elever</span>
+            </div>
+          </header>
+          <div class="work">
+            <figure class="drawing">
+              <figcaption>
+                <strong>Klasseværelset</strong><span class="measure">8 × 8 m</span>
+              </figcaption>
+              <div class="sheet">
+                <div class="room">
+                  <div class="light" aria-hidden="true"></div>
+                  <p class="board">Tavle</p>
+                  <div class="door" aria-hidden="true"></div>
+                  <div class="tables"></div>
+                </div>
+              </div>
+            </figure>
+
+            <section class="state" aria-labelledby="publication">
+              <div class="state-copy" role="status">
+                <h2 id="publication">Kladde</h2>
+                <p id="visibility">Eleverne kan ikke se planen endnu.</p>
+                <strong class="code" hidden>7H2K 9R6M</strong>
+              </div>
+              <div class="actions">
+                <button type="button" class="primary" id="publish">Udgiv</button>
+                <button type="button" id="shuffle">Bland igen</button>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <dialog aria-labelledby="student-title">
+      <div class="dialog-head">
+        <h2 id="student-title">Find din plads</h2>
+        <form method="dialog"><button>Luk</button></form>
+      </div>
+      <div class="student-room"></div>
+    </dialog>
+
+    <template id="table">
+      <div class="table" role="group">
+        <div class="names"><span></span><span></span></div>
+        <div class="chairs" aria-hidden="true"><i></i><span></span><i></i></div>
+      </div>
+    </template>
+    <script>
+      const example = [
+        "Anna",
+        "Victor",
+        "Alma",
+        "Oscar",
+        "Alberte",
+        "Yusuf",
+        "Sofie",
+        "Emil",
+        "Agnes",
+        "William",
+        "Freja",
+        "Valdemar",
+        "Ella",
+        "Magnus",
+        "Rose",
+        "Sebastian",
+        "Emma K",
+        "Emma S",
+        "Ida",
+        "Theodor",
+        "Nora",
+        "Felix",
+        "Asta",
+        "Caroline",
+      ];
+      const preview = document.querySelector(".preview");
+      const tables = document.querySelector(".tables");
+      const template = document.querySelector("#table");
+      const publish = document.querySelector("#publish");
+      const dialog = document.querySelector("dialog");
+      let names = [...example];
+      let publishedNames = null;
+      let state = "draft";
+
+      function draw(target, assignedNames) {
+        target.replaceChildren();
+        for (let i = 0; i < assignedNames.length; i += 2) {
+          const table = template.content.firstElementChild.cloneNode(true);
+          const number = i / 2 + 1;
+          const [left, right] = table.querySelectorAll(".names span");
+          table.setAttribute("aria-label", `Bord ${number}`);
+          table.querySelector(".chairs span").textContent = number;
+          left.textContent = assignedNames[i];
+          right.textContent = assignedNames[i + 1];
+          target.append(table);
+        }
+      }
+
+      function showState(nextState) {
+        state = nextState;
+        const current = state === "published";
+        const hasPublished = publishedNames !== null;
+        document.querySelector("#publication").textContent = current ? "Udgivet" : "Kladde";
+        document.querySelector("#visibility").textContent = current
+          ? "Eleverne kan se denne plan."
+          : hasPublished
+            ? "Eleverne ser den forrige plan."
+            : "Eleverne kan ikke se planen endnu.";
+        document.querySelector(".code").hidden = !hasPublished;
+        publish.textContent = current ? "Se siden" : hasPublished ? "Udgiv igen" : "Udgiv";
+        document.querySelectorAll("[data-state]").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.state === state));
+        });
+      }
+
+      document.querySelectorAll("[data-size]").forEach((button) => {
+        button.addEventListener("click", () => {
+          preview.classList.toggle("phone", button.dataset.size === "phone");
+          document.querySelectorAll("[data-size]").forEach((choice) => {
+            choice.setAttribute("aria-pressed", String(choice === button));
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-state]").forEach((button) => {
+        button.addEventListener("click", () => {
+          publishedNames = button.dataset.state === "published" ? [...names] : null;
+          showState(button.dataset.state);
+        });
+      });
+
+      publish.addEventListener("click", () => {
+        if (state === "published") {
+          const sheet = document.querySelector(".sheet").cloneNode(true);
+          draw(sheet.querySelector(".tables"), publishedNames);
+          dialog.querySelector(".student-room").replaceChildren(sheet);
+          dialog.showModal();
+          return;
+        }
+        publishedNames = [...names];
+        showState("published");
+      });
+
+      document.querySelector("#shuffle").addEventListener("click", () => {
+        names = [...names.slice(3), ...names.slice(0, 3)];
+        draw(tables, names);
+        showState("draft");
+      });
+
+      draw(tables, names);
+    </script>
+  </body>
+</html>

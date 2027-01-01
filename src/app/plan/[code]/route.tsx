@@ -1,7 +1,7 @@
 import { logFailure } from "../../../server/log";
 import { findPublishedPlan } from "../../../server/published-plan";
-import { plainHtml } from "../../plain-html";
-import { MessagePage, StudentPage } from "./student-page";
+import { plainHtml } from "../../_lib/plain-html";
+import { MessagePage, StudentPage } from "./_components/student-page";
 
 /** A route instead of a page, because Next.js adds JavaScript to every page. */
 export async function GET(request: Request, { params }: RouteContext<"/plan/[code]">) {

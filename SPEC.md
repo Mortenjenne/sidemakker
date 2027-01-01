@@ -54,6 +54,7 @@ One teacher makes seating plans for their classes in seconds. The class watches 
 ```text
 src/app/        Pages and routes. No rules or SQL here
 src/seating/    Who sits where. Knows nothing about screens or the database
+src/names/      Reading a list of names, and which ones need a look
 src/room/       Tables, walls and overlaps, in centimetres
 src/server/     The only code that talks to Postgres or checks the login
 src/shows/      One folder per show. Never receives the teacher's rules

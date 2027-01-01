@@ -1,6 +1,6 @@
 import { texts } from "../texts";
-import { CodeForm } from "./code-form";
-import { Room } from "./room";
+import { CodeForm } from "./_components/code-form";
+import { Room } from "./_components/room";
 
 export default function StartPage() {
   return (

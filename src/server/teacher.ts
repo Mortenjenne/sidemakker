@@ -101,7 +101,7 @@ export const TYPED_EMAIL = "sidemakker-typed";
 export function typedEmail(headers: Headers, email: string): string {
   const value = encodeURIComponent(email.slice(0, LONGEST_EMAIL).toWellFormed());
   const age = email ? 300 : 0;
-  return `${TYPED_EMAIL}=${value}; Max-Age=${age}; Path=/laerer; ${cookieFor(headers).rules}`;
+  return `${TYPED_EMAIL}=${value}; Max-Age=${age}; Path=/teacher; ${cookieFor(headers).rules}`;
 }
 
 /** Browsers always tell which site a form was sent from. Only our own may log anyone in or out. */

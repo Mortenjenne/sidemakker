@@ -70,10 +70,10 @@ Before launch: check that there is a data processing agreement with the hosting 
 
 ### Styles and structure: recommended by Claude on 2026-12-31, built in ticket 21
 
-- **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident. The start page's form has one too. What every page shares, also the buttons, stays in `src/app/look.ts`.
+- **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident. The start page's form has one too. What every page shares, also the buttons, stays in `src/app/_styles/look.ts`.
 - **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
 - **No component library,** as decided before. The app must not look like other apps.
-- **What happens to a plan is a reducer,** plain functions without React, in `src/app/laerer/plan.ts`. The screen only shows the result.
+- **What happens to a plan is a reducer,** plain functions without React, in `src/app/teacher/classes/[classId]/_lib/plan.ts`. The screen only shows the result.
 - **The gate limits how long a file and a function may be,** so a page is split before it is too large: 200 lines for a file in `src` and 50 for a function, and 300 for tests and scripts. Empty lines and comments don't count, and `tryouts` and stylesheets are left out. A file over the limit is split. The limit isn't raised.
 
 ### The login: agreed on 2026-12-31
@@ -187,7 +187,7 @@ Learned while building, from ticket 5 on:
 
 - **The database is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once, all of them or none, and two runs never overlap. Never change a file that has been merged: add a new one.
 - A plan is one row per class, saved in one statement. The same statement refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
-- **Saving has an address of its own** (`/laerer/gem`), and so has publishing (`/laerer/udgiv`). They are not server actions. Next.js sends server actions one at a time and can't cancel them, so after one that got lost, "Gem igen" sent nothing. Now the browser gives up after ten seconds and really cancels. Each save carries a number, so an older one that was held up on the way can't replace a newer one.
+- **Saving has an address of its own** (`/teacher/api/save-plan`), and so has publishing (`/teacher/api/publish-plan`). They are not server actions. Next.js sends server actions one at a time and can't cancel them, so after one that got lost, "Gem igen" sent nothing. Now the browser gives up after ten seconds and really cancels. Each save carries a number, so an older one that was held up on the way can't replace a newer one.
 - Students have a random id of their own, so a name can be corrected without losing the plan, and saving a plan sends no names.
 
 - **The student page has a database user of its own**, `sidemakker_student`, made by a migration. It can read the code and the plan of published plans, and nothing else: not even which class a plan belongs to. It has no password, so on a server it can't log in until it gets one there. If the app's own user may not make users, an administrator makes `sidemakker_student` first, with `alter role sidemakker_student set default_transaction_read_only = on` and `alter role sidemakker_student set statement_timeout = '3s'`, and the migration uses it. The app's own user must own the database. `STUDENT_DATABASE_URL` is its address.
@@ -197,7 +197,8 @@ Learned while building, from ticket 5 on:
 
 - **Every class and device belongs to a teacher,** and every query for a class asks for the teacher in the same query. Somebody else's class looks exactly like one that doesn't exist. A class without an owner is shown to nobody, so a mistake hides something instead of showing it to the wrong teacher. A test asks every address for a class as a teacher who doesn't own it.
 - **The login is checked twice.** `src/proxy.ts` stands at the door, and each page and address checks it as well, so forgetting the door for a new address can't open it. Each check is one small query through an index.
-- **Names in the code are English.** Danish is for the texts, and for the addresses people see, such as `/laerer?klasse=2`.
+- **Names in the code and the addresses are English.** Danish is for the texts. The addresses were Danish until 2027-01-01, when the user asked for English. `/laerer` still leads on to `/teacher`, because the server's own check and `scripts/measure.mjs` ask for it, whichever version is running. It can go when no version from before can come back.
+- **`src/app` holds the addresses, and little else.** What a page is made of lies beside it, in `_components` and `_lib`, which Next.js never gives an address. What several pages use lies in the nearest folder they share, and what all pages use in `src/app/_components`, `_lib` and `_styles`. What the teacher's buttons send goes to `src/app/teacher/api`.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.
 - Going live, the way back and the backups are described in [SERVER.md](SERVER.md). They are rehearsed on every pull request.
 

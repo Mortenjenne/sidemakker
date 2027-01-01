@@ -4,7 +4,7 @@ import { expect, test, type Page } from "./test";
 
 const shuffle = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
 const publish = (page: Page) => page.getByRole("button", { name: /^Udgiv/ });
-const publishing = "/laerer/udgiv";
+const publishing = "/teacher/api/publish-plan";
 const box = (page: Page) => page.getByRole("textbox", { name: "Klassens kode" });
 const code = (page: Page) => page.locator(".has-code strong");
 
@@ -39,6 +39,7 @@ test("the whole journey: seat, publish, and find your seat with the code", async
 
   await publish(page).click();
   await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
+  await expect(page.getByText("Planen er udgivet", { exact: true })).toBeVisible();
   await expect(publish(page)).toHaveCount(0);
   const typed = (await code(page).innerText()).toLowerCase();
   await expectInSight(page);
@@ -98,7 +99,7 @@ test("nothing that is sent to a student reveals the rules, or that there are any
   await student.goto("/", { waitUntil: "networkidle" });
   const start = (await Promise.all(sent)).join("\n");
   expect(start).toContain("Klassens kode");
-  expect(start).not.toMatch(/reg(el|ler)|Bland igen|udgiv|laerer/i);
+  expect(start).not.toMatch(/reg(el|ler)|Bland igen|udgiv|laerer|teacher/i);
   await student.close();
 });
 
@@ -108,6 +109,7 @@ test("without an answer I am told that nobody knows, and can try again", async (
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
   await page.route(publishing, (route) => route.abort());
   await publish(page).press("Enter");
+  await expect(page.getByText("Intet svar på udgivelsen", { exact: true })).toBeVisible();
   const message = page.getByText("Måske blev den ikke udgivet");
   await expectInSight(page, message);
   await expect(code(page)).toHaveCount(0);
@@ -151,10 +153,10 @@ test("if no answer ever comes, the button can be used again after ten seconds", 
 
 test("publishing saves the plan too, also when saving had failed", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
-  await page.route("/laerer/*", (route) => route.abort());
+  await page.route("/teacher/api/*", (route) => route.abort());
   await shuffle(page).click();
   await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
-  await page.unroute("/laerer/*");
+  await page.unroute("/teacher/api/*");
   await publish(page).click();
   await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
   await expect(page.getByText("Planen blev ikke gemt")).toHaveCount(0);
