@@ -2,8 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logFailure } from "./server/log";
 import { teacherFrom } from "./server/teacher";
 
-/** The login page, and what its form and the button for logging out send. */
-const OPEN = new Set(["/laerer/login", "/laerer/login/check", "/laerer/logout"]);
+/** The login page, and what its forms and the button for logging out send. */
+const OPEN = new Set([
+  "/laerer/login",
+  "/laerer/login/check",
+  "/laerer/login/code",
+  "/laerer/logout",
+]);
 
 /** Stands at the door of everything that is the teacher's, and shows the login page instead. */
 export async function proxy(request: NextRequest) {

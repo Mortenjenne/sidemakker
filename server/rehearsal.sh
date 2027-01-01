@@ -42,6 +42,7 @@ cat >"$work/app" <<APP
 DATABASE_URL=postgres://owner:${password}@${db}
 STUDENT_DATABASE_URL=postgres://sidemakker_student:${password}@${db}
 ALLOW_HTTP=yes
+PHONE_PASSWORD=$(head -c 32 /dev/urandom | base64 | tr -d '/+=')
 APP
 echo "DATABASE_URL=postgres://owner:${password}@${db}" >"$work/migrate"
 cat >"$SIDEMAKKER_SETTINGS" <<SETTINGS
@@ -101,24 +102,39 @@ done
 SSH_ORIGINAL_COMMAND="deploy $A" server/key-command.sh
 [[ $(running) == *"$A"* ]] || fail "version A isn't live"
 
-step "The teacher gets an account from the command, and a new password logs every device out"
+step "The teacher gets an account from the command, a new device needs a code, and a new password logs it out"
 set_password() { docker exec -i "$NAME" node scripts/teacher.mjs; }
 email=laerer@example.com
-log_in() {
-  curl --silent --output /dev/null --max-time 10 --cookie-jar "$work/cookies" --header "Origin: http://$RANGE.10:3000" \
-    --data-urlencode "email=$email" --data-urlencode "password=$1" "http://$RANGE.10:3000/laerer/login/check"
+# A made-up key. The phone is connected anew with each password, so the same code can be used again.
+phone=MADEUPMADEUPMADEUPMADEUPMADEUPMA
+send() {
+  curl --silent --output /dev/null --max-time 10 --cookie "$work/cookies" --cookie-jar "$work/cookies" \
+    --header "Origin: http://$RANGE.10:3000" "${@:2}" "http://$RANGE.10:3000/laerer/$1"
+}
+log_in() { send login/check --data-urlencode "email=$email" --data-urlencode "password=$1"; }
+confirm() {
+  send login/code --data "code=$(docker exec "$NAME" node -e \
+    'import("otpauth").then(({ TOTP }) => console.log(TOTP.generate({ secret: process.argv[1] })))' "$phone")"
 }
 # The page sends a teacher with classes on to one of them, so this follows along to the class itself.
 teacher() { curl --silent --location --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/laerer"; }
 must_fail set_password <<<"$email"$'\n'"for kort"
-set_password <<<"$email"$'\n'"den første made-up sætning"
+set_password <<<"$email"$'\n'"den første made-up sætning"$'\n'"$phone"
 log_in "den første made-up sætning"
+[ "$(teacher)" = 401 ] || fail "a new device doesn't need a code"
+confirm
 [ "$(teacher)" = 200 ] || fail "the teacher can't log in"
-set_password <<<"$email"$'\n'"den anden made-up sætning"
+send logout --data ""
+[ "$(teacher)" = 401 ] || fail "the teacher can't log out"
+log_in "den første made-up sætning"
+[ "$(teacher)" = 200 ] || fail "a known device needs more than the password"
+set_password <<<"$email"$'\n'"den anden made-up sætning"$'\n'"$phone"
 [ "$(teacher)" = 401 ] || fail "an old device is still logged in"
 log_in "den første made-up sætning"
+confirm
 [ "$(teacher)" = 401 ] || fail "the old password still works"
 log_in "den anden made-up sætning"
+confirm
 [ "$(teacher)" = 200 ] || fail "the new password doesn't work"
 
 step "A version that doesn't answer is replaced by the one before"

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import { POST as logIn } from "../app/laerer/login/check/route";
+import { POST as sendCode } from "../app/laerer/login/code/route";
 import { POST as save } from "../app/laerer/gem/route";
 import { POST as logOut } from "../app/laerer/logout/route";
 import { proxy } from "../proxy";
@@ -31,7 +32,7 @@ const form = (fields: Record<string, string>) => new URLSearchParams(fields).toS
 test("a form sent from another site can't log anyone in or out", async () => {
   const body = form({ email: EMAIL, password: PASSWORD });
   for (const origin of ["https://evil.test", "https://app.test.evil.test", "null", "app.test"]) {
-    for (const post of [logIn, logOut]) {
+    for (const post of [logIn, sendCode, logOut]) {
       const answer = await post(sent("/laerer/login/check", { origin }, body));
       expect(answer.status, origin).toBe(403);
       expect(answer.headers.get("set-cookie")).toBe(null);
@@ -63,6 +64,16 @@ test("when the database doesn't answer nobody gets in, and is told so", async ()
   const logged = JSON.stringify(log.mock.calls);
   expect(logged).toContain("ECONNREFUSED");
   for (const secret of [EMAIL, PASSWORD, KEY, "127.0.0.1"]) expect(logged).not.toContain(secret);
+});
+
+test("a code isn't let through when the database doesn't answer, and never ends up in the log", async () => {
+  const cookie = `__Host-sidemakker-waiting=${KEY}`;
+  const answer = await sendCode(sent("/laerer/login/code", { cookie }, form({ code: "123456" })));
+  expect(answer.headers.get("location")).toBe("/laerer?problem=failed");
+  expect(answer.headers.get("set-cookie")).toBe(null);
+  const logged = JSON.stringify(log.mock.calls);
+  expect(logged).toContain("Checking a code");
+  for (const secret of ["123456", KEY]) expect(logged).not.toContain(secret);
 });
 
 test("the key leaves the device also when the database doesn't answer", async () => {

@@ -1,12 +1,20 @@
 import { classOfItsOwn } from "./made-up";
-import { COLLEAGUE, EMAIL, PASSWORD, TEACHER_WITH_CLASS, THEIR_CLASS } from "./teacher";
+import {
+  COLLEAGUE,
+  EMAIL,
+  givePassword,
+  KNOWN_DEVICE,
+  PASSWORD,
+  TEACHER_WITH_CLASS,
+  THEIR_CLASS,
+} from "./teacher";
 import { expect, test, type Page } from "./test";
 
-// The app checks two passwords at a time and turns the rest away. One test at a time in each of the
+// The app checks a few passwords at a time and turns the rest away. One test at a time in each of the
 // two sizes stays within that.
 test.describe.configure({ mode: "default" });
-// Everyone here starts as a stranger.
-test.use({ storageState: { cookies: [], origins: [] } });
+// Nobody is logged in here, but the device has been confirmed with a code before.
+test.use({ storageState: KNOWN_DEVICE });
 
 const email = (page: Page) => page.getByLabel("E-mail");
 const box = (page: Page) => page.getByLabel("Adgangskode");
@@ -17,9 +25,7 @@ const planner = (page: Page) => page.getByRole("heading", { name: "Hvem sidder h
 
 async function logIn(page: Page, address = "/laerer", who = EMAIL) {
   await page.goto(address);
-  await email(page).fill(who);
-  await box(page).fill(PASSWORD);
-  await button(page).click();
+  await givePassword(page, who);
   await expect(logOut(page)).toBeVisible();
   // Seen is not ready: a press before the scripts have arrived does nothing.
   await page.waitForLoadState();
@@ -64,8 +70,8 @@ test("the teacher is still logged in after the browser has been closed", async (
   const kept = cookies.filter(
     ({ httpOnly, expires }) => httpOnly && expires > Date.now() / 1_000 + 30 * 24 * 60 * 60,
   );
-  expect(kept).toHaveLength(1);
-  expect(kept[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  expect(kept.map(({ name }) => name).toSorted()).toEqual(["sidemakker", "sidemakker-known"]);
+  for (const cookie of kept) expect(cookie).toMatchObject({ sameSite: "Lax" });
   await page.context().close();
 
   const reopened = await browser.newContext({ storageState: { cookies: kept, origins: [] } });
@@ -83,7 +89,8 @@ test("after logging out the old cookie is refused, and going back shows no names
   const before = await page.context().cookies();
   await logOut(page).click();
   await expect(box(page)).toBeVisible();
-  expect((await page.context().cookies()).filter(({ httpOnly }) => httpOnly)).toEqual([]);
+  const left = (await page.context().cookies()).filter(({ httpOnly }) => httpOnly);
+  expect(left.map(({ name }) => name)).toEqual(["sidemakker-known"]);
 
   await page.goBack();
   await expect(box(page)).toBeVisible();
@@ -120,7 +127,7 @@ test("a page on another site can't log anyone in, or log the teacher out", async
   await logIn(page);
   // The same computer under another name is another site to the browser.
   const other = baseURL!.replace("localhost", "127.0.0.1");
-  for (const address of ["/laerer/login/check", "/laerer/logout"]) {
+  for (const address of ["/laerer/login/check", "/laerer/login/code", "/laerer/logout"]) {
     const trap = await page.context().newPage();
     await trap.route(`${other}/trap`, (route) =>
       route.fulfill({

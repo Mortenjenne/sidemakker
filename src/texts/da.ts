@@ -42,6 +42,18 @@ export const da = {
     wrong: "E-mail og adgangskode passer ikke sammen. Prøv igen.",
     busy: "Der bliver prøvet mange adgangskoder lige nu. Vent lidt, og prøv igen.",
     failed: "Vi kan ikke svare lige nu. Prøv igen om lidt.",
+    phone: "Din telefon er ikke forbundet endnu. Det gør du med kommandoen på serveren.",
+    confirm: {
+      title: "Er det dig?",
+      code: "Kode fra din telefon",
+      hint: "Åbn din app til koder, og skriv de seks cifre. Det er kun første gang på denne enhed.",
+      enter: "Bekræft",
+      again: "Start forfra",
+    },
+    digits: "Skriv de seks cifre fra din telefon.",
+    code: "Koden passer ikke, eller den er brugt. Vent på den næste, og prøv igen.",
+    pause: "Der er prøvet for mange koder. Vent et kvarter, og log ind igen.",
+    late: "Der gik for lang tid. Skriv din adgangskode igen.",
   },
   notFound: {
     title: "Her er ingen plads",

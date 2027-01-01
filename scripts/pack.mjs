@@ -15,12 +15,16 @@ cpSync(join(from, "db/migrations"), join(to, "db/migrations"), { recursive: true
 for (const file of [
   "scripts/migrate.mjs",
   "scripts/teacher.mjs",
+  "scripts/ask-teacher.mjs",
   "src/server/email.ts",
   "src/server/password.ts",
+  "src/server/phone.ts",
 ]) {
   cpSync(join(from, file), join(to, file));
 }
-rmSync(join(to, "node_modules/postgres"), { recursive: true, force: true });
-cpSync(realpathSync(join(from, "node_modules/postgres")), join(to, "node_modules/postgres"), {
-  recursive: true,
-});
+// None of them needs another package: `otpauth` has what it uses inside it when it runs on Node.
+for (const name of ["postgres", "otpauth", "uqr"]) {
+  const copy = join(to, "node_modules", name);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(realpathSync(join(from, "node_modules", name)), copy, { recursive: true });
+}

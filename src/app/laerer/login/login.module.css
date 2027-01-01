@@ -75,6 +75,12 @@
   letter-spacing: 0.08em;
 }
 
+/* The code from the phone has the desk to itself. */
+.line:only-child input {
+  border-radius: var(--corner-large);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Right at the edge, so the desk itself is what you are using. */
 .desk input:focus-visible {
   outline-width: 2px;
@@ -140,7 +146,20 @@
   font-weight: 550;
 }
 
-/* The desk shakes its head, as an answer to a wrong password. */
+.again {
+  min-height: 44px;
+  padding: 0 var(--space-m);
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: var(--text-note);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The desk shakes its head, as an answer to a wrong password or code. */
 .refused {
   animation: shake 380ms var(--ease-out);
 }
