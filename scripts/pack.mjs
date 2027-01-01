@@ -24,3 +24,4 @@ rmSync(join(to, "node_modules/postgres"), { recursive: true, force: true });
 cpSync(realpathSync(join(from, "node_modules/postgres")), join(to, "node_modules/postgres"), {
   recursive: true,
 });
+throw new Error("Broken on purpose");
