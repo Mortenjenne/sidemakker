@@ -57,11 +57,22 @@ test("a wrong password gets a friendly answer, and the right one opens the class
   await button(page).click();
   await expect(message(page)).toHaveText("Skriv både din e-mail og din adgangskode.");
 
+  // The message can be seen a moment before the box is ready, and the first letters would be lost.
+  await expect(box(page)).toBeFocused();
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press("Enter");
   await expect(planner(page)).toBeVisible();
   await expect(page).toHaveURL(address);
   await expect(page.getByRole("listitem")).toHaveCount(23);
+});
+
+test("the login page has the teacher's own font, and no script", async ({ page }) => {
+  await page.goto("/teacher");
+  const fonts = await page.evaluate(async () =>
+    (await document.fonts.load('1em "Geist Sans"')).map(({ status }) => status),
+  );
+  expect(fonts).toEqual(["loaded"]);
+  await expect(page.locator("script")).toHaveCount(0);
 });
 
 test("the teacher is still logged in after the browser has been closed", async ({

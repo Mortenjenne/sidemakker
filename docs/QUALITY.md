@@ -15,7 +15,7 @@ That project used [TakT](https://github.com/devx-cafe/gh-tt/blob/main/docs/conte
 | Nothing reaches main without passing the full gate              | Same                                                                                                                             |
 | A person decides when something is delivered                    | Changed on 2026-12-30: agents merge when the gate and the reviews are clean                                                      |
 | Important choices are written down with the reason              | Same, in the pull request                                                                                                        |
-| `ready/` branches and the `gh tt` commands                      | A pull request                                                                                                                   |
+| `ready/` branches and the `gh tt` commands                      | A pull request, and our own `pnpm workon` and `pnpm deliver`                                                                     |
 | A secret key that can push to main                              | Not needed. Everything goes through a pull request and the gate, which is safer in a public repository                           |
 | Pull requests are optional                                      | Always used, because Claude writes most of the code, and there must be one place to read it and its reviews                      |
 | Releases with version numbers                                   | Same, but agents write them and GitHub publishes them                                                                            |
@@ -89,7 +89,14 @@ Backlog, Ready, In progress, **Measure**, Done. **At most two issues in progress
 
 A pull request says "Part of #5", not "Closes #5", because GitHub would otherwise close the issue at the merge, before it is measured.
 
-**The card follows the work.** `pnpm card 20 "In progress"` moves ticket 20, and adds its card if it is missing. It refuses a third ticket in progress. The ticket route does it when work starts, and moves the card to Measure after the merge. The idea is from `gh tt workon`.
+**The card follows the work.** `pnpm card 20 "In progress"` moves ticket 20, and adds its card if it is missing. It refuses a third ticket in progress.
+
+**Two commands do the steps around the gate,** so none is forgotten. The idea is from TakT's `gh workon` and `gh deliver`. They use the user's own `gh` login, so they don't work in the cloud.
+
+- `pnpm workon 26` starts a ticket: a branch called `ticket-26` from the newest main, and the card in In progress. It says why if the ticket can't start: a red night, unsaved work, two others in progress, three waiting to be tried, or a ticket it waits for.
+- `pnpm deliver --reviewed COMMIT --text FILE` takes the finished branch to main. It opens the pull request, brings in main if it has moved, waits for the gate, merges exactly the commit that passed, and moves the card to Measure. `COMMIT` is the last one the reviewers saw, and nothing but main may have come after it. `FILE` is the text, after the template. If it stops, it says why, and the same command goes on from there, with a new text if you give one. The fix for a red night gets its label by itself. When the user asks for two tickets on one branch, write both numbers and a `--title`.
+
+The commands can't see whether a review was good. Whoever runs `deliver` answers for that.
 
 ### Ready to start
 
@@ -119,7 +126,7 @@ Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It follow
 
 The user decided on 2026-12-30 that agents may merge, as long as the whole route is strong. The user then tries what was built.
 
-- **Every ticket** is built with [`implement`](../.claude/skills/implement/SKILL.md): build test first, then two fresh agents review it, one against our standards and one against the issue. It is also tried in both sizes before the pull request. The user chose this shorter route on 2027-01-01, because the longer one used many tokens. In the cloud, or when the user asks for it, tickets follow [the longer route](../.claude/skills/ticket/SKILL.md).
+- **Every ticket** is built with [`implement`](../.claude/skills/implement/SKILL.md): build test first, then two fresh agents review it, one against our standards and one against the issue. It is also tried in both sizes before the pull request. It starts with `pnpm workon` and ends with `pnpm deliver`. The user chose this shorter route on 2027-01-01, because the longer one used many tokens. In the cloud, or when the user asks for it, tickets follow [the longer route](../.claude/skills/ticket/SKILL.md).
 - **Agents merge** by themselves when the gate is green and the reviewers have nothing serious left. Waiting for the user would make everything slow.
 - **A risky change also gets a security review** by a fresh agent that tries to break it. A change is risky when its ticket has the label `security review`, or it touches login, stored student data, what is sent to students or the show, deletion, database migrations, the server, `.github/` or the scripts and settings behind `pnpm check` (new tests and a new version number are fine), or it changes how agents work.
 - **The user approves first** only when a change loosens or removes a check or a rule for agents, or when it does something to the server or to real data.

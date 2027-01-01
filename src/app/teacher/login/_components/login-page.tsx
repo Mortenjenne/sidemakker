@@ -1,44 +1,51 @@
-import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
-import { isWaiting, TYPED_EMAIL } from "../../../server/teacher";
-import { texts } from "../../../texts";
-import { Room } from "../../_components/room";
-import { CHECK_CODE, CHECK_PASSWORD } from "../_lib/addresses";
-import { type Problem, PROBLEMS } from "../_lib/login-answer";
-import { boxWith, Desk } from "./_components/desk";
-import styles from "./_components/login.module.css";
-
-export const metadata: Metadata = { title: `${texts.login.enter} · ${texts.name}` };
+import { texts } from "../../../../texts";
+import { Document } from "../../../_components/document";
+import { Room } from "../../../_components/room";
+import { CHECK_CODE, CHECK_PASSWORD } from "../../_lib/addresses";
+import type { Problem } from "../../_lib/login-answer";
+import { boxWith, Desk } from "./desk";
+import { styles } from "./styles";
 
 /** These are about a code. Without the cookie that waits for one, it has been too long. */
-const ABOUT_CODES: (Problem | undefined)[] = ["digits", "code", "pause"];
+const ABOUT_CODES: Problem[] = ["digits", "code", "pause"];
 
-type Step = { to: string | string[] | undefined; problem: Problem | undefined };
+type Step = {
+  /** The page that was asked for. */
+  to: string | undefined;
+  problem: Problem | undefined;
+};
 
 /**
  * Shown by the door instead of the page that was asked for: the teacher's desk, in front of the
  * class. Ordinary forms without any script, so the password goes straight to the server. On a new
  * device the code from the phone is asked for afterwards, on the same desk.
  */
-export default async function LoginPage({ searchParams }: PageProps<"/teacher/login">) {
-  const { to, problem: sent } = await searchParams;
-  const problem = PROBLEMS.find((known) => known === sent);
-  const needsCode = isWaiting(await headers());
+export function LoginPage({
+  needsCode,
+  email,
+  to,
+  problem,
+}: Step & { needsCode: boolean; email: string }) {
   return (
-    <div className={styles.login}>
-      <Room title={needsCode ? texts.login.confirm.title : texts.login.title}>
-        {needsCode ? (
-          <CodeStep to={to} problem={problem} />
-        ) : (
-          <PasswordStep to={to} problem={ABOUT_CODES.includes(problem) ? "late" : problem} />
-        )}
-      </Room>
-    </div>
+    <Document title={texts.login.enter} styles={styles}>
+      <div className="login">
+        <Room title={needsCode ? texts.login.confirm.title : texts.login.title}>
+          {needsCode ? (
+            <CodeStep to={to} problem={problem} />
+          ) : (
+            <PasswordStep
+              to={to}
+              problem={problem && ABOUT_CODES.includes(problem) ? "late" : problem}
+              email={email}
+            />
+          )}
+        </Room>
+      </div>
+    </Document>
   );
 }
 
-async function PasswordStep({ to, problem }: Step) {
-  const email = (await cookies()).get(TYPED_EMAIL)?.value ?? "";
+function PasswordStep({ to, problem, email }: Step & { email: string }) {
   const box = boxWith(problem);
   return (
     <Desk
@@ -49,7 +56,7 @@ async function PasswordStep({ to, problem }: Step) {
       hint={texts.login.hint}
       submitLabel={texts.login.enter}
     >
-      <div className={styles.line}>
+      <div className="line">
         <input
           id="email"
           name="email"
@@ -61,7 +68,7 @@ async function PasswordStep({ to, problem }: Step) {
         />
         <label htmlFor="email">{texts.login.email}</label>
       </div>
-      <div className={styles.line}>
+      <div className="line">
         <input
           id="password"
           name="password"
@@ -89,12 +96,12 @@ function CodeStep({ to, problem }: Step) {
       submitLabel={confirm.enter}
       below={
         // After the arrow, because Enter presses the first button in the form.
-        <button className={styles.again} name="again" value="yes">
+        <button className="again" name="again" value="yes">
           {confirm.again}
         </button>
       }
     >
-      <div className={styles.line}>
+      <div className="line">
         <input
           id="code"
           name="code"

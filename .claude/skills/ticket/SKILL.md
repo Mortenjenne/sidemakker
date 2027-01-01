@@ -20,7 +20,7 @@ The other skills named below, and the review agents, are in `.claude/`. They are
 - Read the issue, `SPEC.md`, and the parts of `docs/` that it touches.
 - The tickets it depends on must be merged.
 - Stop if an issue labelled `red-night` is open, unless you are fixing it.
-- Move the card: `pnpm card NUMBER "In progress"`. It refuses when two others are already there. Then stop and tell the user.
+- Run `pnpm workon NUMBER`. It makes the branch and moves the card. If it refuses, stop and tell the user why.
 - Comment on the issue that you have started, with the name of your branch.
 
 ## 2. Plan it
@@ -63,6 +63,8 @@ Fix everything marked Critical, High or Required, then have the fixes reviewed a
 - Write what the reviewers found and what you did about it, and what nobody has checked.
 
 ## 7. Merge it
+
+On the user's computer, `pnpm deliver` does steps 6 and 7 and moves the card: `docs/QUALITY.md` says how. These are the rules it follows, and what to do by hand in the cloud:
 
 - Merge when the gate is green, no Critical, High or Required finding is open, and every acceptance criterion that can be checked before the merge is met.
 - Don't wait for the user, unless the third rule at the top says so.

@@ -1,22 +1,40 @@
-.login :global(.room) {
+import { look } from "../../../_styles/look";
+import { roomStyles } from "../../../_styles/room-styles";
+
+/**
+ * The font is put at this address by `scripts/pack.mjs`, because Next.js gives its own fonts only to
+ * its pages. With `pnpm dev` the computer's own font is shown instead.
+ */
+export const styles = /* CSS */ `
+${look}${roomStyles}
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/geist.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+.login {
+  font-family: "Geist Sans", var(--font-ui);
+}
+.login .room {
   box-shadow: var(--drawing-shadow);
 }
 
-.login :global(.class-mates) {
+.login .class-mates {
   visibility: hidden;
   block-size: var(--space-l);
 }
 
-.login :global(.daylight) {
+.login .daylight {
   opacity: 0.62;
 }
 
-.login :global(.middle) {
+.login .middle {
   width: min(100%, 28rem);
   text-align: center;
 }
 
-.login :global(.middle) h1 {
+.login .middle h1 {
   margin-bottom: calc(var(--space-xl) + var(--space-l));
   font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3rem);
 }
@@ -138,3 +156,4 @@
     animation: none;
   }
 }
+`;

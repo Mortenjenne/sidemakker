@@ -79,6 +79,12 @@ export async function measureRounds(address, planPath) {
   return pages;
 }
 
+/** True if what is sent is made smaller on the way. The app leaves that to the web server in front. */
+export async function isPacked(address) {
+  const { headers } = await fetch(address, { headers: { "Accept-Encoding": "gzip" } });
+  return headers.has("content-encoding");
+}
+
 /** The numbers from before come from a file, so anything but a number is left out. */
 const compare = (now, before, unit) =>
   !Number.isFinite(before) ? `${now}${unit}` : `${now}${unit} (${before}${unit})`;
@@ -120,5 +126,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     beforeFile && existsSync(beforeFile) ? JSON.parse(readFileSync(beforeFile, "utf8")) : {};
   if (afterFile) writeFileSync(afterFile, JSON.stringify(now));
   console.log(table(now, before));
+  if (address.startsWith("https:") && !(await isPacked(address)))
+    console.log(
+      "\n**The pages are sent without being packed.** See docs/SERVER.md about the web server.",
+    );
   if (hasErrors(Object.values(now))) stop();
 }

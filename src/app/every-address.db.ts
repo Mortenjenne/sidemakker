@@ -22,7 +22,7 @@ const OPEN = [
   "health/route.ts",
   "teacher/login/check/route.ts",
   "teacher/login/code/route.ts",
-  "teacher/login/page.tsx",
+  "teacher/login/route.tsx",
   "teacher/logout/route.ts",
   "page.tsx",
   "plan/[code]/route.tsx",

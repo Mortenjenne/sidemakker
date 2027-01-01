@@ -30,10 +30,12 @@ export function findPrivate(text, words) {
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1e8 });
 const names = (output) => output.split("\0").filter(Boolean);
 
+/** The user's own list, which is only on their computer. */
+export const readPrivateWords = () =>
+  existsSync(".private-words") ? parseWords(readFileSync(".private-words", "utf8")) : [];
+
 function main() {
-  const words = existsSync(".private-words")
-    ? parseWords(readFileSync(".private-words", "utf8"))
-    : [];
+  const words = readPrivateWords();
   // For a changed file, what is about to be committed counts, not what is on disk.
   const staged = new Set(names(git("diff", "--cached", "--name-only", "--diff-filter=d", "-z")));
   const files = names(git("ls-files", "-z")).filter((file) => staged.has(file) || existsSync(file));
