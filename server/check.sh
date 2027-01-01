@@ -40,3 +40,5 @@ for target in $UNREACHABLE; do
   esac
 done
 say "It answers as it should"
+
+bad "broken on purpose"
