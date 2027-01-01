@@ -20,8 +20,10 @@ export async function setTeacher(sql, email, password) {
     // Also the devices without an owner, from an older version, because nobody knows whose they are.
     if (known) await tx`delete from devices where teacher_id = ${known.id} or teacher_id is null`;
     else {
+      // The first one is number 1, which the version before this one counts on.
       await tx`insert into teacher (id, email, password)
-        values (nextval('teacher_numbers'), ${email}, ${locked})`;
+        select case when exists (select from teacher) then nextval('teacher_numbers') else 1 end,
+          ${email}, ${locked}`;
     }
     // The made-up classes were there before any teacher. With only one, there is no doubt whose
     // they are.

@@ -132,7 +132,7 @@ const everything = () => sql`
 test.each(addresses.filter((file) => !OPEN.includes(file)))(
   "%s gives a colleague nothing from my class, and changes nothing in it",
   async (file) => {
-    // The colleague asks first, while the class is surely there.
+    // The colleague asks before the owner, so an address that deletes can't hide a mistake.
     const before = await everything();
     for (const answer of await answerOf(file, colleague)) {
       expect(["refused", "answered 404", "answered 409"], answer).toContain(answer);

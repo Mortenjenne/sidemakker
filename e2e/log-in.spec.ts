@@ -21,6 +21,8 @@ async function logIn(page: Page, address = "/laerer", who = EMAIL) {
   await box(page).fill(PASSWORD);
   await button(page).click();
   await expect(logOut(page)).toBeVisible();
+  // Seen is not ready: a press before the scripts have arrived does nothing.
+  await page.waitForLoadState();
 }
 
 test("a wrong password gets a friendly answer, and the right one opens the class I asked for", async ({
