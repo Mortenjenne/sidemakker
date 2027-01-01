@@ -4,25 +4,29 @@ import { notFound } from "next/navigation";
 import { database, inTime } from "../../server/database";
 import { logFailure } from "../../server/log";
 import { loadPlanner } from "../../server/planner";
-import { isTeacher } from "../../server/teacher";
+import { teacherFrom } from "../../server/teacher";
 import { seatDrawingStyles } from "../seat-drawing-styles";
+import { NoClasses } from "./no-classes";
 import { Planner } from "./planner";
 import { isClassNumber } from "./teacher-page";
 
 /** The teacher's page. The proxy checks the login, and this makes sure that it did. */
 export default async function TeacherPage({ searchParams }: PageProps<"/laerer">) {
-  if (!(await isTeacher(await headers()))) notFound();
-  const { klasse = "1" } = await searchParams;
-  if (!isClassNumber(klasse)) notFound();
-  const planner = await inTime(loadPlanner(database(), Number(klasse))).catch((error: unknown) => {
+  const teacher = await teacherFrom(await headers());
+  if (teacher === null) notFound();
+  const { klasse } = await searchParams;
+  if (klasse !== undefined && !isClassNumber(klasse)) notFound();
+  const chosen = klasse === undefined ? null : Number(klasse);
+  const planner = await inTime(loadPlanner(database(), teacher, chosen)).catch((error: unknown) => {
     logFailure("Opening a class", error);
     throw new Error("The class could not be opened");
   });
+  if (!planner && chosen === null) return <NoClasses />;
   if (!planner) notFound();
   return (
     <>
       <style>{seatDrawingStyles}</style>
-      <Planner key={klasse} page={randomUUID()} {...planner} />
+      <Planner key={planner.classId} page={randomUUID()} {...planner} />
     </>
   );
 }

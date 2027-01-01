@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { isLoggedIn, logIn } from "../src/server/login";
+import { findTeacher, logIn } from "../src/server/login";
 import { freshDatabase } from "./fresh-database.mjs";
 
 let url: string;
@@ -29,7 +29,7 @@ async function command(password: string, email = "Laerer@example.com\n") {
 
 test("makes the account, gives it a new password, and never says what it is", async () => {
   const first = await command("den første lange sætning\n");
-  expect(first).toMatchObject({ code: 0 });
+  expect(first).toMatchObject({ code: 0, said: expect.stringContaining("new account") });
   const device = await logIn(
     sql,
     { email: "laerer@example.com", password: "den første lange sætning" },
@@ -39,8 +39,8 @@ test("makes the account, gives it a new password, and never says what it is", as
 
   // From Windows, where a line ends in another way.
   const second = await command("den anden lange sætning\r\n", "laerer@example.com\r\n");
-  expect(second).toMatchObject({ code: 0 });
-  expect(await isLoggedIn(sql, device.key)).toBe(false);
+  expect(second).toMatchObject({ code: 0, said: expect.stringContaining("new password") });
+  expect(await findTeacher(sql, device.key)).toBe(null);
   expect(
     await logIn(sql, { email: "laerer@example.com", password: "den første lange sætning" }, "b"),
   ).toBe("wrong");
@@ -48,6 +48,23 @@ test("makes the account, gives it a new password, and never says what it is", as
     await logIn(sql, { email: "laerer@example.com", password: "den anden lange sætning" }, "c"),
   ).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
   expect(first.said + second.said).not.toContain("lange sætning");
+});
+
+test("the first account gets the classes that are there, and the next one gets none", async () => {
+  const another = await command("en kollegas egen lange kode", "kollega@example.com\n");
+  expect(another).toMatchObject({ code: 0, said: expect.stringContaining("new account") });
+  const owners = await sql`
+    select email, count(classes.id)::int as classes
+    from teacher left join classes on teacher_id = teacher.id group by email order by email`;
+  expect([...owners]).toEqual([
+    { email: "kollega@example.com", classes: 0 },
+    { email: "laerer@example.com", classes: 4 },
+  ]);
+  // A class without an owner, if there ever is one, isn't handed to whoever comes next.
+  await sql`insert into classes (name, room_id) select 'Forgotten', min(id) from rooms`;
+  await command("en tredje lærers lange kode", "tredje@example.com\n");
+  const [forgotten] = await sql`select teacher_id as id from classes where name = 'Forgotten'`;
+  expect(forgotten).toEqual({ id: null });
 });
 
 test("refuses a password that is too short, or that could never be typed on the page", async () => {

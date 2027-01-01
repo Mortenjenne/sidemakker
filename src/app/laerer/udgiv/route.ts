@@ -4,4 +4,4 @@ import { answerPlan } from "../answer-plan";
 
 /** Makes the plan visible to the students. Gives the class's code. */
 export const POST = (request: Request) =>
-  answerPlan("Publishing a plan", request, (plan) => publish(database(), plan));
+  answerPlan("Publishing a plan", request, (teacher, plan) => publish(database(), teacher, plan));

@@ -1,6 +1,6 @@
-// Makes the teacher's account, or gives it a new email and password. Asks for both, or reads them
-// from another program, one on each line. They are never arguments, because those can be seen by
-// others and are remembered.
+// Makes an account for a teacher, or gives the one with that email a new password. Asks for both, or
+// reads them from another program, one on each line. They are never arguments, because those can be
+// seen by others and are remembered.
 import { createInterface } from "node:readline/promises";
 import { text } from "node:stream/consumers";
 import { Writable } from "node:stream";
@@ -9,13 +9,25 @@ import postgres from "postgres";
 import { readEmail } from "../src/server/email.ts";
 import { lockPassword, problemWith } from "../src/server/password.ts";
 
-/** Every device has to log in again. Both things happen, or neither. */
+/** Gives "changed" or "made". Everything happens, or nothing. */
 export async function setTeacher(sql, email, password) {
   const locked = await lockPassword(password);
-  await sql.begin(async (tx) => {
-    await tx`insert into teacher (email, password) values (${email}, ${locked})
-      on conflict (id) do update set email = excluded.email, password = excluded.password`;
-    await tx`delete from devices`;
+  return sql.begin(async (tx) => {
+    // One at a time, so that only one account can be the first.
+    await tx`lock table teacher in share row exclusive mode`;
+    const [known] = await tx`
+      update teacher set password = ${locked} where email = ${email} returning id`;
+    if (known) {
+      // Also those without an owner, from an older version, because nobody knows whose they are.
+      await tx`delete from devices where teacher_id = ${known.id} or teacher_id is null`;
+      return "changed";
+    }
+    const [{ isFirst }] = await tx`select not exists (select from teacher) as "isFirst"`;
+    const [made] = await tx`
+      insert into teacher (email, password) values (${email}, ${locked}) returning id`;
+    // The made-up classes were there before any teacher was.
+    if (isFirst) await tx`update classes set teacher_id = ${made.id} where teacher_id is null`;
+    return "made";
   });
 }
 
@@ -72,11 +84,15 @@ async function run() {
   const { email, password } = process.stdin.isTTY ? await ask() : await read();
   const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
   try {
-    await setTeacher(sql, email, password);
+    const went = await setTeacher(sql, email, password);
+    console.log(
+      went === "made"
+        ? "This is a new account. If you meant an old one, check the email and try again."
+        : "The new password is set. That teacher's devices have to log in again.",
+    );
   } finally {
     await sql.end();
   }
-  console.log("The email and the password are set. Every device has to log in again.");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

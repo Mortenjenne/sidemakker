@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,6 +38,41 @@ test("a migration that fails halfway leaves nothing behind, and can be tried aga
   expect(await migrate(empty, folder)).toEqual(["001-good.sql", "002-bad.sql"]);
   await empty.end();
   rmSync(folder, { recursive: true });
+});
+
+/** A database as it was before the file that gives classes and devices an owner. */
+async function beforeOwners(name: string) {
+  const old = postgres(await emptyDatabase(name), { onnotice: () => {} });
+  const folder = pathToFileURL(`${mkdtempSync(join(tmpdir(), "migrations-"))}/`);
+  for (const file of migrationFiles().filter((each) => each < "005")) {
+    copyFileSync(new URL(`migrations/${file}`, import.meta.url), new URL(file, folder));
+  }
+  await migrate(old, folder);
+  rmSync(folder, { recursive: true });
+  return old;
+}
+
+test("the teacher who is there already keeps the password, the devices and every class", async () => {
+  const old = await beforeOwners("sidemakker_one_teacher_test");
+  await old`insert into teacher (email, password) values ('laerer@example.com', '$argon2id$x')`;
+  await old`insert into devices (fingerprint) values (sha256('mine'))`;
+  await migrate(old);
+  const [teacher] = await old`select id, password from teacher`;
+  expect(teacher?.password).toBe("$argon2id$x");
+  for (const table of ["classes", "devices"]) {
+    const owners = await old`select distinct teacher_id as id from ${old(table)}`;
+    expect([...owners], table).toEqual([{ id: teacher?.id }]);
+  }
+  // The version before this one may come back, and must still be able to log someone in.
+  await old`insert into devices (fingerprint) values (sha256('from the version before'))`;
+  await old.end();
+});
+
+test("without an account the classes wait for the first one", async () => {
+  const old = await beforeOwners("sidemakker_no_account_test");
+  await migrate(old);
+  expect([...(await old`select distinct teacher_id as id from classes`)]).toEqual([{ id: null }]);
+  await old.end();
 });
 
 test("deleting a class removes everything that belongs to it, and nothing else", async () => {

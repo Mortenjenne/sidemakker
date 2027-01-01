@@ -19,8 +19,8 @@ export function classOfItsOwn(like: string): Promise<string> {
 async function copyClass(sql: Sql, like: string): Promise<number> {
   const [original] = await sql<{ id: number }[]>`select id from classes where name = ${like}`;
   const [copy] = await sql<{ id: number }[]>`
-    insert into classes (name, room_id)
-    select 'Copy', room_id from classes where id = ${original!.id} returning id`;
+    insert into classes (name, room_id, teacher_id)
+    select 'Copy', room_id, teacher_id from classes where id = ${original!.id} returning id`;
   const from = original!.id;
   const to = copy!.id;
   await sql`

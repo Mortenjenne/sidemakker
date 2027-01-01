@@ -80,7 +80,7 @@ Before launch: check that there is a data processing agreement with the hosting 
 
 The password is built (ticket 22). The code from a phone is the next ticket.
 
-- **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for one teacher.
+- **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for a few teachers that the user knows. Look at it again if teachers should be able to sign up by themselves.
 - **The password** is stored with Argon2id, which Node has built in. Node's guide has no warning about it, so no package is needed. It uses 46 MiB of memory and goes through it twice, which is twice the work that OWASP asks for as the least. Each stored password remembers what it was made with, so this can be raised.
 - **A device has a random key** in a cookie that scripts can't read and that only the app's own address gets. The database keeps a SHA-256 fingerprint of it. That is enough here, because the key is random and far too long to guess. A device is forgotten when it logs out, when the password is changed and after 30 days without use.
 - **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try it is kept for five minutes in a cookie that scripts can't read, so it isn't typed again. It is never put in the address, because addresses end up in logs.
@@ -180,6 +180,7 @@ Learned while building, from ticket 5 on:
 - **The teacher's texts are in a file of their own,** `src/texts/da-teacher.ts`. Otherwise the scripts of the start page would tell a curious student that there are rules.
 - Codes have 8 characters from 28 letters and digits, which gives 378 billion.
 
+- **Every class and device belongs to a teacher,** and every query for a class asks for the teacher in the same query. Somebody else's class looks exactly like one that doesn't exist. A class without an owner is shown to nobody, so a mistake hides something instead of showing it to the wrong teacher. A test asks every address for a class as a teacher who doesn't own it.
 - **The login is checked twice.** `src/proxy.ts` stands at the door, and each page and address checks it as well, so forgetting the door for a new address can't open it. Each check is one small query through an index.
 - **Names in the code are English.** Danish is for the texts, and for the addresses people see, such as `/laerer?klasse=2`.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.
