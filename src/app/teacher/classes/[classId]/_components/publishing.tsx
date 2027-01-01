@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { PlannerData, Seats } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { spacedCode } from "../_lib/spaced-code";
+import { useNewCode } from "../_lib/use-new-code";
 import styles from "./publishing.module.css";
 import { Sharing } from "./sharing";
 
@@ -26,9 +27,10 @@ type Props = {
 type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
 type Went = Attempt["went"] | "not tried";
 
-function usePublication({ seats, publishPlan, published, hasChanged, onPublished }: Props) {
+function usePublication(props: Props) {
+  const { classId, seats, publishPlan, published, hasChanged, onPublished } = props;
   const [code, setCode] = useState(published?.code ?? null);
-  const [timesPublished, setTimesPublished] = useState(0);
+  const newCode = useNewCode(classId, code, setCode);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
@@ -38,7 +40,7 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
   const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
-    if (isWaiting) return;
+    if (isWaiting || newCode.isWaiting) return;
     setAttempt({ seats, went: "on its way" });
     const answer = await publishPlan(seats);
     // Without an answer it may have worked all the same, so don't say that it didn't.
@@ -55,7 +57,7 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     const hadFocus = document.activeElement === button.current;
     flushSync(() => {
       setCode(answer);
-      setTimesPublished((times) => times + 1);
+      newCode.settle();
       setAttempt({ seats, went: "well" });
     });
     onPublished(seats);
@@ -64,12 +66,12 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     if (hadFocus) link.current?.focus();
   }
 
-  return { code, setCode, timesPublished, went, isWaiting, publish, button, link };
+  return { code, newCode, went, isWaiting, publish, button, link };
 }
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing(props: Props) {
-  const { code, went, isWaiting, ...publication } = usePublication(props);
+  const { code, newCode, went, isWaiting, ...publication } = usePublication(props);
   if (!props.canPublish && code === null) return null;
   return (
     <section className={styles.publication} aria-label={teacherTexts.publish}>
@@ -97,7 +99,7 @@ export function Publishing(props: Props) {
             <button
               ref={publication.button}
               className="press workspace-action"
-              aria-disabled={isWaiting}
+              aria-disabled={isWaiting || newCode.isWaiting}
               onClick={publication.publish}
             >
               {isWaiting ? teacherTexts.publishing : whatToPress(code !== null)}
@@ -106,15 +108,7 @@ export function Publishing(props: Props) {
         )}
       </div>
       {code && (
-        <Sharing
-          // Publishing tells which code the class has, so any doubt about it is over.
-          key={publication.timesPublished}
-          classId={props.classId}
-          address={props.address}
-          code={code}
-          isPublishing={isWaiting}
-          onReplaced={publication.setCode}
-        />
+        <Sharing address={props.address} code={code} newCode={newCode} isPublishing={isWaiting} />
       )}
     </section>
   );

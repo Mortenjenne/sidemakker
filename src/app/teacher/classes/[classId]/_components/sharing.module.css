@@ -22,7 +22,7 @@
   cursor: pointer;
 }
 
-.quiet[aria-disabled="true"],
+.sharing > button[aria-disabled="true"],
 .answers button[aria-disabled="true"] {
   cursor: progress;
 }

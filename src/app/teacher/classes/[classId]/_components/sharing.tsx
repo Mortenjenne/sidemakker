@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { teacherTexts } from "../../../../../texts/teacher";
-import { useNewCode } from "../_lib/use-new-code";
+import type { NewCode } from "../_lib/use-new-code";
 import { BigCode } from "./big-code";
 import { openAtOnce } from "./open-at-once";
 import styles from "./sharing.module.css";
@@ -8,33 +8,33 @@ import styles from "./sharing.module.css";
 const texts = teacherTexts.share;
 
 type Props = {
-  classId: number;
   address: string | null;
   code: string;
+  newCode: NewCode;
   isPublishing: boolean;
-  onReplaced: (code: string) => void;
 };
 
 /** Shows the class how to open the plan, or stops a code that has spread too far. */
-export function Sharing({ classId, address, code, isPublishing, onReplaced }: Props) {
+export function Sharing({ address, code, newCode, isPublishing }: Props) {
   const [open, setOpen] = useState<"big code" | "question" | null>(null);
-  const { isWaiting, problem, isUncertain, replace, forgetProblem } = useNewCode(
-    classId,
-    code,
-    onReplaced,
-  );
+  const { isWaiting, problem, isUncertain, replace, forgetProblem } = newCode;
+  // Both can change which code is the right one. The question can be closed before the answer comes.
+  const isBlocked = isPublishing || isWaiting;
   const close = () => setOpen(null);
 
   function ask() {
-    if (isPublishing) return;
+    if (isBlocked) return;
     forgetProblem();
     setOpen("question");
   }
 
   return (
     <div className={styles.sharing}>
-      {/* The question can be closed before the answer comes. */}
-      {problem && !isUncertain && <p className={styles.wrong}>{problem}</p>}
+      {problem && !isUncertain && open === null && (
+        <p role="alert" className={styles.wrong}>
+          {problem}
+        </p>
+      )}
       {isUncertain ? (
         <p className={styles.wrong}>{texts.uncertain}</p>
       ) : address === null ? (
@@ -43,12 +43,13 @@ export function Sharing({ classId, address, code, isPublishing, onReplaced }: Pr
         <button
           type="button"
           className="press workspace-action secondary"
-          onClick={() => setOpen("big code")}
+          aria-disabled={isBlocked}
+          onClick={() => !isBlocked && setOpen("big code")}
         >
           {texts.show}
         </button>
       )}
-      <button type="button" className={styles.quiet} aria-disabled={isPublishing} onClick={ask}>
+      <button type="button" className={styles.quiet} aria-disabled={isBlocked} onClick={ask}>
         {texts.newCode}
       </button>
       {open === "big code" && address !== null && (

@@ -6,8 +6,14 @@ import { askServer } from "../../../_lib/ask-server";
 
 const texts = teacherTexts.share;
 
+export type NewCode = ReturnType<typeof useNewCode>;
+
 /** Gives the class another code. */
-export function useNewCode(classId: number, code: string, onReplaced: (code: string) => void) {
+export function useNewCode(
+  classId: number,
+  code: string | null,
+  onReplaced: (code: string) => void,
+) {
   const [isWaiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** After a lost answer nobody knows if the code on the screen works, also if the next one is a no. */
@@ -35,5 +41,18 @@ export function useNewCode(classId: number, code: string, onReplaced: (code: str
     return true;
   }
 
-  return { isWaiting, problem, isUncertain, replace, forgetProblem: () => setProblem(null) };
+  /** Publishing tells which code the class has, so any doubt about it is over. */
+  function settle() {
+    setUncertain(false);
+    setProblem(null);
+  }
+
+  return {
+    isWaiting,
+    problem,
+    isUncertain,
+    replace,
+    settle,
+    forgetProblem: () => setProblem(null),
+  };
 }

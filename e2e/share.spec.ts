@@ -158,6 +158,7 @@ test("after a lost answer, a no doesn't bring the old code back, but publishing 
 
 test("a no is told, also if I have closed the question", async ({ page }) => {
   await publishedClass(page);
+  await button(page, "Bland igen").click();
   const closed = Promise.withResolvers<void>();
   await page.route(replacing, async (route) => {
     await closed.promise;
@@ -167,8 +168,17 @@ test("a no is told, also if I have closed the question", async ({ page }) => {
   await button(page, "Lav en ny kode").click();
   await page.keyboard.press("Escape");
   await expect(question(page)).toHaveCount(0);
+  // Until the answer comes nobody knows the code, so nothing else can be done with it.
+  const isBlocked = (name: string) =>
+    expect(button(page, name)).toHaveAttribute("aria-disabled", "true");
+  for (const name of ["Vis QR-kode", "Ny kode", "Udgiv igen"]) {
+    await isBlocked(name);
+    await button(page, name).click({ force: true });
+  }
+  await expect(page.getByRole("dialog").or(question(page))).toHaveCount(0);
+  await expect(page.getByText("Eleverne ser den gamle plan")).toBeVisible();
   closed.resolve();
-  await expect(page.getByText("Koden blev ikke skiftet")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Koden blev ikke skiftet");
   await expect(button(page, "Vis QR-kode")).toBeVisible();
   // Old news is gone when I ask again.
   await button(page, "Ny kode").click();
