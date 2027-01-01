@@ -16,6 +16,7 @@ A web app where a teacher makes seating plans and students can see where they si
 ## Rules
 
 - Build tickets with the `implement` skill, each on its own branch. Use the `ticket` skill only when the user asks for it, and in the cloud. Make releases with the `release` skill.
+- Read only the parts of the docs that the ticket touches. On the user's computer, build one ticket in one session: when it is merged, end there and suggest a new session, because everything so far is read again at every step.
 - Before the pull request, also try the finished build in phone and computer size, and pass the gate. A risky change gets a `security-auditor` too: [docs/QUALITY.md](docs/QUALITY.md) says which.
 - The user is the only contributor. No "Co-Authored-By", "Generated with" or session links in commits and pull requests.
 - Never put real student names or other real student data in code, tests, fixtures, screenshots or commits. Use made-up names.
