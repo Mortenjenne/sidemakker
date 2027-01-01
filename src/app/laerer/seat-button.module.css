@@ -6,26 +6,31 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  margin: auto calc(-1 * var(--edge)) calc(-1 * max(var(--edge), env(safe-area-inset-bottom)));
-  padding: 12px var(--edge) max(var(--edge), env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--page) 72%, transparent);
+  margin: auto calc(-1 * var(--edge)) calc(-1 * var(--seat-bar-bottom));
+  padding: var(--seat-bar-gap) var(--edge) var(--seat-bar-bottom);
+  background: color-mix(in srgb, var(--desk-canvas) 72%, transparent);
   backdrop-filter: blur(18px) saturate(170%);
 }
 
 .bar :global(.press) {
   width: 100%;
-  min-height: 60px;
-  font-size: 1.1875rem;
+  min-height: var(--seat-button-height);
+  display: inline-flex;
+  justify-content: center;
+  gap: var(--space-s);
+  padding-inline: var(--space-m);
+  background: var(--desk-accent);
+  font-size: var(--text-note);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .bar {
-    background: var(--page);
+    background: var(--desk-canvas);
     backdrop-filter: none;
   }
 }
 
-@media (min-width: 900px) {
+@container teacher-content (min-width: 48rem) {
   .bar {
     position: static;
     order: -1;
@@ -33,5 +38,11 @@
     padding: 0;
     background: none;
     backdrop-filter: none;
+  }
+}
+
+@media (hover: hover) {
+  .bar :global(.press):hover {
+    background: var(--desk-strong);
   }
 }

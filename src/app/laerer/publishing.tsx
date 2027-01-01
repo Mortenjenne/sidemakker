@@ -1,14 +1,12 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { NewPlan, PlannerData, Seats } from "../../server/planner";
+import type { PlannerData, Seats } from "../../server/planner";
 import { teacherTexts } from "../../texts/teacher";
-import { askServer } from "./ask-server";
 import styles from "./publishing.module.css";
 
 type Props = {
   seats: Seats;
-  /** The plan as it is sent. */
-  inOrder: (seats: Seats) => NewPlan;
+  publishPlan: (seats: Seats) => Promise<string | null>;
   /** What the students could see when the page was opened. */
   published: PlannerData["published"];
   /** True if the plan has changed since the page was opened. */
@@ -22,7 +20,7 @@ type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknow
 type Went = Attempt["went"] | "not tried";
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
-export function Publishing({ seats, inOrder, published, hasChanged, onPublished }: Props) {
+export function Publishing({ seats, publishPlan, published, hasChanged, onPublished }: Props) {
   const [code, setCode] = useState(published?.code ?? null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -35,7 +33,7 @@ export function Publishing({ seats, inOrder, published, hasChanged, onPublished 
   async function publish() {
     if (isWaiting) return;
     setAttempt({ seats, went: "on its way" });
-    const answer = await askServer<string>("/laerer/udgiv", inOrder(seats));
+    const answer = await publishPlan(seats);
     // Without an answer it may have worked all the same, so don't say that it didn't.
     if (answer === "no answer") return setAttempt({ seats, went: "unknown" });
     if (answer === null) return setAttempt({ seats, went: "refused" });

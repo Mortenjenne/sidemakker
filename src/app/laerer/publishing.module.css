@@ -45,3 +45,11 @@
   font-size: 0.9375rem;
   font-weight: 600;
 }
+
+@container teacher-content (width < 48rem) {
+  .students :is(a, button) {
+    scroll-margin-block-end: calc(
+      var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)
+    );
+  }
+}

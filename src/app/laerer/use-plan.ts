@@ -1,11 +1,12 @@
-import { useReducer, useRef, useState } from "react";
+import { useContext, useEffect, useReducer, useRef, useState } from "react";
 import { arrange } from "../../seating/arrange";
 import { neighbours } from "../../seating/pairs";
 import type { NewPlan, PlannerData, Seats } from "../../server/planner";
 import { askServer } from "./ask-server";
+import { BlockClassNavigation } from "./class-navigation";
 import { glide } from "./glide";
 import { changePlan, openPlan } from "./plan";
-import { useSaving } from "./use-saving";
+import { useSaving, type Saving } from "./use-saving";
 
 const save = async (plan: NewPlan) => (await askServer<true>("/laerer/gem", plan)) === true;
 
@@ -25,6 +26,8 @@ export function usePlan(data: PlannerData, page: string) {
     seats,
     turn: { page, number: ++saves.current },
   });
+
+  const publishPlan = usePlanPublishing(saving, inOrder);
 
   function seatEveryone() {
     setPresses(presses + 1);
@@ -46,11 +49,31 @@ export function usePlan(data: PlannerData, page: string) {
     saving,
     hasChanged: plan.seats !== atFirst.seats,
     seatEveryone,
-    inOrder,
+    publishPlan,
     saveAgain: () => void savePlan(inOrder(plan.seats)),
     /** Publishing saves the plan as well, but says nothing about a newer one. */
     wasPublished: (seats: Seats) => {
       if (seats === newestSeats.current) isSavedAlready();
     },
   };
+}
+
+function usePlanPublishing(saving: Saving, inOrder: (seats: Seats) => NewPlan) {
+  const [publishing, setPublishing] = useState(false);
+  const blockNavigation = useContext(BlockClassNavigation);
+  useEffect(
+    () => blockNavigation(saving !== "saved" || publishing),
+    [blockNavigation, saving, publishing],
+  );
+
+  async function publishPlan(seats: Seats) {
+    setPublishing(true);
+    try {
+      return await askServer<string>("/laerer/udgiv", inOrder(seats));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  return publishPlan;
 }

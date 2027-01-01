@@ -1,6 +1,7 @@
 import type { ISql, Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
+import { byStudentName, classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
 
 export type Student = { id: StudentId; name: string };
@@ -20,13 +21,12 @@ export type PlannerData = {
 };
 
 type People = {
+  classes: ClassSummary[];
   classId: number;
   students: Student[];
   apart: [string, string][];
   together: [string, string][];
 };
-
-const danish = new Intl.Collator("da");
 
 /** The number of a class that this teacher owns, for use in a query. Null means their first one. */
 const ownClass = (sql: Sql, teacherId: TeacherId, classId: number | null) => sql`(
@@ -43,11 +43,11 @@ export async function loadPlanner(
   sql: Sql,
   teacherId: TeacherId,
   classId: number | null,
-): Promise<PlannerData | null> {
+): Promise<(PlannerData & { classes: ClassSummary[] }) | null> {
   const chosen = ownClass(sql, teacherId, classId);
   const [[people], [room], [draft]] = await Promise.all([
     sql<People[]>`
-      select id as "classId",
+      select id as "classId", ${classSummaries(sql, teacherId)} as classes,
         coalesce((
           select jsonb_agg(jsonb_build_object('id', id, 'name', name))
           from students where class_id = classes.id
@@ -71,11 +71,12 @@ export async function loadPlanner(
   ]);
   if (!people || !room) return null;
 
-  const { classId: opened, students, apart, together } = people;
+  const { classId: opened, classes, students, apart, together } = people;
   const { width, depth, tables } = room;
   return {
     classId: opened,
-    students: students.toSorted((a, b) => danish.compare(a.name, b.name)),
+    classes,
+    students: students.toSorted(byStudentName),
     rules: { apart, together },
     room: { width, depth },
     tables,

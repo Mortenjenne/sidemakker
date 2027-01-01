@@ -9,7 +9,10 @@ import { database } from "../../server/database";
 import { findTeacher, logIn, logOut } from "../../server/login";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({ headers: async () => asked.headers }));
+vi.mock("next/headers", () => ({
+  headers: async () => asked.headers,
+  cookies: async () => new Map(),
+}));
 
 const EMAIL = "laerer@example.com";
 const COLLEAGUE = "kollega@example.com";
@@ -119,7 +122,9 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
       expect(answers, `with the key ${key}`).toEqual(answers.map(() => "refused"));
     }
     // And it is the login that decides, not something else that is wrong with the question.
-    expect(await answerOf(file, newest)).not.toContain("refused");
+    const allowed = await answerOf(file, newest);
+    if (file.endsWith("page.tsx")) expect(allowed).toEqual(["opened"]);
+    else expect(allowed).not.toContain("refused");
   },
 );
 

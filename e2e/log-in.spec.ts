@@ -1,5 +1,5 @@
 import { classOfItsOwn } from "./made-up";
-import { COLLEAGUE, EMAIL, PASSWORD } from "./teacher";
+import { COLLEAGUE, EMAIL, PASSWORD, TEACHER_WITH_CLASS, THEIR_CLASS } from "./teacher";
 import { expect, test, type Page } from "./test";
 
 // The app checks two passwords at a time and turns the rest away. One test at a time in each of the
@@ -61,7 +61,9 @@ test("the teacher is still logged in after the browser has been closed", async (
   await logIn(page);
   // Only cookies with a date are kept when a browser closes.
   const { cookies } = await page.context().storageState();
-  const kept = cookies.filter(({ expires }) => expires > Date.now() / 1_000 + 30 * 24 * 60 * 60);
+  const kept = cookies.filter(
+    ({ httpOnly, expires }) => httpOnly && expires > Date.now() / 1_000 + 30 * 24 * 60 * 60,
+  );
   expect(kept).toHaveLength(1);
   expect(kept[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
   await page.context().close();
@@ -81,7 +83,7 @@ test("after logging out the old cookie is refused, and going back shows no names
   const before = await page.context().cookies();
   await logOut(page).click();
   await expect(box(page)).toBeVisible();
-  expect(await page.context().cookies()).toEqual([]);
+  expect((await page.context().cookies()).filter(({ httpOnly }) => httpOnly)).toEqual([]);
 
   await page.goBack();
   await expect(box(page)).toBeVisible();
@@ -147,6 +149,27 @@ test("a colleague has a page of their own, and can't open my class", async ({ pa
   await page.goto("/laerer");
   await logOut(page).click();
   await expect(email(page)).toBeVisible();
+});
+
+test("a colleague only sees their own class in the Plan and Elever sidebars", async ({
+  page,
+  hasTouch,
+}) => {
+  await logIn(page, "/laerer", TEACHER_WITH_CLASS);
+  await expect(page.getByRole("heading", { name: THEIR_CLASS, level: 1 })).toBeVisible();
+
+  const sidebar = page.getByRole("navigation", { name: "Klasser" });
+  async function checkSidebar() {
+    if (hasTouch) await page.getByRole("button", { name: "Klasser", exact: true }).click();
+    await expect(sidebar.getByRole("link")).toHaveText([THEIR_CLASS]);
+    if (hasTouch) await page.getByRole("button", { name: "Luk klasser" }).click();
+  }
+  await checkSidebar();
+  await page.getByRole("link", { name: "Elever", exact: true }).click();
+  await checkSidebar();
+  const foreign = await page.goto("/laerer?klasse=1&fane=elever");
+  expect(foreign?.status()).toBe(404);
+  await expect(page.getByText("Alma", { exact: true })).toHaveCount(0);
 });
 
 test.describe("before the JavaScript has arrived", () => {

@@ -8,7 +8,6 @@ import { Answer } from "./answer";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
 import { SeatButton } from "./seat-button";
-import { TopBar } from "./top-bar";
 import { usePlan } from "./use-plan";
 import { WaitingList } from "./waiting-list";
 
@@ -36,15 +35,13 @@ export function Planner({ page, ...data }: Props) {
   }
 
   return (
-    <main className={`page ${styles.planner}`}>
-      <header>
-        <TopBar />
-        <h1>{teacherTexts.title}</h1>
-      </header>
+    <main className={styles.planner}>
+      <div className={styles.room}>
+        <SeatDrawing room={room} tables={seated} />
+      </div>
 
-      <SeatDrawing room={room} tables={seated} />
-
-      <section className={styles.class}>
+      <section className={styles.class} aria-labelledby="seat-plan-heading">
+        <h2 id="seat-plan-heading">{teacherTexts.title}</h2>
         <Answer
           problem={plan.problem}
           presses={plan.presses}
@@ -57,7 +54,7 @@ export function Planner({ page, ...data }: Props) {
         {isSeated && waiting.length === 0 && (
           <Publishing
             seats={plan.seats}
-            inOrder={plan.inOrder}
+            publishPlan={plan.publishPlan}
             published={published}
             hasChanged={plan.hasChanged}
             onPublished={plan.wasPublished}
