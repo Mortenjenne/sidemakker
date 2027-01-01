@@ -1,0 +1,41 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Seldom needed, so it stays in the background, but is large enough for a finger. */
+.quiet {
+  min-height: 44px;
+  /* Takes no more room than the name beside it, because a phone has none to spare. */
+  margin: -10px -12px -10px 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corner-small);
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quiet:hover {
+    color: var(--ink);
+  }
+}
+
+.quiet:active {
+  transform: scale(0.97);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet:active {
+    transform: none;
+  }
+}

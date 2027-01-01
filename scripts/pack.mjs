@@ -10,9 +10,16 @@ for (const file of readdirSync(to)) if (file.startsWith(".env")) rmSync(join(to,
 
 cpSync(join(from, ".next/static"), join(to, ".next/static"), { recursive: true });
 
-// What it takes to bring the database up to date.
+// What it takes to bring the database up to date, and to make the teacher's account.
 cpSync(join(from, "db/migrations"), join(to, "db/migrations"), { recursive: true });
-cpSync(join(from, "scripts/migrate.mjs"), join(to, "scripts/migrate.mjs"));
+for (const file of [
+  "scripts/migrate.mjs",
+  "scripts/teacher.mjs",
+  "src/server/email.ts",
+  "src/server/password.ts",
+]) {
+  cpSync(join(from, file), join(to, file));
+}
 rmSync(join(to, "node_modules/postgres"), { recursive: true, force: true });
 cpSync(realpathSync(join(from, "node_modules/postgres")), join(to, "node_modules/postgres"), {
   recursive: true,

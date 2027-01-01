@@ -76,15 +76,22 @@ Before launch: check that there is a data processing agreement with the hosting 
 - **What happens to a plan is a reducer,** plain functions without React, in `src/app/laerer/plan.ts`. The screen only shows the result.
 - **The gate limits how long a file and a function may be,** so a page is split before it is too large: 200 lines for a file in `src` and 50 for a function, and 300 for tests and scripts. Empty lines and comments don't count, and `tryouts` and stylesheets are left out. A file over the limit is split. The limit isn't raised.
 
-### The login: agreed on 2026-12-31, not built yet
+### The login: agreed on 2026-12-31
+
+The password is built (ticket 22). The code from a phone is the next ticket.
 
 - **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for one teacher.
-- **The password** is stored with Argon2id. Node has it built in. The ticket checks that it counts as stable in Node 26, and otherwise uses `@node-rs/argon2`.
+- **The password** is stored with Argon2id, which Node has built in. Node's guide has no warning about it, so no package is needed. It uses 46 MiB of memory and goes through it twice, which is twice the work that OWASP asks for as the least. Each stored password remembers what it was made with, so this can be raised.
+- **A device has a random key** in a cookie that scripts can't read and that only the app's own address gets. The database keeps a SHA-256 fingerprint of it. That is enough here, because the key is random and far too long to guess. A device is forgotten when it logs out, when the password is changed and after 30 days without use.
+- **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try it is kept for five minutes in a cookie that scripts can't read, so it isn't typed again. It is never put in the address, because addresses end up in logs.
+- **Guessing is slowed down and tells nothing.** The answer is the same for a wrong email and a wrong password. After ten wrong passwords in ten minutes, an address waits three seconds for each answer. The comparison takes as long however much is right, and an app without an account takes just as long to say no.
+- **The login page stands on the address that was asked for,** with the answer 401. It is an ordinary form without scripts. The browser tells which site a form comes from, and only our own may log in or out. Saving and publishing only take JSON, which other sites can't send.
+- **A test finds every teacher address by itself** and asks it without a login, with an old key and with a made-up one. It also fails if someone adds a server action, because those can be called through any page.
 - **The code is asked for on a new device,** and that device is then remembered. A code can only be used once. A new phone or a new password makes the app forget all devices.
 - **Wrong codes close the door for a while.** The limit for class codes never makes a right answer wait, and six digits are too few for that. After 5 wrong codes in 15 minutes, new codes are refused without being looked at, also right ones. They are counted for the account, in the database. Only someone who has just given the right password can try a code, and devices that are remembered aren't affected.
-- **Few passwords are checked at a time,** because Argon2id uses a lot of memory on purpose. The rest are turned away before the work starts, and a password can't be endlessly long.
+- **Two passwords are checked at a time,** and only one from each address, because Argon2id uses a lot of memory on purpose. The rest are turned away before the work starts, and a password can have at most 1,000 characters. Someone with many addresses can therefore keep the teacher from logging in on a new device for as long as it lasts. Devices that are logged in aren't affected.
 - **The key behind the codes is stored locked,** with a password that is only in the server's settings. A copy of the database is then not enough to make codes.
-- **The account is made by a command on the server,** never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
+- **The account is made by a command on the server,** `scripts/teacher.mjs`, never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
 
 ## Speed
 
@@ -170,7 +177,8 @@ Learned while building, from ticket 5 on:
 - **The teacher's texts are in a file of their own,** `src/texts/da-teacher.ts`. Otherwise the scripts of the start page would tell a curious student that there are rules.
 - Codes have 8 characters from 28 letters and digits, which gives 378 billion.
 
-- **The teacher's page is behind a password until there is a real login.** The browser asks for it. `src/proxy.ts` stands at the door, and saving and publishing check it themselves as well, so forgetting the door for a new address can't open it. Without a password in the settings, or with one under 20 characters, the page is closed.
+- **The login is checked twice.** `src/proxy.ts` stands at the door, and each page and address checks it as well, so forgetting the door for a new address can't open it. Each check is one small query through an index.
+- **Names in the code are English.** Danish is for the texts, and for the addresses people see, such as `/laerer?klasse=2`.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.
 - Going live, the way back and the backups are described in [SERVER.md](SERVER.md). They are rehearsed on every pull request.
 

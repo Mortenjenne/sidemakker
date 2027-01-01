@@ -8,7 +8,7 @@
 2. When main has passed, GitHub keeps that same build as an image named after its commit.
 3. GitHub's key asks the server for one thing: `deploy` and the commit. The key can do nothing else.
 4. The server works on by itself from here, so a lost connection can't stop it halfway. It makes a backup, brings the database up to date and starts the new version.
-5. It checks that the new version answers, that it is the right one, that a wrong code and the teacher's page behave as they should, and that the app can't reach the server itself or the internet. On its closed network there is only its database, and the web server if that runs in a container.
+5. It checks that the new version answers, that it is the right one, that a wrong code and the login behave as they should, and that the app can't reach the server itself or the internet. On its closed network there is only its database, and the web server if that runs in a container.
 6. If any of it fails, the version before comes back by itself. If the server itself was cut off halfway, the next run puts the good version back first. The run on GitHub turns red, and GitHub sends a mail about it.
 7. A script measures the answer time, errors and page size, and shows them next to the numbers from before.
 
@@ -71,7 +71,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too. In Caddy, `handle_errors` isn't enough, because a connection that is cut off is logged anyway: a `filter` on the log must also take them out of `request>uri` and the `Referer`
    - if it runs in a container, is on the closed network as well. Write that in its compose file, and the same for the database, or they lose their place when they are made anew
 
-8. A teacher's password of at least 20 characters. With a shorter one the page stays closed. It stands in for a real login, which is a later ticket.
+8. `X-Forwarded-Proto` is set to `https` by the web server in front, which Caddy does by itself. Only then does the login get its safest cookie.
 9. GitHub's key in `authorized_keys`, with the line from the top of `key-command.sh`.
 
 **On GitHub**
@@ -80,6 +80,22 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 2. The variable `GO_LIVE` set to `yes`, for the whole repository. This is what switches it on.
 
 **The first time a version goes live,** GitHub makes the image private, so the server can't fetch it and the run turns red. Make the image public under the package's settings on GitHub, and run the job again. There are no passwords in it: the rehearsal looks for settings in every image.
+
+**The teacher's account**
+
+There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as a sentence. The password isn't shown while you type:
+
+```sh
+docker exec -it sidemakker node scripts/teacher.mjs
+```
+
+The same command sets a new email and password when the old one is forgotten or someone else has seen it. Every device then has to log in again.
+
+**When the login replaces the shared password (once)**
+
+1. Let the version with the login go live, and make the account at once. Until then nobody can open the teacher's page. Students notice nothing.
+2. Then copy the new `check.sh` to the server. Not before: it would say no to the old version if that one had to come back.
+3. Keep `TEACHER_PASSWORD` in the app's settings until one more version is live. The old version needs it if it comes back.
 
 **Then**
 
@@ -96,6 +112,7 @@ Go through all of this guide once more, also what can wait while the classes are
 | What                            | Do this                                                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server |
+| The teacher can't log in        | Set a new password with the command under "The teacher's account"                                                                 |
 | Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back                                                                     |
 | The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                     |
 | Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                  |

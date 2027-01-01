@@ -7,13 +7,13 @@ import { loadPlanner } from "../../server/planner";
 import { isTeacher } from "../../server/teacher";
 import { seatDrawingStyles } from "../seat-drawing-styles";
 import { Planner } from "./planner";
+import { isClassNumber } from "./teacher-page";
 
-/** The teacher's page. The proxy asks for the password, and this makes sure that it did. */
+/** The teacher's page. The proxy checks the login, and this makes sure that it did. */
 export default async function TeacherPage({ searchParams }: PageProps<"/laerer">) {
   if (!(await isTeacher(await headers()))) notFound();
   const { klasse = "1" } = await searchParams;
-  // Longer numbers than this don't fit in the database.
-  if (typeof klasse !== "string" || !/^\d{1,9}$/.test(klasse)) notFound();
+  if (!isClassNumber(klasse)) notFound();
   const planner = await inTime(loadPlanner(database(), Number(klasse))).catch((error: unknown) => {
     logFailure("Opening a class", error);
     throw new Error("The class could not be opened");

@@ -1,16 +1,17 @@
 import { classOfItsOwn } from "./made-up";
 import { expect, test } from "./test";
 
-test("the teacher's page asks for the password, and tells nothing without it", async ({
+test("without a login the teacher's page is the login page, and tells nothing else", async ({
   baseURL,
 }) => {
-  // Not Playwright's own requests, because they send the password along.
+  // Not Playwright's own requests, because they are logged in.
   const stranger = (address: string) => fetch(baseURL + address);
   for (const address of ["/laerer", "/laerer?klasse=1", "/laerer?_rsc=1"]) {
     const response = await stranger(address);
     expect(response.status, address).toBe(401);
-    expect(response.headers.get("www-authenticate")).toContain("Basic");
-    expect(await response.text()).not.toContain("Alma");
+    const text = await response.text();
+    expect(text).toContain("Adgangskode");
+    expect(text).not.toContain("Alma");
   }
   // Other ways of writing the address don't lead around it.
   for (const address of ["/Laerer", "/laerer/", "//laerer", "/laerer%2F", "/x/../laerer"]) {

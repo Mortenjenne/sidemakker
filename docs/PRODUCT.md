@@ -14,7 +14,7 @@ All on 2026-12-30.
 
 - **One teacher** uses the app to make seating plans. It is not a shared tool for a whole school.
 - **The teacher manages many classes.** Each class has its own students and its own rules about who should and should not sit together.
-- **The teacher logs in.**
+- **The teacher logs in with an email and a password.** The user decided on 2027-01-01 to add the email, so that a forgotten password can be sent by mail later. That isn't built yet. The password has at least 20 characters, and the teacher stays logged in on that device until they log out or haven't used it for 30 days. The 30 days are Claude's choice, on 2027-01-01.
 - **The students are 13-16 years old.** This makes their names and seats more sensitive.
 - **First names only**, plus a letter when two students in a class share a name ("Emma K", "Emma S"). Full names are never stored.
 - **Classmates get a public view** showing where they sit. They don't log in.

@@ -14,7 +14,7 @@ SUBNET=$RANGE.0/24
 ADDRESS=$RANGE.10
 
 # Two files with settings, readable only by whoever runs these scripts.
-# The app: DATABASE_URL, STUDENT_DATABASE_URL and TEACHER_PASSWORD.
+# The app: DATABASE_URL and STUDENT_DATABASE_URL.
 APP_SETTINGS=/etc/sidemakker/app
 # Only for changing the database: DATABASE_URL of the user who owns the tables.
 MIGRATE_SETTINGS=/etc/sidemakker/migrate

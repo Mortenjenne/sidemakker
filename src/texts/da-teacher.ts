@@ -1,6 +1,7 @@
 /** Only for the teacher's page, so that no student is ever sent a word about rules. */
 export const daTeacher = {
   title: "Hvem sidder hvor?",
+  logOut: "Log ud",
   seat: "Giv alle en plads",
   again: "Bland igen",
   waiting: (students: number) => `${students} elever venter på en plads.`,

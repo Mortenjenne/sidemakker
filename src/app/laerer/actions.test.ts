@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { POST as save } from "./gem/route";
 import { POST as publishPlan } from "./udgiv/route";
 
-const { saveDraft, publish } = vi.hoisted(() => ({
+const { saveDraft, publish, isTeacher } = vi.hoisted(() => ({
+  isTeacher: vi.fn(async () => true),
   saveDraft: vi.fn(async () => true),
   publish: vi.fn(async (): Promise<string | null> => "ABCD2345"),
 }));
@@ -10,48 +11,37 @@ vi.mock("../../server/database", () => ({
   database: () => null,
   inTime: <T>(asked: Promise<T>) => asked,
 }));
+vi.mock("../../server/teacher", () => ({ isTeacher }));
 vi.mock("../../server/planner", () => ({ saveDraft }));
 vi.mock("../../server/publish", () => ({ publish }));
 
-const PASSWORD = "den rigtige og lange";
 const page = "11111111-1111-4111-8111-111111111111";
 const plan = { classId: 1, seats: [null, null], turn: { page, number: 1 } };
 
-function ask(input: unknown, password?: string) {
+function ask(input: unknown) {
   const body = JSON.stringify(input);
   const headers = new Headers({
     "Content-Type": "application/json",
     "Content-Length": String(body.length),
   });
-  if (password) {
-    headers.set("Authorization", `Basic ${Buffer.from(`x:${password}`).toString("base64")}`);
-  }
   return new Request("http://localhost/laerer", { method: "POST", body, headers });
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.stubEnv("TEACHER_PASSWORD", PASSWORD);
-});
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
+beforeEach(() => void vi.clearAllMocks());
 
-test("saving and publishing check the password themselves, even if the door was forgotten", async () => {
-  for (const password of [undefined, "forkert"]) {
-    expect((await save(ask(plan, password))).status).toBe(401);
-    expect((await publishPlan(ask(plan, password))).status).toBe(401);
-  }
+test("nothing is saved or published for someone who isn't logged in", async () => {
+  isTeacher.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+  expect((await save(ask(plan))).status).toBe(401);
+  expect((await publishPlan(ask(plan))).status).toBe(401);
   expect(saveDraft).not.toHaveBeenCalled();
   expect(publish).not.toHaveBeenCalled();
 });
 
-test("with the password they do as they are told, but only with a plan that makes sense", async () => {
-  expect(await (await save(ask(plan, PASSWORD))).json()).toBe(true);
-  expect(await (await publishPlan(ask(plan, PASSWORD))).json()).toBe("ABCD2345");
-  expect((await save(ask({ ...plan, seats: ["Alma"] }, PASSWORD))).status).toBe(400);
-  expect((await publishPlan(ask(null, PASSWORD))).status).toBe(400);
+test("for the teacher they do as they are told, but only with a plan that makes sense", async () => {
+  expect(await (await save(ask(plan))).json()).toBe(true);
+  expect(await (await publishPlan(ask(plan))).json()).toBe("ABCD2345");
+  expect((await save(ask({ ...plan, seats: ["Alma"] }))).status).toBe(400);
+  expect((await publishPlan(ask(null))).status).toBe(400);
   expect(saveDraft).toHaveBeenCalledTimes(1);
   expect(publish).toHaveBeenCalledTimes(1);
 });
@@ -59,8 +49,8 @@ test("with the password they do as they are told, but only with a plan that make
 test("a refused plan is a no, and an error means that nobody knows", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   publish.mockResolvedValueOnce(null);
-  expect((await publishPlan(ask(plan, PASSWORD))).status).toBe(409);
+  expect((await publishPlan(ask(plan))).status).toBe(409);
   publish.mockRejectedValueOnce(new Error("Alma is in the way"));
-  expect((await publishPlan(ask(plan, PASSWORD))).status).toBe(503);
+  expect((await publishPlan(ask(plan))).status).toBe(503);
   expect(JSON.stringify(log.mock.calls)).not.toContain("Alma");
 });

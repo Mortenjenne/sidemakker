@@ -14,11 +14,12 @@ If you have your own Postgres, make an empty database called `sidemakker`, and w
 pnpm install
 cp .env.example .env
 pnpm db:migrate
+pnpm teacher
 pnpm build
 pnpm start
 ```
 
-The teacher's page asks for a name and a password. The name doesn't matter, and the password is the one after `TEACHER_PASSWORD` in `.env`.
+`pnpm teacher` asks for the email and the password that you want to use on the teacher's page. The password needs at least 20 characters.
 
 Then open http://localhost:3000. To try it on a phone, connect it to the same network and open `http://`, the computer's own address on the network and `:3000`.
 
@@ -51,8 +52,6 @@ Ideas that weren't built:
    - http://localhost:3000/laerer?klasse=2 has 23 students, so one sits alone.
    - http://localhost:3000/laerer?klasse=3 has 27 students for 24 seats.
    - http://localhost:3000/laerer?klasse=4 has rules that can't be followed.
-
-The page has only a shared password for now. A real login is a later ticket.
 
 Not checked: a real phone, Safari, Firefox and a real screen reader.
 
@@ -120,3 +119,19 @@ Ideas that weren't built:
 
 - The landing follows a real plan, so everyone comes down in their own seat.
 - Lamps along the lakes that light up as it gets dark.
+
+## Ticket 22: log in with my own password
+
+If you have tried an earlier ticket, run `pnpm db:migrate`, `pnpm teacher` and `pnpm build` first. The line with `TEACHER_PASSWORD` in `.env` can go.
+
+1. Open http://localhost:3000/laerer. Type your email and a wrong password: the answer is friendly, and your email is still there. Then type the right one.
+2. Close the browser and open the page again. You are still logged in.
+3. Press "Log ud" at the top, and then the browser's back button. No names are shown.
+4. Log in again, run `pnpm teacher` with a new password, and reload the page. You are logged out, and only the new password works.
+
+Not checked: a real phone, Safari, Firefox, a real screen reader, password managers and the real server.
+
+Ideas that weren't built:
+
+- A button that shows the password while you type it, because 20 characters are many on a phone.
+- A list of the devices that are logged in, with a button to log all of them out.
