@@ -55,7 +55,7 @@ export function Planner({ page, ...data }: Props) {
         {isSeated && waiting.length === 0 && (
           <Publishing
             seats={plan.seats}
-            inOrder={plan.inOrder}
+            publishPlan={plan.publishPlan}
             published={published}
             hasChanged={plan.hasChanged}
             onPublished={plan.wasPublished}

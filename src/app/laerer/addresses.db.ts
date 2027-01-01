@@ -8,7 +8,10 @@ import { database } from "../../server/database";
 import { isLoggedIn, logIn, logOut } from "../../server/login";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
-vi.mock("next/headers", () => ({ headers: async () => asked.headers }));
+vi.mock("next/headers", () => ({
+  headers: async () => asked.headers,
+  cookies: async () => new Map(),
+}));
 
 const EMAIL = "laerer@example.com";
 const PASSWORD = "en lang sætning på dansk";
@@ -66,7 +69,10 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
   const headers = headersWith(key);
   if (file.endsWith("page.tsx")) {
     asked.headers = headers;
-    const page = module.default({ params: Promise.resolve({}), searchParams: Promise.resolve({}) });
+    const page = module.default({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({ klasse: "1" }),
+    });
     return [
       await page.then(
         () => "opened",
@@ -101,7 +107,9 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
       expect(answers, `with the key ${key}`).toEqual(answers.map(() => "refused"));
     }
     // And it is the login that decides, not something else that is wrong with the question.
-    expect(await answerOf(file, newest)).not.toContain("refused");
+    const allowed = await answerOf(file, newest);
+    if (file.endsWith("page.tsx")) expect(allowed).toEqual(["opened"]);
+    else expect(allowed).not.toContain("refused");
   },
 );
 

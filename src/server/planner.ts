@@ -2,6 +2,8 @@ import type { ISql, Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 
+import { byStudentName, classSummaries, type ClassSummary } from "./classes";
+
 export type Student = { id: StudentId; name: string };
 export type Seats = (StudentId | null)[];
 
@@ -18,13 +20,20 @@ export type PlannerData = {
   published: { code: string; isNewest: boolean } | null;
 };
 
-const danish = new Intl.Collator("da");
+type OpenPlanner = PlannerData & { classes: ClassSummary[] };
 
 /** Always the same three queries, sent at the same time, however large the class is. */
-export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerData | null> {
+export async function loadPlanner(sql: Sql, classId: number): Promise<OpenPlanner | null> {
   const [[people], [room], [draft]] = await Promise.all([
-    sql<{ students: Student[]; apart: [string, string][]; together: [string, string][] }[]>`
-      select
+    sql<
+      {
+        classes: ClassSummary[];
+        students: Student[];
+        apart: [string, string][];
+        together: [string, string][];
+      }[]
+    >`
+      select ${classSummaries(sql)} as classes,
         coalesce((
           select jsonb_agg(jsonb_build_object('id', id, 'name', name))
           from students where class_id = classes.id
@@ -48,11 +57,12 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
   ]);
   if (!people || !room) return null;
 
-  const { students, apart, together } = people;
+  const { classes, students, apart, together } = people;
   const { width, depth, tables } = room;
   return {
     classId,
-    students: students.toSorted((a, b) => danish.compare(a.name, b.name)),
+    classes,
+    students: students.toSorted(byStudentName),
     rules: { apart, together },
     room: { width, depth },
     tables,

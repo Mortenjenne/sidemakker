@@ -18,13 +18,13 @@ afterAll(() => sql.end());
 
 test("opening a plan takes a fixed number of queries with 2 or 30 classes", async () => {
   await sql`delete from classes where id > 2`;
-  expect(await queriesToOpen(2)).toBe(4);
+  expect(await queriesToOpen(2)).toBe(3);
 
   await sql`
     insert into classes (name, room_id)
     select 'Lavendel ' || number, (select min(id) from rooms)
     from generate_series(3, 30) number`;
-  expect(await queriesToOpen(30)).toBe(4);
+  expect(await queriesToOpen(30)).toBe(3);
 
   await sql`delete from classes`;
   expect(await loadClasses(sql)).toEqual([]);
@@ -32,8 +32,6 @@ test("opening a plan takes a fixed number of queries with 2 or 30 classes", asyn
 
 async function queriesToOpen(count: number) {
   queries = 0;
-  const classes = await loadClasses(sql);
-  expect(classes).toHaveLength(count);
-  expect(await loadPlanner(sql, classes[0]!.id)).not.toBeNull();
+  expect((await loadPlanner(sql, 1))?.classes).toHaveLength(count);
   return queries;
 }

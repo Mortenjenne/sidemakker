@@ -32,7 +32,7 @@
 
 @container teacher-content (min-width: 48rem) {
   .planner {
-    grid-template-columns: minmax(0, min(60%, 100dvh - 9rem)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 60%) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 22px clamp(32px, 5vw, 72px);
     align-items: start;

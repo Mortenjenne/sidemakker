@@ -15,6 +15,7 @@ export const daTeacher = {
   seated: (students: number) => `Alle ${students} har fået en plads.`,
   seatedButOne: (students: number, alone: string) =>
     `Alle ${students} har fået en plads. ${alone} sidder alene.`,
+  saveBeforeLeaving: "Gem planen, før du skifter klasse eller fane.",
   saving: "Gemmer …",
   saved: "Gemt.",
   failed: "Planen blev ikke gemt. Den er her, til du lukker siden.",

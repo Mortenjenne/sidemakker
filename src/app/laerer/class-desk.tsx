@@ -1,9 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import type { ClassSummary } from "../../server/classes";
 import { teacherTexts } from "../../texts/teacher";
 import styles from "./class-desk.module.css";
+import { BlockClassNavigation } from "./class-navigation";
 import { classAddress, LAST_CLASS, SIDEBAR, STUDENTS_TAB } from "./teacher-page";
 import { TopBar } from "./top-bar";
 
@@ -16,27 +26,27 @@ type Props = {
 };
 
 export function ClassDesk({ classes, active, tab, folded, children }: Props) {
-  const [closed, setClosed] = useState(folded);
+  const [blocked, setBlocked] = useState(false);
+  const [tried, setTried] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
-  const activeId = active?.id;
+  const { closed, fold } = useClassPreferences(folded, active?.id, drawer);
 
-  useEffect(() => {
-    const remember = () => {
-      drawer.current?.close();
-      if (activeId !== undefined) savePreference(LAST_CLASS, String(activeId));
-    };
-    remember();
-    window.addEventListener("pageshow", remember);
-    return () => window.removeEventListener("pageshow", remember);
-  }, [activeId]);
+  const reportBlocked = useCallback((value: boolean) => {
+    setBlocked(value);
+    if (!value) setTried(false);
+  }, []);
 
-  function fold() {
-    setClosed(!closed);
-    savePreference(SIDEBAR, closed ? "open" : "folded");
+  function keepUnsavedPlan(event: MouseEvent) {
+    if (!blocked || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element && event.target.closest("a[data-class-navigation]")))
+      return;
+    event.preventDefault();
+    drawer.current?.close();
+    setTried(true);
   }
 
   return (
-    <div className={`page ${styles.desk}`}>
+    <div className={`page ${styles.desk}`} onClick={keepUnsavedPlan}>
       <TopBar
         controls={
           active && (
@@ -52,12 +62,45 @@ export function ClassDesk({ classes, active, tab, folded, children }: Props) {
         )}
         <div className={styles.content}>
           {active && <ClassTabs active={active} tab={tab} />}
-          {children}
+          {blocked && tried && (
+            <p className={styles.saveNotice} role="alert">
+              {teacherTexts.saveBeforeLeaving}
+            </p>
+          )}
+          <BlockClassNavigation.Provider value={reportBlocked}>
+            {children}
+          </BlockClassNavigation.Provider>
         </div>
       </div>
       {active && <ClassDrawer drawer={drawer} classes={classes} activeId={active.id} />}
     </div>
   );
+}
+
+function useClassPreferences(
+  folded: boolean,
+  activeId: number | undefined,
+  drawer: RefObject<HTMLDialogElement | null>,
+) {
+  const [closed, setClosed] = useState(folded);
+
+  useEffect(() => {
+    const remember = (event?: PageTransitionEvent) => {
+      drawer.current?.close();
+      if (event?.persisted) setClosed(document.cookie.split("; ").includes(`${SIDEBAR}=folded`));
+      if (activeId !== undefined) savePreference(LAST_CLASS, String(activeId));
+    };
+    remember();
+    window.addEventListener("pageshow", remember);
+    return () => window.removeEventListener("pageshow", remember);
+  }, [activeId, drawer]);
+
+  function fold() {
+    setClosed(!closed);
+    savePreference(SIDEBAR, closed ? "open" : "folded");
+  }
+
+  return { closed, fold };
 }
 
 function ClassControls({
@@ -121,11 +164,15 @@ function ClassDrawer({
 }
 
 function ClassLinks({ classes, activeId }: { classes: ClassSummary[]; activeId: number }) {
-  // A full navigation lets the browser warn if the planner is still saving.
   return (
     <nav className={styles.classes} aria-label={teacherTexts.classes}>
       {classes.map(({ id, name }) => (
-        <a key={id} href={classAddress(id)} aria-current={id === activeId ? "true" : undefined}>
+        <a
+          key={id}
+          data-class-navigation
+          href={classAddress(id)}
+          aria-current={id === activeId ? "true" : undefined}
+        >
           {name}
         </a>
       ))}
@@ -138,10 +185,18 @@ function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary 
     <div className={styles.classBar}>
       <p className={styles.className}>{active.name}</p>
       <nav className={styles.tabs} aria-label={teacherTexts.classTabs}>
-        <a href={classAddress(active.id)} aria-current={!tab ? "page" : undefined}>
+        <a
+          data-class-navigation
+          href={classAddress(active.id)}
+          aria-current={!tab ? "page" : undefined}
+        >
           {teacherTexts.planTab}
         </a>
-        <a href={classAddress(active.id, STUDENTS_TAB)} aria-current={tab ? "page" : undefined}>
+        <a
+          data-class-navigation
+          href={classAddress(active.id, STUDENTS_TAB)}
+          aria-current={tab ? "page" : undefined}
+        >
           {teacherTexts.studentsTab}
         </a>
       </nav>

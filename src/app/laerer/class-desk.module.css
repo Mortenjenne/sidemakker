@@ -1,4 +1,5 @@
 .desk {
+  container: teacher-content / inline-size;
   --sidebar-width: 13rem;
   --control-height: 2.75rem;
   --selection: var(--button-asleep);
@@ -16,7 +17,6 @@
 }
 
 .content {
-  container: teacher-content / inline-size;
   min-inline-size: 0;
 }
 
@@ -166,4 +166,10 @@
   .mobileControl {
     display: none;
   }
+}
+
+.saveNotice {
+  margin-block-end: var(--space-m);
+  color: var(--wrong);
+  font-weight: 550;
 }

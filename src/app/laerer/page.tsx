@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { loadClasses } from "../../server/classes";
+import { loadClasses, loadRoster } from "../../server/classes";
 import { database, inTime } from "../../server/database";
 import { logFailure } from "../../server/log";
 import { loadPlanner } from "../../server/planner";
@@ -21,8 +21,8 @@ export default async function TeacherPage({ searchParams }: PageProps<"/laerer">
 
   const preferences = await cookies();
   const folded = preferences.get(SIDEBAR)?.value === "folded";
-  const classes = await inTime(loadClasses(database())).catch(openingFailed);
   if (klasse === undefined) {
+    const classes = await inTime(loadClasses(database())).catch(openingFailed);
     const last = Number(preferences.get(LAST_CLASS)?.value);
     const first = classes.find(({ id }) => id === last) ?? classes[0];
     if (first) redirect(classAddress(first.id, fane));
@@ -35,21 +35,30 @@ export default async function TeacherPage({ searchParams }: PageProps<"/laerer">
     );
   }
 
-  const active = classes.find(({ id }) => id === Number(klasse));
-  if (!active) notFound();
-  const planner = await inTime(loadPlanner(database(), active.id)).catch(openingFailed);
-  if (!planner) notFound();
+  const classId = Number(klasse);
+  if (fane === STUDENTS_TAB) return openRoster(classId, folded);
 
+  const loaded = await inTime(loadPlanner(database(), classId)).catch(openingFailed);
+  if (!loaded) notFound();
+  const { classes, ...planner } = loaded;
+  const active = classes.find(({ id }) => id === classId);
+  if (!active) notFound();
   return (
-    <ClassDesk classes={classes} active={active} tab={fane} folded={folded}>
-      {fane === STUDENTS_TAB ? (
-        <Students students={planner.students} />
-      ) : (
-        <>
-          <style>{seatDrawingStyles}</style>
-          <Planner page={randomUUID()} {...planner} />
-        </>
-      )}
+    <ClassDesk classes={classes} active={active} folded={folded}>
+      <style>{seatDrawingStyles}</style>
+      <Planner page={randomUUID()} {...planner} />
+    </ClassDesk>
+  );
+}
+
+async function openRoster(classId: number, folded: boolean) {
+  const roster = await inTime(loadRoster(database(), classId)).catch(openingFailed);
+  if (!roster) notFound();
+  const active = roster.classes.find(({ id }) => id === classId);
+  if (!active) notFound();
+  return (
+    <ClassDesk classes={roster.classes} active={active} tab={STUDENTS_TAB} folded={folded}>
+      <Students students={roster.students} />
     </ClassDesk>
   );
 }

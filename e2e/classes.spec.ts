@@ -62,17 +62,32 @@ test("switching class during a save asks before leaving and Back can reopen the 
   const next = classes
     .getByRole("link", { name: "Hassel" })
     .and(page.locator(`[href="${second}"]`));
-  const warned = page.waitForEvent("dialog");
-  const choosing = hasTouch ? next.tap() : next.click();
-  const dialog = await warned;
-  expect(dialog.type()).toBe("beforeunload");
-  await dialog.dismiss();
-  await choosing;
+  await (hasTouch ? next.tap() : next.click());
+  const warning = page
+    .getByRole("alert")
+    .filter({ hasText: "Gem planen, før du skifter klasse eller fane." });
+  await expect(warning).toBeVisible();
   await expect(page).toHaveURL(first);
   release();
 
-  if (hasTouch) await page.getByRole("button", { name: "Luk klasser" }).tap();
   await expect(page.getByText("Gemt.", { exact: true })).toBeVisible();
+  let finishPublishing!: () => void;
+  const waitForPublish = new Promise<void>((resolve) => {
+    finishPublishing = resolve;
+  });
+  await page.route("/laerer/udgiv", async (route) => {
+    await waitForPublish;
+    await route.continue();
+  });
+  const publishing = page.waitForRequest("/laerer/udgiv");
+  await page.getByRole("button", { name: "Udgiv", exact: true }).click();
+  await publishing;
+  if (hasTouch) await page.getByRole("button", { name: "Klasser", exact: true }).tap();
+  await (hasTouch ? next.tap() : next.click());
+  await expect(warning).toBeVisible();
+  await expect(page).toHaveURL(first);
+  finishPublishing();
+  await expect(page.getByRole("link", { name: "Se siden" })).toBeVisible();
   if (hasTouch) await page.getByRole("button", { name: "Klasser", exact: true }).tap();
   await (hasTouch ? next.tap() : next.click());
   await expect(page).toHaveURL(second);
