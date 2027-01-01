@@ -1,0 +1,47 @@
+/* What the students can see. */
+.students .wrong {
+  color: var(--wrong);
+  font-weight: 600;
+}
+
+/* Red on yellow is hard to read. */
+.code .wrong {
+  color: #8f0d16;
+}
+
+.students {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+/* The code is large enough to be read out, or written on the board. */
+.code {
+  padding: 9px 10px 10px 15px;
+  border-radius: 14px;
+  background: var(--brand);
+}
+
+.code p {
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.code strong {
+  display: block;
+  font:
+    650 1.5rem/1.15 ui-monospace,
+    "SF Mono",
+    Consolas,
+    monospace;
+  letter-spacing: 0.05em;
+}
+
+.students a {
+  padding: 10px 6px;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

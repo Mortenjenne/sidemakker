@@ -50,7 +50,7 @@ Formatting, lint and a search for passwords and keys.
 
 Everything runs at the same time, and all of it must be green:
 
-- Types, lint, complexity and architecture rules. For example: seating logic may not know about screens, and shows may not know about rules.
+- Types, lint, complexity, the length of files and functions, and architecture rules. For example: seating logic may not know about screens, and shows may not know about rules.
 - All logic tests, and database tests against a real Postgres, including every migration.
 - A production build, and a few journeys in a real browser: log in, randomize, publish, find your seat. Each one runs in phone and computer size.
 - **The privacy test:** the teacher's rules are not in the student page or in the show's data.

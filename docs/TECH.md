@@ -68,13 +68,13 @@ Before launch: check that there is a data processing agreement with the hosting 
 - The first prototype shows the real school, so it stays on the user's own computer. Its seating logic lives on in `src/seating` and `src/room`, rewritten in TypeScript.
 - The app must be safe even for someone who has read all the code.
 
-### Styles and structure: recommended by Claude on 2026-12-31, to be built in ticket 21
+### Styles and structure: recommended by Claude on 2026-12-31, built in ticket 21
 
-- **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident.
+- **CSS Modules for the teacher's pages.** Next.js has them built in. A name such as `.failed` then only counts in its own part, so two parts can't change each other by accident. The start page's form has one too. What every page shares, also the buttons, stays in `src/app/look.ts`.
 - **No Tailwind.** It solves the same problem, but the look is made of light, shadows and a drawing in true size, which would be long strings of special cases. It would also be a second way to write styles, because the student page is sent as one file without a stylesheet.
 - **No component library,** as decided before. The app must not look like other apps.
-- **What happens to a plan is a reducer,** plain functions without React. The screen only shows the result.
-- **The gate limits how long a file and a function may be,** so a page is split before it is too large. Ticket 21 does all of this.
+- **What happens to a plan is a reducer,** plain functions without React, in `src/app/laerer/plan.ts`. The screen only shows the result.
+- **The gate limits how long a file and a function may be,** so a page is split before it is too large: 200 lines for a file in `src` and 50 for a function, and 300 for tests and scripts. Empty lines and comments don't count, and `tryouts` and stylesheets are left out. A file over the limit is split. The limit isn't raised.
 
 ### The login: agreed on 2026-12-31, not built yet
 

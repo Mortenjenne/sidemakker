@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import type { NewPlan, PlannerData, Seats } from "../../server/planner";
 import { teacherTexts } from "../../texts/teacher";
 import { askServer } from "./ask-server";
+import styles from "./publishing.module.css";
 
 type Props = {
   seats: Seats;
@@ -18,6 +19,7 @@ type Props = {
 
 /** How it went the last time, and with which plan. It says nothing about a newer one. */
 type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
+type Went = Attempt["went"] | "not tried";
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing({ seats, inOrder, published, hasChanged, onPublished }: Props) {
@@ -48,10 +50,13 @@ export function Publishing({ seats, inOrder, published, hasChanged, onPublished 
   }
 
   return (
-    <section className="publishing" aria-label={teacherTexts.publish}>
-      <div className={code ? "for-students has-code" : "for-students"}>
+    <section aria-label={teacherTexts.publish}>
+      {/* "has-code" has no style of its own. The browser tests find the code by it. */}
+      <div className={code ? `has-code ${styles.students} ${styles.code}` : styles.students}>
         <div role="status">
-          <p className={went}>{whatStudentsSee(went, code !== null)}</p>
+          <p className={isWrong(went) ? styles.wrong : undefined}>
+            {whatStudentsSee(went, code !== null)}
+          </p>
           {code && <strong>{`${code.slice(0, 4)} ${code.slice(4)}`}</strong>}
         </div>
         {went === "well" ? (
@@ -68,12 +73,14 @@ export function Publishing({ seats, inOrder, published, hasChanged, onPublished 
   );
 }
 
-function whatStudentsSee(went: Attempt["went"] | "not tried", hasCode: boolean): string {
+function whatStudentsSee(went: Went, hasCode: boolean): string {
   if (went === "well") return teacherTexts.visible;
   if (went === "refused") return teacherTexts.notPublished;
   if (went === "unknown") return teacherTexts.maybePublished;
   return hasCode ? teacherTexts.outdated : teacherTexts.hidden;
 }
+
+const isWrong = (went: Went) => went === "refused" || went === "unknown";
 
 const whatToPress = (hasCode: boolean) =>
   hasCode ? teacherTexts.publishAgain : teacherTexts.publish;

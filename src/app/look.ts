@@ -146,6 +146,12 @@ button {
     transform 160ms var(--ease-out),
     background-color 160ms ease;
 }
+.press.small {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 11px;
+}
 @media (hover: hover) and (pointer: fine) {
   .press:hover {
     background-color: var(--button-over);
