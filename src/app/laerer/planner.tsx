@@ -36,13 +36,12 @@ export function Planner({ page, ...data }: Props) {
 
   return (
     <main className={styles.planner}>
-      <header>
-        <h1>{teacherTexts.title}</h1>
-      </header>
+      <div className={styles.room}>
+        <SeatDrawing room={room} tables={seated} />
+      </div>
 
-      <SeatDrawing room={room} tables={seated} />
-
-      <section className={styles.class}>
+      <section className={styles.class} aria-labelledby="seat-plan-heading">
+        <h2 id="seat-plan-heading">{teacherTexts.title}</h2>
         <Answer
           problem={plan.problem}
           presses={plan.presses}

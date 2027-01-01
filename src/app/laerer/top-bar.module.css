@@ -2,47 +2,52 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-s);
+  min-block-size: var(--desk-toolbar);
+  padding-inline: var(--desk-edge);
+  padding-block-start: env(safe-area-inset-top);
+  border-block-end: 1px solid var(--line);
+  background: var(--desk-surface);
 }
 
-/* Seldom needed, so it stays in the background, but is large enough for a finger. */
 .quiet {
-  min-height: 44px;
-  /* Takes no more room than the name beside it, because a phone has none to spare. */
-  margin: -10px -12px -10px 0;
-  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+  min-block-size: var(--desk-target);
+  padding-inline: var(--space-s);
   border: 0;
   border-radius: var(--corner-small);
-  background: none;
+  background: transparent;
   color: var(--quiet);
   font: inherit;
   font-size: var(--text-note);
   font-weight: 550;
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    color 160ms ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
   .quiet:hover {
+    background: var(--desk-hover);
     color: var(--ink);
-  }
-}
-
-.quiet:active {
-  transform: scale(0.97);
-  color: var(--ink);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quiet:active {
-    transform: none;
   }
 }
 
 .leading {
   display: flex;
   align-items: center;
-  gap: var(--space-s) var(--space-m);
+  gap: var(--space-s);
   flex-wrap: wrap;
+}
+
+@container teacher-content (min-width: 56rem) {
+  .bar {
+    padding-inline-start: var(--space-m);
+  }
+
+  .leading {
+    justify-content: space-between;
+    inline-size: calc(var(--desk-sidebar) - 2 * var(--space-m));
+  }
 }

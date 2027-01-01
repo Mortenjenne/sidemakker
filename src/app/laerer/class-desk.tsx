@@ -7,12 +7,13 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
-  type Ref,
   type RefObject,
 } from "react";
 import type { ClassSummary } from "../../server/classes";
 import { teacherTexts } from "../../texts/teacher";
 import styles from "./class-desk.module.css";
+import { ClassDrawer, ClassSidebar } from "./class-sidebar";
+import { DeskIcon } from "./desk-icon";
 import { BlockClassNavigation } from "./class-navigation";
 import { classAddress, LAST_CLASS, SIDEBAR, STUDENTS_TAB } from "./teacher-page";
 import { TopBar } from "./top-bar";
@@ -46,7 +47,7 @@ export function ClassDesk({ classes, active, tab, folded, children }: Props) {
   }
 
   return (
-    <div className={`page ${styles.desk}`} onClick={keepUnsavedPlan}>
+    <div className={styles.desk} onClick={keepUnsavedPlan}>
       <TopBar
         controls={
           active && (
@@ -55,11 +56,7 @@ export function ClassDesk({ classes, active, tab, folded, children }: Props) {
         }
       />
       <div className={styles.workspace}>
-        {active && (
-          <aside id="classes" className={styles.sidebar} hidden={closed}>
-            <ClassLinks classes={classes} activeId={active.id} />
-          </aside>
-        )}
+        {active && <ClassSidebar classes={classes} activeId={active.id} folded={closed} />}
         <div className={styles.content}>
           {active && <ClassTabs active={active} tab={tab} />}
           {blocked && tried && (
@@ -117,79 +114,38 @@ function ClassControls({
       <button
         type="button"
         className={`${styles.control} ${styles.desktopControl}`}
+        aria-label={teacherTexts.classes}
         aria-controls="classes"
         aria-expanded={!folded}
         onClick={fold}
       >
-        {teacherTexts.classes}
+        <DeskIcon name="sidebar" />
       </button>
       <button
         type="button"
         className={`${styles.control} ${styles.mobileControl}`}
+        aria-label={teacherTexts.classes}
         aria-haspopup="dialog"
         aria-controls="class-drawer"
         onClick={open}
       >
-        {teacherTexts.classes}
+        <DeskIcon name="menu" />
       </button>
     </>
-  );
-}
-
-function ClassDrawer({
-  drawer,
-  classes,
-  activeId,
-}: {
-  drawer: Ref<HTMLDialogElement>;
-  classes: ClassSummary[];
-  activeId: number;
-}) {
-  return (
-    <dialog
-      ref={drawer}
-      id="class-drawer"
-      className={styles.drawer}
-      aria-label={teacherTexts.classes}
-    >
-      <div className={styles.drawerHeader}>
-        <strong>{teacherTexts.classes}</strong>
-        <form method="dialog">
-          <button className={styles.control}>{teacherTexts.closeClasses}</button>
-        </form>
-      </div>
-      <ClassLinks classes={classes} activeId={activeId} />
-    </dialog>
-  );
-}
-
-function ClassLinks({ classes, activeId }: { classes: ClassSummary[]; activeId: number }) {
-  return (
-    <nav className={styles.classes} aria-label={teacherTexts.classes}>
-      {classes.map(({ id, name }) => (
-        <a
-          key={id}
-          data-class-navigation
-          href={classAddress(id)}
-          aria-current={id === activeId ? "true" : undefined}
-        >
-          {name}
-        </a>
-      ))}
-    </nav>
   );
 }
 
 function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary }) {
   return (
     <div className={styles.classBar}>
-      <p className={styles.className}>{active.name}</p>
+      <h1 className={styles.className}>{active.name}</h1>
       <nav className={styles.tabs} aria-label={teacherTexts.classTabs}>
         <a
           data-class-navigation
           href={classAddress(active.id)}
           aria-current={!tab ? "page" : undefined}
         >
+          <DeskIcon name="plan" />
           {teacherTexts.planTab}
         </a>
         <a
@@ -197,6 +153,7 @@ function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary 
           href={classAddress(active.id, STUDENTS_TAB)}
           aria-current={tab ? "page" : undefined}
         >
+          <DeskIcon name="students" />
           {teacherTexts.studentsTab}
         </a>
       </nav>

@@ -5,7 +5,10 @@ import styles from "./class-desk.module.css";
 export function Students({ students }: { students: Student[] }) {
   return (
     <main>
-      <h1>{teacherTexts.studentsTab}</h1>
+      <div className={styles.rosterTitle}>
+        <h2>{teacherTexts.studentsTab}</h2>
+        <span>{students.length}</span>
+      </div>
       {students.length === 0 ? (
         <p>{teacherTexts.noStudents}</p>
       ) : (

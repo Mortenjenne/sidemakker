@@ -14,6 +14,6 @@ test("the teacher gets an account from the command, and logs in", async ({ page 
   await page.getByLabel("E-mail").fill(EMAIL);
   await page.getByLabel("Adgangskode").fill(PASSWORD);
   await page.getByRole("button", { name: "Log ind" }).click();
-  await expect(page.getByRole("heading")).toHaveText("Hvem sidder hvor?");
+  await expect(page.getByRole("heading", { name: "Hvem sidder hvor?" })).toBeVisible();
   await page.context().storageState({ path: LOGGED_IN });
 });

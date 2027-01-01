@@ -1,28 +1,35 @@
 .planner {
-  --seat-button-height: 60px;
-  --seat-bar-gap: 12px;
+  --seat-button-height: 3.25rem;
+  --seat-bar-gap: var(--space-s);
   --seat-bar-bottom: max(var(--edge), env(safe-area-inset-bottom));
   display: grid;
-  grid-template-rows: auto auto 1fr;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-m);
-  width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
+  min-inline-size: 0;
   /* A name that glides past the edge must not make the page wider. */
   overflow-x: clip;
 }
 
-.planner h1 {
-  margin: 8px 0 0;
-  font-size: clamp(1.85rem, 1.2rem + 2.2vw, 3rem);
+.room {
+  min-inline-size: 0;
+  padding: var(--space-s);
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--desk-surface);
 }
 
 .class {
   display: flex;
   flex-direction: column;
   gap: var(--space-m);
-  min-width: 0;
+  min-inline-size: 0;
+}
+
+.class h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 /* A name that glides past a button must not catch the press. */
@@ -32,22 +39,28 @@
 
 @container teacher-content (min-width: 48rem) {
   .planner {
-    grid-template-columns: minmax(0, 60%) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: 22px clamp(32px, 5vw, 72px);
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 29%);
+    gap: clamp(var(--space-m), 2vw, 2rem);
     align-items: start;
   }
 
-  .planner :global(.drawing) {
-    grid-row: 1 / span 2;
+  .room {
+    padding: clamp(var(--space-m), 2.4cqw, 2.5rem);
+    background-color: var(--desk-surface);
+    background-image:
+      linear-gradient(to right, var(--desk-canvas) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--desk-canvas) 1px, transparent 1px);
+    background-size: 1rem 1rem;
   }
 
-  .planner header,
   .class {
-    grid-column: 2;
+    padding: var(--space-m);
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    background: var(--desk-surface);
   }
 
-  .class {
-    gap: 20px;
+  .class h2 {
+    order: -2;
   }
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { teacherTexts, texts } from "../../texts/teacher";
+import { DeskIcon } from "./desk-icon";
 import styles from "./top-bar.module.css";
 
 /**
@@ -8,14 +9,17 @@ import styles from "./top-bar.module.css";
  */
 export function TopBar({ controls }: { controls?: ReactNode }) {
   return (
-    <div className={styles.bar}>
+    <header className={styles.bar}>
       <div className={styles.leading}>
         <p className="brand">{texts.name}</p>
         {controls}
       </div>
       <form method="post" action="/laerer/logout">
-        <button className={styles.quiet}>{teacherTexts.logOut}</button>
+        <button className={styles.quiet}>
+          <DeskIcon name="logout" />
+          {teacherTexts.logOut}
+        </button>
       </form>
-    </div>
+    </header>
   );
 }
