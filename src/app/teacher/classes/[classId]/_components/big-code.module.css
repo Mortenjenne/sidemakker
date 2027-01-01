@@ -1,0 +1,87 @@
+.view {
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  padding: max(var(--space-s), env(safe-area-inset-top)) var(--space-m)
+    max(var(--space-m), env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--wall);
+  color: var(--ink);
+}
+
+.view[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+}
+
+/* As large as the screen allows, so it can be read from the back of the room. */
+.picture {
+  flex: 0 1 auto;
+  inline-size: min(100%, 100dvh - 12rem);
+  min-block-size: 0;
+  aspect-ratio: 1;
+}
+
+.words {
+  max-inline-size: 100%;
+  text-align: center;
+}
+
+.link {
+  font-size: clamp(var(--text-body), 2.6vw, 2.25rem);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  margin-block-start: var(--space-s);
+  font: var(--weight-strong) clamp(2.5rem, 5.5vw, 6rem) / 1.1 var(--font-code);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: max(var(--space-s), env(safe-area-inset-top));
+  inset-inline-end: var(--space-s);
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-size);
+  block-size: var(--target-size);
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+/* On a wide screen the words stand beside the picture, which can then be as tall as the screen. */
+@media (min-aspect-ratio: 5 / 4) {
+  .view[open] {
+    flex-direction: row;
+    gap: var(--space-l);
+  }
+
+  .picture {
+    flex: none;
+    inline-size: min(60vw, 100dvh - 2 * var(--space-m));
+  }
+
+  .words {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    text-align: start;
+  }
+}

@@ -36,6 +36,7 @@ export default defineConfig({
       PORT: String(port),
       ALLOW_HTTP: "yes",
       PHONE_PASSWORD,
+      APP_ADDRESS: `http://localhost:${port}`,
       DATABASE_URL: databaseUrl,
       STUDENT_DATABASE_URL: databaseUrl.replace("//postgres@", "//sidemakker_student@"),
     },

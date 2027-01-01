@@ -115,6 +115,8 @@ Chosen by Claude while building, for the user to judge:
 - Positions and sizes are stored in real units (such as centimetres), not screen pixels.
 - A room's shape is stored as data, not built into the code, so real rooms can replace the square without a rewrite.
 - A class gets its code the first time a plan is published, and keeps it when a new plan is published.
+- The teacher can give a class a new code, which stops the old code, link and QR code at once. The app asks first. Decided in ticket 27.
+- The QR code fills the screen with the link and the code, and shows nothing else, because the class is watching. The button for a new code is on the planner. A class that has been published can always be shared and get a new code, also while a new student waits for a seat.
 - A class code opens that class's plan and nothing else. Codes are random, hard to guess and protected against repeated guessing.
 - Class pages tell search engines not to list them.
 - A class can have more students than a room has seats. The app must say so.
@@ -125,7 +127,6 @@ Chosen by Claude while building, for the user to judge:
 
 ## Assumed, not confirmed
 
-- The teacher can change a class's code, which stops the old link and QR code from working.
 - The big screen is an interactive whiteboard (smartboard), so the teacher may use the planner by touch as well as with a mouse.
 - "Should not sit together" means not at the same table, and "should sit together" means at the same table.
 - "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.

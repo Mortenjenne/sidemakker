@@ -42,6 +42,7 @@ cat >"$work/app" <<APP
 DATABASE_URL=postgres://owner:${password}@${db}
 STUDENT_DATABASE_URL=postgres://sidemakker_student:${password}@${db}
 ALLOW_HTTP=yes
+APP_ADDRESS=http://$RANGE.10:3000
 PHONE_PASSWORD=$(head -c 32 /dev/urandom | base64 | tr -d '/+=')
 APP
 echo "DATABASE_URL=postgres://owner:${password}@${db}" >"$work/migrate"
@@ -226,6 +227,16 @@ must_fail server/deploy.sh "$B"
 sed -i '/^ADDRESS=/d; /^PATIENCE=2$/d; s/^WAS=/ADDRESS=/' "$SIDEMAKKER_SETTINGS"
 server/deploy.sh "$B"
 [[ $(running) == *"$B"* ]] || fail "version B was lost"
+
+step "A version whose QR codes would lead somewhere else doesn't stay, and no address is no reason to stop"
+sed -i "s|^APP_ADDRESS=.*|APP_ADDRESS=http://127.0.0.1:5999|" "$work/app"
+must_fail server/deploy.sh "$A"
+[[ $(running) == *"$B"* ]] || fail "version B didn't come back"
+sed -i '/^APP_ADDRESS=/d' "$work/app"
+server/deploy.sh "$A"
+echo "APP_ADDRESS=http://$RANGE.10:3000" >>"$work/app"
+server/deploy.sh "$B"
+[[ $(running) == *"$B"* ]] || fail "version B isn't live again"
 
 step "The check notices if the app can reach something else"
 docker network connect bridge "$NAME"

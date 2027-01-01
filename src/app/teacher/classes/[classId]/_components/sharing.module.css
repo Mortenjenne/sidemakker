@@ -1,0 +1,91 @@
+.sharing {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block-start: var(--space-control);
+}
+
+.sharing > p {
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.quiet {
+  min-block-size: var(--target-size);
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: var(--text-note);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.quiet[aria-disabled="true"],
+.answers button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.sharing p.wrong {
+  color: var(--wrong);
+  font-weight: var(--weight-medium);
+}
+
+.question {
+  inline-size: min(26rem, 100% - 2 * var(--space-m));
+  margin: auto;
+  padding: var(--space-l);
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--wall);
+  color: var(--ink);
+}
+
+.question::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.question h2 {
+  font-size: var(--text-heading-small);
+}
+
+.question p {
+  margin-block-start: var(--space-s);
+  font-size: var(--text-note);
+}
+
+.question p:empty {
+  display: none;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+  margin-block-start: var(--space-l);
+}
+
+@media (hover: hover) {
+  .quiet:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+/* Beside each other under the status on a phone, so the room isn't pushed further down. */
+@container teacher-content (width < 48rem) {
+  .sharing {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  /* The large button lies on top of the bottom of the page. */
+  .sharing > button {
+    scroll-margin-block-end: calc(
+      var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)
+    );
+  }
+}

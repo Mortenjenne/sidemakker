@@ -90,7 +90,6 @@ Not checked: a real phone, Safari, Firefox, and a whole class on one real school
 
 Ideas that weren't built:
 
-- A QR code to show on the big screen. It is a later ticket.
 - "Opdateret i dag" on the student page, so a student knows that the plan is the newest.
 
 ## Ticket 10: going live
@@ -192,3 +191,18 @@ Use made-up names only. Run `pnpm build` first.
 6. Open the class in two windows, remove someone in one, and press "Bland igen" in the other. It tells you to load the page again.
 
 Not checked: a real phone, Safari, Firefox and a real screen reader.
+
+## Ticket 27: share a class with a link and a QR code
+
+Add `APP_ADDRESS` to `.env` first. `.env.example` explains it. To scan with a phone it has to be the computer's own address on your network, such as `http://` followed by the address and `:3000`. Then run `pnpm build`.
+
+1. Publish a class and press "Vis QR-kode". Scan it with a phone from the back of a room. The plan opens.
+2. Close it with the cross or Escape, and press "Ny kode". The app asks first.
+3. Load the page on the phone again. The old link is now like any wrong code.
+4. Press "Vis QR-kode" and scan again. The same plan opens.
+
+Not checked: a real phone and its camera, a real classroom, Safari, Firefox, a real screen reader and the real server.
+
+Ideas that weren't built:
+
+- A button that copies the link.

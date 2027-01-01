@@ -79,6 +79,7 @@ function headersWith(key: string | null) {
 async function aboutClassOne() {
   const students = await sql<{ id: string }[]>`
     select id from students where class_id = 1 order by name`;
+  const [published] = await sql<{ code: string }[]>`select code from published where class_id = 1`;
   // Nobody else has this name, however many times we ask.
   const name = `Ny${randomUUID().replace(/[^a-f]/g, "")}`;
   return {
@@ -93,6 +94,7 @@ async function aboutClassOne() {
       place: 24,
       apart: [students[1]!.id],
       together: [],
+      code: published?.code ?? "ABCD2345",
     },
   };
 }

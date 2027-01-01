@@ -119,6 +119,12 @@ Do this before the change is merged, or the first measurements fail. Nothing els
 1. Publish a class with made-up names, and write its page in `settings` as `MEASURE_PLAN=/plan/` and the code.
 2. Copy `measure.sh` and the new `key-command.sh` to the folder `server/` on the server. They belong to the administrator and can be run by everyone, like the others.
 
+**When classes get QR codes (once)**
+
+1. Before the version goes live, add `APP_ADDRESS` to the app's settings: `https://` and the name that people use. The version that is live doesn't mind it. Without it everything else works, and the teacher is told that there is no QR code.
+2. Copy the new `check.sh` to the server. From then on, a version whose QR codes would lead somewhere else doesn't stay.
+3. Don't give the class in `MEASURE_PLAN` and `LIVE_PLAN_PATH` a new code without changing it there too, or the next measurement fails.
+
 **Then**
 
 - Send out a version that is broken on purpose, and see the old one come back.

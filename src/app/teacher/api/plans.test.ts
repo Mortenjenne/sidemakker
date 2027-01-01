@@ -1,11 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { POST as save } from "./save-plan/route";
 import { POST as publishPlan } from "./publish-plan/route";
+import { POST as changeCode } from "./replace-code/route";
 
-const { saveDraft, publish, teacherFrom } = vi.hoisted(() => ({
+const { saveDraft, publish, replaceCode, teacherFrom } = vi.hoisted(() => ({
   teacherFrom: vi.fn(async (): Promise<number | null> => 7),
   saveDraft: vi.fn(async (..._asked: unknown[]) => true),
   publish: vi.fn(async (..._asked: unknown[]): Promise<string | null> => "ABCD2345"),
+  replaceCode: vi.fn(async (..._asked: unknown[]): Promise<string | null> => "EFGH6789"),
 }));
 vi.mock("../../../server/database", () => ({
   database: () => null,
@@ -13,7 +15,7 @@ vi.mock("../../../server/database", () => ({
 }));
 vi.mock("../../../server/teacher", () => ({ teacherFrom }));
 vi.mock("../../../server/planner", () => ({ saveDraft }));
-vi.mock("../../../server/publish", () => ({ publish }));
+vi.mock("../../../server/publish", () => ({ publish, replaceCode }));
 
 const page = "11111111-1111-4111-8111-111111111111";
 const plan = { classId: 1, seats: [null, null], turn: { page, number: 1 } };
@@ -54,4 +56,26 @@ test("a refused plan is a no, and an error means that nobody knows", async () =>
   publish.mockRejectedValueOnce(new Error("Alma is in the way"));
   expect((await publishPlan(ask(plan))).status).toBe(503);
   expect(JSON.stringify(log.mock.calls)).not.toContain("Alma");
+});
+
+test("a code is replaced for the teacher who is logged in, and nobody else", async () => {
+  const question = { classId: 1, code: "ABCD2345" };
+  expect(await (await changeCode(ask({ ...question, teacherId: 1 }))).json()).toBe("EFGH6789");
+  expect(replaceCode.mock.calls).toEqual([[null, 7, question]]);
+  teacherFrom.mockResolvedValueOnce(null);
+  expect((await changeCode(ask(question))).status).toBe(401);
+  for (const code of ["", "abcd2345", "ABCD234", "ABCD2340", 12345678, null, undefined]) {
+    expect((await changeCode(ask({ ...question, code }))).status, String(code)).toBe(400);
+  }
+  expect((await changeCode(ask({ ...question, classId: "1" }))).status).toBe(400);
+  expect(replaceCode).toHaveBeenCalledTimes(1);
+  replaceCode.mockResolvedValueOnce(null);
+  expect((await changeCode(ask(question))).status).toBe(409);
+});
+
+test("the code never ends up in the log when it couldn't be replaced", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  replaceCode.mockRejectedValueOnce(new Error("Key (code)=(ABCD2345) already exists"));
+  expect((await changeCode(ask({ classId: 1, code: "ABCD2345" }))).status).toBe(503);
+  expect(JSON.stringify(log.mock.calls)).not.toContain("ABCD2345");
 });
