@@ -30,10 +30,35 @@ test("the keyboard can switch class and open a bookmarkable list of students", a
   await expect(page).toHaveURL(second);
 
   if (!hasTouch) {
-    await page.getByRole("button", { name: "Klasser", exact: true }).press("Enter");
-    await expect(classes).toBeHidden();
+    const collapse = page.getByRole("button", { name: "Klasser", exact: true });
+    const active = classes
+      .getByRole("link", { name: "Birk" })
+      .and(page.locator(`[href="${second}"]`));
+    const expandedWidth = (await classes.boundingBox())!.width;
+    await collapse.press("Enter");
+    await expect(collapse).toHaveAttribute("aria-expanded", "false");
+    await expect(active).toHaveAttribute("aria-current", "true");
+    await expect(active.locator("svg")).toBeVisible();
+    const activeLabel = active.locator("span");
+    await expect(activeLabel).toHaveCSS("opacity", "0");
+    await active.hover();
+    await expect(activeLabel).toHaveCSS("opacity", "1");
+    await page.mouse.move(0, 0);
+    await active.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(active).toBeFocused();
+    await expect(activeLabel).toHaveCSS("opacity", "1");
+    expect((await classes.boundingBox())!.width).toBeLessThan(expandedWidth);
     await page.reload();
-    await expect(classes).toBeHidden();
+    await expect(collapse).toHaveAttribute("aria-expanded", "false");
+    await expect(active).toBeVisible();
+    await classes
+      .getByRole("link", { name: "Kastanje" })
+      .and(page.locator(`[href="${first}"]`))
+      .press("Enter");
+    await expect(page).toHaveURL(first);
+    await active.press("Enter");
+    await expect(page).toHaveURL(second);
   }
   await page.goto("/laerer");
   await expect(page).toHaveURL(second);

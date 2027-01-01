@@ -4,7 +4,7 @@ import { isWaiting, TYPED_EMAIL } from "../../../server/teacher";
 import { texts } from "../../../texts";
 import { Room } from "../../room";
 import { type Problem, PROBLEMS } from "../teacher-page";
-import { Arrow, boxWith, Desk, type OnTheWay } from "./desk";
+import { boxWith, Desk, type OnTheWay } from "./desk";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = { title: `${texts.login.enter} · ${texts.name}` };
@@ -47,6 +47,7 @@ async function PasswordStep({ to, problem }: Step) {
       isRefused={problem === "wrong"}
       problem={problem}
       hint={texts.login.hint}
+      submitLabel={texts.login.enter}
     >
       <div className={styles.line}>
         <input
@@ -71,7 +72,6 @@ async function PasswordStep({ to, problem }: Step) {
           {...box}
         />
         <label htmlFor="password">{texts.login.password}</label>
-        <Arrow label={texts.login.enter} />
       </div>
     </Desk>
   );
@@ -86,6 +86,7 @@ function CodeStep({ to, problem }: Step) {
       isRefused={problem === "code"}
       problem={problem}
       hint={confirm.hint}
+      submitLabel={confirm.enter}
       below={
         // After the arrow, because Enter presses the first button in the form.
         <button className={styles.again} name="again" value="yes">
@@ -104,7 +105,6 @@ function CodeStep({ to, problem }: Step) {
           {...boxWith(problem)}
         />
         <label htmlFor="code">{confirm.code}</label>
-        <Arrow label={confirm.enter} />
       </div>
     </Desk>
   );

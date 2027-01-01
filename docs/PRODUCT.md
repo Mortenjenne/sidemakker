@@ -1,6 +1,12 @@
 # Product
 
+<!-- impeccable:product-schema 1 -->
+
 An interactive seating planner. The teacher randomizes and adjusts who sits where, and classmates open the site to find their seat.
+
+## Platform
+
+web
 
 ## Decided
 
@@ -12,10 +18,10 @@ All on 2026-12-30.
 
 ### People and access
 
-- **It starts with one teacher, and more may come later.** Changed by the user on 2027-01-01. It is still not a shared tool for a whole school. Each teacher then sees only their own classes and rules. Their accounts are made with the command on the server, so there is no sign-up page. Changed by the user the same day: a teacher is invited with a link that works once, and chooses a password and connects a phone on the site. There is still no open sign-up page. It is ticket 57, and not built yet.
+- **It starts with one teacher, and more may come later.** This is a tool for individual teachers, each with access to their own classes and rules. Today, accounts are created with the server command. The planned flow uses a one-time invitation link so a teacher can choose a password and connect an authenticator on the site (ticket 57). There is no open sign-up.
 - **Logging in takes two factors,** because the app holds data about children: a password, and on a new device six digits from an authenticator app. Passkeys can come later. Decided by the user on 2027-01-01, and built in ticket 23. An account without a phone can't log in. A device stays known for 30 days after it was last used, also when the teacher logs out. After five wrong codes, new devices have to wait 15 minutes. Both were decided in the ticket.
 - **The teacher manages many classes.** Each class has its own students and its own rules about who should and should not sit together.
-- **The teacher logs in with an email and a password.** The user decided on 2027-01-01 to add the email, so that a forgotten password can be sent by mail later. That isn't built yet. The password has at least 20 characters, and the teacher stays logged in on that device until they log out or haven't used it for 30 days. The 30 days are Claude's choice, on 2027-01-01.
+- **The teacher logs in with an email and a password.** Email sign-in is implemented. Email-based password reset is planned. The password has at least 20 characters, and the teacher stays logged in on that device until they log out or haven't used it for 30 days.
 - **The students are 13-16 years old.** This makes their names and seats more sensitive.
 - **First names only**, plus a letter when two students in a class share a name ("Emma K", "Emma S"). Full names are never stored.
 - **Classmates get a public view** showing where they sit. They don't log in.
@@ -85,7 +91,6 @@ Recommended by Claude, and approved with the plan the same day:
 ## Assumed, not confirmed
 
 - The teacher can change a class's code, which stops the old link and QR code from working.
-- It runs in the browser. "Works on both" means the planner and the student page. The show is made for the big screen and played from a computer.
 - The big screen is an interactive whiteboard (smartboard), so the teacher may use the planner by touch as well as with a mouse.
 - "Should not sit together" means not at the same table, and "should sit together" means at the same table.
 - "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.

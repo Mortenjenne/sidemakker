@@ -6,6 +6,8 @@ export const daTeacher = {
   planTab: "Plan",
   studentsTab: "Elever",
   closeClasses: "Luk klasser",
+  expandClasses: "Udvid klasselisten",
+  foldClasses: "Fold klasselisten sammen",
   noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
   noClasses: {
@@ -27,10 +29,16 @@ export const daTeacher = {
   outdated: "Eleverne ser den gamle plan",
   visible: "Eleverne kan se planen med koden",
   publish: "Udgiv",
+  draft: "Kladde",
+  published: "Udgivet",
   publishAgain: "Udgiv igen",
   publishing: "Udgiver …",
   notPublished: "Planen blev ikke udgivet",
   maybePublished: "Måske blev den ikke udgivet",
+  notifications: "Beskeder",
+  publishSuccess: "Planen er udgivet",
+  publishNoReply: "Intet svar på udgivelsen",
+  publishRefused: "Kunne ikke udgive planen",
   open: "Se siden",
   missing: (missing: number, seats: number, students: number) =>
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +

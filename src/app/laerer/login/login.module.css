@@ -1,141 +1,98 @@
-/* The teacher's desk in the middle of the floor, with the class in front of it. */
-.login {
-  --row: 64px;
-  --inset: 10px;
+.login :global(.room) {
+  box-shadow: var(--drawing-shadow);
+}
+
+.login :global(.class-mates) {
+  visibility: hidden;
+  block-size: var(--space-l);
+}
+
+.login :global(.daylight) {
+  opacity: 0.62;
 }
 
 .login :global(.middle) {
-  width: min(100%, 460px);
+  width: min(100%, 28rem);
   text-align: center;
 }
 
 .login :global(.middle) h1 {
-  /* Room for the chair behind the desk. */
-  margin-bottom: 64px;
+  margin-bottom: calc(var(--space-xl) + var(--space-l));
   font-size: clamp(2.125rem, 1.6rem + 2.2vw, 3rem);
 }
 
 .desk {
   position: relative;
-  border-radius: var(--corner-large);
-  background: var(--tabletop);
-  box-shadow: var(--lifted);
+  display: grid;
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-small);
+  background: var(--paper);
+  text-align: start;
 }
 
-/* Your chair. It is pulled in to the desk, and lights up, while you write. */
+/* The teacher's chair lights up as the desk receives focus. */
 .desk::before {
   content: "";
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + var(--space-s));
   left: 50%;
-  width: 68px;
-  height: 26px;
-  margin-left: -34px;
-  border-radius: 12px 12px 5px 5px;
+  inline-size: 4rem;
+  block-size: var(--space-m);
+  translate: -50% 0;
+  border-radius: var(--corner-control) var(--corner-control) var(--space-xs) var(--space-xs);
   background: var(--ink);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 45%),
-    3px 7px 10px -3px rgb(20 28 40 / 36%);
 }
 
 .desk:focus-within::before {
-  transform: translateY(7px);
   background: var(--brand);
 }
 
 .line {
-  position: relative;
-  height: var(--row);
+  display: flex;
+  flex-direction: column-reverse;
+  min-inline-size: 0;
+  padding: var(--space-s) var(--space-m) var(--space-xs);
 }
 
-/* A crease in the desk between the two. */
 .line + .line {
-  box-shadow: inset 0 1px 0 var(--line);
+  border-block-start: 1px solid var(--line);
 }
 
-.desk input {
-  width: 100%;
-  height: 100%;
-  /* The label stands above what is written, and the button to the right of it. */
-  padding: 20px 22px 0;
+.line label {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.line input {
+  min-block-size: var(--target-size);
+  min-inline-size: 0;
+  padding-inline: var(--space-xs);
+  margin-inline: calc(-1 * var(--space-xs));
   border: 0;
-  background: none;
+  border-radius: var(--corner-control);
+  background: transparent;
   color: inherit;
   font: inherit;
 }
 
-/* The corners of the desk, so the ring around a line follows them. */
-.line:first-child input {
-  border-radius: var(--corner-large) var(--corner-large) var(--space-s) var(--space-s);
+.line input:focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
 }
 
-.line:last-child input {
-  padding-right: calc(var(--row) + var(--space-s));
-  border-radius: var(--space-s) var(--space-s) var(--corner-large) var(--corner-large);
+.line input[inputmode="numeric"] {
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
 }
 
-/* The code from the phone has the desk to itself. */
-.line:only-child input {
-  border-radius: var(--corner-large);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Right at the edge, so the desk itself is what you are using. */
-.desk input:focus-visible {
-  outline-width: 2px;
-  outline-offset: 0;
-}
-
-/* The browser's own colour for a password it remembers would hide the desk. */
-.desk input:autofill {
-  box-shadow: inset 0 0 0 100px #fff;
-}
-
-.desk label {
-  position: absolute;
-  top: calc((var(--row) - 1.5em) / 2);
-  left: 22px;
-  color: var(--quiet);
-  pointer-events: none;
-  transform-origin: 0 0;
-  transition: transform 160ms var(--ease-out);
-}
-
-.desk input:not(:placeholder-shown) + label,
-.desk input:autofill + label {
-  transform: translateY(-13px) scale(0.765);
-}
-
-.desk :global(.press) {
-  position: absolute;
-  top: var(--inset);
-  right: var(--inset);
-  width: calc(var(--row) - 2 * var(--inset));
-  min-height: 0;
-  height: calc(var(--row) - 2 * var(--inset));
-  padding: 0;
-  border-radius: calc(var(--corner-large) - var(--inset) / 2);
-}
-
-.desk svg {
-  width: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Asleep until there is something to send. It can still be pressed, and then says what to do. */
-.desk:has(input:placeholder-shown:not(:autofill)) :global(.press) {
-  background-color: var(--button-asleep);
-  color: var(--quiet);
+.login .submit {
+  inline-size: 100%;
+  margin-block-start: var(--space-control);
 }
 
 .help {
-  min-height: 4.5em;
-  padding-top: var(--space-m);
+  padding-block-start: var(--space-control);
   color: var(--quiet);
   font-size: var(--text-note);
   text-wrap: balance;
@@ -143,14 +100,15 @@
 
 .help [role="alert"] {
   color: var(--wrong);
-  font-weight: 550;
+  font-weight: var(--weight-medium);
 }
 
 .again {
-  min-height: 44px;
-  padding: 0 var(--space-m);
+  min-block-size: var(--target-size);
+  margin-block-start: var(--space-s);
+  padding-inline: var(--space-m);
   border: 0;
-  background: none;
+  background: transparent;
   color: var(--quiet);
   font: inherit;
   font-size: var(--text-note);
@@ -159,42 +117,24 @@
   cursor: pointer;
 }
 
-.again:active {
-  color: var(--ink);
-  transform: scale(0.97);
-}
-
-/* The desk shakes its head, as an answer to a wrong password or code. */
 .refused {
   animation: shake 380ms var(--ease-out);
 }
 
 @keyframes shake {
   20% {
-    transform: translateX(-9px);
+    transform: translateX(-8px);
   }
   45% {
-    transform: translateX(7px);
+    transform: translateX(6px);
   }
   70% {
-    transform: translateX(-4px);
+    transform: translateX(-3px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desk:focus-within::before {
-    transform: none;
-  }
-
   .refused {
     animation: none;
-  }
-
-  .again:active {
-    transform: none;
-  }
-
-  .desk label {
-    transition: none;
   }
 }

@@ -39,6 +39,7 @@ test("the whole journey: seat, publish, and find your seat with the code", async
 
   await publish(page).click();
   await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
+  await expect(page.getByText("Planen er udgivet", { exact: true })).toBeVisible();
   await expect(publish(page)).toHaveCount(0);
   const typed = (await code(page).innerText()).toLowerCase();
   await expectInSight(page);
@@ -108,6 +109,7 @@ test("without an answer I am told that nobody knows, and can try again", async (
   await expect(page.getByRole("status").first()).toContainText("Gemt.");
   await page.route(publishing, (route) => route.abort());
   await publish(page).press("Enter");
+  await expect(page.getByText("Intet svar på udgivelsen", { exact: true })).toBeVisible();
   const message = page.getByText("Måske blev den ikke udgivet");
   await expectInSight(page, message);
   await expect(code(page)).toHaveCount(0);

@@ -15,7 +15,7 @@ export function ClassSidebar({
   folded: boolean;
 }) {
   return (
-    <aside id="classes" className={styles.sidebar} hidden={folded}>
+    <aside id="classes" className={styles.sidebar} data-folded={folded}>
       <div className={styles.sidebarInner}>
         <p className={styles.sidebarLabel}>{teacherTexts.classes}</p>
         <ClassLinks classes={classes} activeId={activeId} />

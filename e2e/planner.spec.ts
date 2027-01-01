@@ -75,6 +75,13 @@ test("works with the keyboard alone, and the button stays where it is", async ({
   if (!hasTouch) await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Log ud" })).toBeFocused();
+  if (!hasTouch) {
+    const links = page.getByRole("navigation", { name: "Klasser" }).getByRole("link");
+    for (const link of await links.all()) {
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+    }
+  }
   for (const name of ["Plan", "Elever"]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name, exact: true })).toBeFocused();

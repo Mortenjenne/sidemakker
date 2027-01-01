@@ -1,41 +1,8 @@
-/**
- * The colours, letters and movements that every page shares. As text, so the student page needs no
- * files. Daylight comes from the left, so every shadow falls to the right and down.
- */
+import { designTokens } from "./design-tokens";
+
+/** Shared styles are inlined so the student plan needs no extra files. */
 export const look = /* CSS */ `
-:root {
-  /* The company colours. Everything else is neutral. */
-  --brand: #ffd400;
-  --ink: #101114;
-  --button-over: #2b2d33;
-  --button-down: #474a53;
-  --button-asleep: #e3e5e8;
-
-  --page: #f4f5f6;
-  --floor: #e9ebed;
-  --sun: #fbfcfc;
-  --wall: #ffffff;
-  --glass: #bcd3de;
-  --quiet: #5d626b;
-  --line: rgb(16 17 20 / 11%);
-  --tabletop: linear-gradient(115deg, #ffffff, #f3f4f5);
-  --table-edge: #cfd3d7;
-  --wrong: #c4141f;
-
-  --lifted:
-    inset 0 1px 0 #fff, 0 2px 0 var(--table-edge), 1px 4px 4px rgb(20 28 40 / 10%),
-    6px 13px 22px -6px rgb(20 28 40 / 26%);
-  /* Corners, distances and small letters. Use these before you write a new number. */
-  --corner-small: 11px;
-  --corner: 14px;
-  --corner-large: 20px;
-  --space-s: 8px;
-  --space-m: 16px;
-  --text-small: 0.8125rem;
-  --text-note: 0.9375rem;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  color-scheme: light;
-}
+${designTokens}
 * {
   box-sizing: border-box;
   margin: 0;
@@ -46,8 +13,7 @@ html {
 body {
   background: var(--page);
   color: var(--ink);
-  font: 1.0625rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto,
-    sans-serif;
+  font: var(--text-body)/1.5 var(--font-ui);
   -webkit-font-smoothing: antialiased;
 }
 h1 {
@@ -71,7 +37,7 @@ button {
   gap: 9px;
   align-items: center;
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -138,13 +104,13 @@ button {
 .press {
   display: inline-grid;
   place-items: center;
-  min-height: 52px;
+  min-height: var(--target-large);
   padding: 12px 26px;
   /* Seen only when the computer uses its own few colours. */
   border: 1px solid transparent;
   border-radius: var(--corner);
   background: var(--ink);
-  color: #fff;
+  color: var(--wall);
   font: inherit;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -152,14 +118,30 @@ button {
   cursor: pointer;
   user-select: none;
   transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms ease;
+    transform var(--motion-quick) var(--ease-out),
+    background-color var(--motion-quick) ease;
 }
 .press.small {
   flex: none;
-  min-height: 44px;
-  padding: 8px 16px;
+  min-height: var(--target-size);
+  padding: var(--space-s) var(--space-m);
   border-radius: var(--corner-small);
+}
+.press.workspace-action {
+  min-height: var(--target-size);
+  padding: var(--space-s) var(--space-control);
+  border-radius: var(--corner-control);
+  font-size: var(--text-note);
+  line-height: 1.2;
+  white-space: normal;
+}
+.press.workspace-action.secondary {
+  border-color: var(--line-control);
+  background: transparent;
+  color: var(--ink);
+}
+.press.workspace-action.secondary:is(:hover, :active) {
+  background: var(--surface-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .press:hover {

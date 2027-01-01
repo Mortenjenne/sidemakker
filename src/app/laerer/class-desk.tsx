@@ -117,9 +117,10 @@ function ClassControls({
         aria-label={teacherTexts.classes}
         aria-controls="classes"
         aria-expanded={!folded}
+        title={folded ? teacherTexts.expandClasses : teacherTexts.foldClasses}
         onClick={fold}
       >
-        <DeskIcon name="sidebar" />
+        <DeskIcon name={folded ? "expandSidebar" : "foldSidebar"} />
       </button>
       <button
         type="button"

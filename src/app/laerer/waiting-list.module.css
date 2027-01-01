@@ -10,7 +10,7 @@
   padding: calc(var(--space-s) / 2) var(--space-s);
   border: 1px solid var(--line);
   border-radius: var(--corner-small);
-  background: var(--desk-canvas);
+  background: var(--sidebar);
   font-size: var(--text-small);
   font-weight: 550;
 }

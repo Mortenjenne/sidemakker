@@ -9,7 +9,7 @@ import styles from "./top-bar.module.css";
  */
 export function TopBar({ controls }: { controls?: ReactNode }) {
   return (
-    <header className={styles.bar}>
+    <header className={styles.bar} data-classes={Boolean(controls)}>
       <div className={styles.leading}>
         <p className="brand">{texts.name}</p>
         {controls}

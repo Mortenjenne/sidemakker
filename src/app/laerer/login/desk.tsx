@@ -7,8 +7,6 @@ export type OnTheWay = Record<"klasse" | "fane", string | string[] | undefined>;
 
 /** What every box on the desk has. */
 export const boxWith = (problem: Problem | undefined) => ({
-  // The stylesheet asks for a placeholder that nobody sees, to know if a box is empty.
-  placeholder: " ",
   "aria-invalid": problem !== undefined,
   "aria-describedby": "help",
 });
@@ -20,6 +18,7 @@ export function Desk(props: {
   isRefused: boolean;
   problem: Problem | undefined;
   hint: string;
+  submitLabel: string;
   children: ReactNode;
   below?: ReactNode;
 }) {
@@ -32,21 +31,11 @@ export function Desk(props: {
       <div className={props.isRefused ? `${styles.desk} ${styles.refused}` : styles.desk}>
         {props.children}
       </div>
+      <button className={`press workspace-action ${styles.submit}`}>{props.submitLabel}</button>
       <div id="help" className={styles.help}>
         {props.problem ? <p role="alert">{texts.login[props.problem]}</p> : <p>{props.hint}</p>}
       </div>
       {props.below}
     </form>
-  );
-}
-
-/** Sends the form. */
-export function Arrow({ label }: { label: string }) {
-  return (
-    <button className="press" aria-label={label}>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M3.5 10h13M11 4.5 16.5 10 11 15.5" />
-      </svg>
-    </button>
   );
 }

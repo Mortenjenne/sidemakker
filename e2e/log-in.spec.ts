@@ -195,6 +195,7 @@ test.describe("before the JavaScript has arrived", () => {
 
 test("works with the keyboard alone, and nothing scrolls sideways", async ({ page }) => {
   await page.goto("/laerer");
+  await expect(email(page)).toBeFocused();
   await page.keyboard.type(EMAIL);
   await page.keyboard.press("Tab");
   await page.keyboard.type(PASSWORD);

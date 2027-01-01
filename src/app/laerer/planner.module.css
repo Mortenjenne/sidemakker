@@ -1,10 +1,10 @@
 .planner {
-  --seat-button-height: 3.25rem;
+  --seat-button-height: var(--target-large);
   --seat-bar-gap: var(--space-s);
   --seat-bar-bottom: max(var(--edge), env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-m);
+  gap: var(--space-control);
   min-inline-size: 0;
   /* A name that glides past the edge must not make the page wider. */
   overflow-x: clip;
@@ -12,24 +12,75 @@
 
 .room {
   min-inline-size: 0;
-  padding: var(--space-s);
-  border: 1px solid var(--line);
-  border-radius: var(--corner);
-  background: var(--desk-surface);
 }
 
-.class {
+.caption {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-m);
-  min-inline-size: 0;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-s);
+  margin-block-end: var(--space-s);
 }
 
-.class h2 {
-  font-size: 1.125rem;
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+.caption h2 {
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
+}
+
+.caption span {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sheet {
+  --floor: var(--drawing-floor);
+  --glass: var(--drawing-window);
+  --tabletop: var(--paper);
+  --lifted: 1px 2px 3px rgb(37 56 71 / 18%);
+  display: grid;
+  justify-items: center;
+  padding: clamp(var(--space-s), 2cqw, var(--space-l));
+  background-color: var(--drawing-paper);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--line) 32%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--line) 32%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: var(--space-m) var(--space-m);
+}
+
+.sheet :global(.drawing) {
+  inline-size: min(100%, max(31rem, 100svh - 17rem));
+}
+
+.sheet :global(.model) {
+  --thick: 6px;
+  border-radius: 0;
+  box-shadow: var(--drawing-shadow);
+}
+
+.sheet :global(.daylight)::after {
+  box-shadow: none;
+}
+
+.sheet :global(.top) {
+  border-radius: var(--space-xs);
+}
+
+.sheet :global(.name)::after {
+  box-shadow: inset 0 -1px rgb(23 27 32 / 24%);
+}
+
+.sheet :global(.nobody)::after {
+  box-shadow: inset 0 0 0 1px var(--line-control);
 }
 
 /* A name that glides past a button must not catch the press. */
@@ -37,30 +88,32 @@
   pointer-events: none;
 }
 
+.toasts:global([data-sonner-toaster]) {
+  --normal-bg: var(--paper);
+  --normal-border: var(--line-control);
+  --normal-text: var(--ink);
+  --border-radius: var(--corner-control);
+  font-family: var(--font-geist-sans), var(--font-ui);
+}
+
+@container teacher-content (width < 48rem) {
+  .class {
+    display: contents;
+  }
+}
+
 @container teacher-content (min-width: 48rem) {
   .planner {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 29%);
-    gap: clamp(var(--space-m), 2vw, 2rem);
+    grid-template-columns: minmax(0, 1fr) clamp(12rem, 20cqw, 15.25rem);
+    gap: clamp(var(--space-m), 3cqw, var(--space-xl));
     align-items: start;
   }
 
-  .room {
-    padding: clamp(var(--space-m), 2.4cqw, 2.5rem);
-    background-color: var(--desk-surface);
-    background-image:
-      linear-gradient(to right, var(--desk-canvas) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--desk-canvas) 1px, transparent 1px);
-    background-size: 1rem 1rem;
-  }
-
   .class {
-    padding: var(--space-m);
-    border: 1px solid var(--line);
-    border-radius: var(--corner);
-    background: var(--desk-surface);
-  }
-
-  .class h2 {
-    order: -2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+    min-inline-size: 0;
+    margin-block-start: var(--space-xl);
   }
 }

@@ -1,52 +1,53 @@
-/* What the students can see. */
-.students .wrong {
-  color: var(--wrong);
-  font-weight: 600;
-}
-
-/* Red on yellow is hard to read. */
-.code .wrong {
-  color: #8f0d16;
+.publication {
+  padding-block: var(--space-control);
+  border-block-start: 1px solid var(--line);
 }
 
 .students {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
+  display: grid;
+  gap: var(--space-control);
 }
 
-/* The code is large enough to be read out, or written on the board. */
-.code {
-  padding: 9px 10px 10px 15px;
-  border-radius: 14px;
-  background: var(--brand);
+.students h2 {
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
 }
 
-.code p {
-  font-size: 0.8125rem;
-  font-weight: 550;
+.students p {
+  margin-block-start: var(--space-xs);
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.students .wrong {
+  color: var(--wrong);
+  font-weight: var(--weight-strong);
 }
 
 .code strong {
   display: block;
-  font:
-    650 1.5rem/1.15 ui-monospace,
-    "SF Mono",
-    Consolas,
-    monospace;
-  letter-spacing: 0.05em;
+  margin-block-start: var(--space-xs);
+  font: var(--weight-strong) 1.375rem/1.2 var(--font-code);
+  letter-spacing: 0.06em;
 }
 
-.students a {
-  padding: 10px 6px;
-  color: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
+.students button[aria-disabled="true"] {
+  cursor: progress;
 }
 
 @container teacher-content (width < 48rem) {
+  .publication {
+    order: -1;
+    padding-block: 0 var(--space-control);
+    border-block: 0 solid var(--line);
+    border-block-end-width: 1px;
+  }
+
+  .students {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
   .students :is(a, button) {
     scroll-margin-block-end: calc(
       var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)

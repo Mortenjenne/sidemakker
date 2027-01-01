@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ComponentProps } from "react";
+import { Toaster } from "sonner";
 import type { PlannerData } from "../../server/planner";
 import { teacherTexts } from "../../texts/teacher";
 import { SeatDrawing } from "../seat-drawing";
@@ -15,18 +16,14 @@ import { WaitingList } from "./waiting-list";
 type Props = PlannerData & { page: string };
 
 export function Planner({ page, ...data }: Props) {
-  const { students, room, tables, published } = data;
+  const { students, room, published } = data;
   const plan = usePlan(data, page);
   const mainButton = useRef<HTMLButtonElement>(null);
 
-  const names = new Map(students.map(({ id, name }) => [id, name]));
-  const nameAt = (seat: number) => names.get(plan.seats[seat] ?? "") ?? null;
-  const seated = tables.map((spot, i) => ({
-    ...spot,
-    names: [nameAt(i * 2), nameAt(i * 2 + 1)] as const,
-  }));
+  const seated = tablesWithNames(data, plan.seats);
   const waiting = students.filter(({ id }) => !plan.seats.includes(id));
   const isSeated = waiting.length < students.length;
+  const canPublish = isSeated && waiting.length === 0;
 
   function saveAgain() {
     // The button for this disappears now, and the keyboard needs somewhere to be.
@@ -35,34 +32,79 @@ export function Planner({ page, ...data }: Props) {
   }
 
   return (
-    <main className={styles.planner}>
-      <div className={styles.room}>
-        <SeatDrawing room={room} tables={seated} />
-      </div>
+    <>
+      <main className={styles.planner}>
+        <PlanDrawing room={room} tables={seated} />
 
-      <section className={styles.class} aria-labelledby="seat-plan-heading">
-        <h2 id="seat-plan-heading">{teacherTexts.title}</h2>
-        <Answer
-          problem={plan.problem}
-          presses={plan.presses}
-          saving={plan.saving}
-          classSize={students.length}
-          withoutSeat={waiting.length}
-          tables={seated}
-          onSaveAgain={saveAgain}
-        />
-        {isSeated && waiting.length === 0 && (
-          <Publishing
-            seats={plan.seats}
-            publishPlan={plan.publishPlan}
-            published={published}
-            hasChanged={plan.hasChanged}
-            onPublished={plan.wasPublished}
+        <div className={styles.class}>
+          <Answer
+            problem={plan.problem}
+            presses={plan.presses}
+            saving={plan.saving}
+            classSize={students.length}
+            withoutSeat={waiting.length}
+            tables={seated}
+            onSaveAgain={saveAgain}
           />
-        )}
-        {waiting.length > 0 && <WaitingList students={waiting} />}
-        <SeatButton ref={mainButton} isSeated={isSeated} onPress={plan.seatEveryone} />
-      </section>
-    </main>
+          {canPublish && (
+            <Publishing
+              seats={plan.seats}
+              publishPlan={plan.publishPlan}
+              published={published}
+              hasChanged={plan.hasChanged}
+              onPublished={plan.wasPublished}
+            />
+          )}
+          {waiting.length > 0 && <WaitingList students={waiting} />}
+          <SeatButton
+            ref={mainButton}
+            isSeated={isSeated}
+            secondary={canPublish}
+            onPress={plan.seatEveryone}
+          />
+        </div>
+      </main>
+      <PlanNotifications />
+    </>
+  );
+}
+
+function tablesWithNames({ students, tables }: PlannerData, seats: PlannerData["seats"]) {
+  const names = new Map(students.map(({ id, name }) => [id, name]));
+  const nameAt = (seat: number) => names.get(seats[seat] ?? "") ?? null;
+  return tables.map((spot, i) => ({
+    ...spot,
+    names: [nameAt(i * 2), nameAt(i * 2 + 1)] as const,
+  }));
+}
+
+const metres = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 2 });
+
+function PlanDrawing({ room, tables }: ComponentProps<typeof SeatDrawing>) {
+  const size = `${metres.format(room.width / 100)} × ${metres.format(room.depth / 100)} m`;
+  return (
+    <figure className={styles.room}>
+      <figcaption className={styles.caption}>
+        <h2>{teacherTexts.title}</h2>
+        <span>{size}</span>
+      </figcaption>
+      <div className={styles.sheet}>
+        <SeatDrawing room={room} tables={tables} />
+      </div>
+    </figure>
+  );
+}
+
+function PlanNotifications() {
+  return (
+    <Toaster
+      className={styles.toasts}
+      containerAriaLabel={teacherTexts.notifications}
+      position="bottom-right"
+      mobileOffset={{
+        bottom: "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))",
+      }}
+      visibleToasts={1}
+    />
   );
 }
