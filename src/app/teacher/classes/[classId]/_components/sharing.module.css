@@ -77,15 +77,12 @@
 /* Beside each other under the status on a phone, so the room isn't pushed further down. */
 @container teacher-content (width < 48rem) {
   .sharing {
-    grid-column: 1 / -1;
     grid-template-columns: 1fr auto;
     align-items: center;
   }
 
   /* The large button lies on top of the bottom of the page. */
   .sharing > button {
-    scroll-margin-block-end: calc(
-      var(--seat-button-height) + var(--seat-bar-gap) + var(--seat-bar-bottom) + var(--space-m)
-    );
+    scroll-margin-block-end: var(--seat-bar-clearance);
   }
 }

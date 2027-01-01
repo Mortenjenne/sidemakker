@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { classOfItsOwn } from "./made-up";
 import { scan } from "./scan";
+import { SHARED_ADDRESS } from "./teacher";
 import { expect, test, type Page } from "./test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -19,7 +20,7 @@ async function publishedClass(page: Page, name = "Copy"): Promise<void> {
   await expect(code(page)).toBeVisible();
 }
 
-test("a phone that scans the code opens the plan", async ({ page, browser, baseURL }) => {
+test("a phone that scans the code opens the plan", async ({ page, browser }) => {
   // Someone who writes another address in their request can't change where the code leads.
   const sent = { "x-forwarded-host": "evil.example", forwarded: "host=evil.example" };
   await page.route("**/teacher/classes/*", (route) =>
@@ -29,7 +30,7 @@ test("a phone that scans the code opens the plan", async ({ page, browser, baseU
   await publishedClass(page, name);
   await page.reload();
   const plan = await page.locator(".desk .name b").allTextContents();
-  const link = `${baseURL}/plan/${await shownCode(page)}`;
+  const link = `${SHARED_ADDRESS}/plan/${await shownCode(page)}`;
 
   await button(page, "Vis QR-kode").click();
   expect(await scan(page)).toBe(link);
@@ -61,7 +62,7 @@ test("a phone that scans the code opens the plan", async ({ page, browser, baseU
   await expect(view(page)).toHaveCount(0);
 });
 
-test("with a new code the old link is like any wrong code", async ({ page, request, baseURL }) => {
+test("with a new code the old link is like any wrong code", async ({ page, request }) => {
   await publishedClass(page);
   const old = await shownCode(page);
   const open = async (typed: string) => {
@@ -89,7 +90,7 @@ test("with a new code the old link is like any wrong code", async ({ page, reque
   expect((await open(old)).status).toBe(404);
   expect((await open(fresh)).status).toBe(200);
   await button(page, "Vis QR-kode").click();
-  expect(await scan(page)).toBe(`${baseURL}/plan/${fresh}`);
+  expect(await scan(page)).toBe(`${SHARED_ADDRESS}/plan/${fresh}`);
 
   // It is still the code after a reload, and after the next plan.
   await page.reload();
@@ -102,12 +103,8 @@ test("with a new code the old link is like any wrong code", async ({ page, reque
   );
 });
 
-test("if the answer is lost, I am told, and asking again gives the code that came", async ({
-  page,
-}) => {
-  await publishedClass(page);
-  const old = await shownCode(page);
-  // The server does it, but the page never hears about it.
+/** Asks for a new code. The server makes it, but the page never hears about it. Gives the code. */
+async function loseTheAnswer(page: Page): Promise<string> {
   let made = "";
   await page.route(replacing, async (route) => {
     made = (await (await route.fetch()).json()) as string;
@@ -117,8 +114,17 @@ test("if the answer is lost, I am told, and asking again gives the code that cam
   await button(page, "Lav en ny kode").click();
   await expect(question(page).getByRole("alert")).toContainText("Der kom intet svar");
   await page.unroute(replacing);
+  return made;
+}
 
-  // Without asking again, the page doesn't show a code that may be dead as if it worked.
+test("if the answer is lost, I am told, and asking again gives the code that came", async ({
+  page,
+}) => {
+  await publishedClass(page);
+  const old = await shownCode(page);
+  const made = await loseTheAnswer(page);
+
+  // Until somebody knows, the class isn't shown a code that may be dead.
   await button(page, "Annuller").click();
   await expect(page.getByText("Koden er måske skiftet")).toBeVisible();
   await expect(button(page, "Vis QR-kode")).toHaveCount(0);
@@ -129,6 +135,44 @@ test("if the answer is lost, I am told, and asking again gives the code that cam
   expect(made).not.toBe(old);
   expect(await shownCode(page)).toBe(made);
   await expect(button(page, "Vis QR-kode")).toBeVisible();
+});
+
+test("after a lost answer, a no doesn't bring the old code back, but publishing tells which it is", async ({
+  page,
+}) => {
+  await publishedClass(page);
+  const made = await loseTheAnswer(page);
+  // Logged out in the meantime, for example.
+  await page.route(replacing, (route) => route.fulfill({ status: 401, json: null }));
+  await button(page, "Lav en ny kode").click();
+  await expect(question(page).getByRole("alert")).toContainText("Koden er måske skiftet");
+  await button(page, "Annuller").click();
+  await expect(button(page, "Vis QR-kode")).toHaveCount(0);
+
+  await button(page, "Bland igen").click();
+  await button(page, "Udgiv igen").click();
+  await expect(button(page, "Vis QR-kode")).toBeVisible();
+  await expect(page.getByText("Koden er måske skiftet")).toHaveCount(0);
+  expect(await shownCode(page)).toBe(made);
+});
+
+test("a no is told, also if I have closed the question", async ({ page }) => {
+  await publishedClass(page);
+  const closed = Promise.withResolvers<void>();
+  await page.route(replacing, async (route) => {
+    await closed.promise;
+    await route.fulfill({ status: 401, json: null });
+  });
+  await button(page, "Ny kode").click();
+  await button(page, "Lav en ny kode").click();
+  await page.keyboard.press("Escape");
+  await expect(question(page)).toHaveCount(0);
+  closed.resolve();
+  await expect(page.getByText("Koden blev ikke skiftet")).toBeVisible();
+  await expect(button(page, "Vis QR-kode")).toBeVisible();
+  // Old news is gone when I ask again.
+  await button(page, "Ny kode").click();
+  await expect(page.getByText("Koden blev ikke skiftet")).toHaveCount(0);
 });
 
 test("a class that isn't published has nothing to share, and says so", async ({ page }) => {

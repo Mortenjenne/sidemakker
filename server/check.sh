@@ -24,12 +24,22 @@ login=$(curl --silent --max-time 5 "$url/laerer" || true)
 made_up=$(printf 'A%.0s' {1..43})
 [ "$(status /laerer --cookie "sidemakker=$made_up; __Host-sidemakker=$made_up")" = 401 ] || bad "a made-up key opens the teacher's page"
 
-# Where the QR codes lead. It must be this very app, or a whole class would end up somewhere else.
-shared=$(docker exec "$NAME" node -p 'process.env.APP_ADDRESS ?? ""')
+# Where the QR codes lead, read in the same way as the app does. It must be this very app, or a whole
+# class would end up somewhere else. The way there goes through other programs, so it gets more tries.
+shared=$(docker exec "$NAME" node -p '
+  const setting = (process.env.APP_ADDRESS ?? "").trim();
+  setting && (URL.canParse(setting) ? new URL(setting).origin : "wrong");
+')
+leads_here() { [ "$(curl --silent --max-time 3 "$shared/health" || true)" = "$health" ]; }
 if [ -z "$shared" ]; then
   say "APP_ADDRESS is missing from the app's settings, so there are no QR codes"
-elif [ "$(curl --silent --max-time 5 "${shared%/}/health" || true)" != "$health" ]; then
-  bad "APP_ADDRESS doesn't lead to this version of the app"
+else
+  for _ in $(seq 10); do leads_here && break; sleep 0.5; done
+  if ! leads_here; then
+    # When going back there is no version, and a wrong address is no reason to call the app dead.
+    [ -z "$version" ] || bad "APP_ADDRESS doesn't lead to this version of the app"
+    say "APP_ADDRESS doesn't lead to this version of the app"
+  fi
 fi
 
 # From inside the container, to be sure that a break-in there leads nowhere.

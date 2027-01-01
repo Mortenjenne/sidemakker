@@ -84,4 +84,9 @@
     min-inline-size: 0;
     text-align: start;
   }
+
+  /* In one piece beside the picture, also in a small window. */
+  .code {
+    font-size: clamp(1.25rem, (40vw - 4rem) / 6, 6rem);
+  }
 }

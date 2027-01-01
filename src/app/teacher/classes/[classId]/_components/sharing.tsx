@@ -18,12 +18,24 @@ type Props = {
 /** Shows the class how to open the plan, or stops a code that has spread too far. */
 export function Sharing({ classId, address, code, isPublishing, onReplaced }: Props) {
   const [open, setOpen] = useState<"big code" | "question" | null>(null);
-  const { attempt, replace } = useNewCode(classId, code, onReplaced);
+  const { isWaiting, problem, isUncertain, replace, forgetProblem } = useNewCode(
+    classId,
+    code,
+    onReplaced,
+  );
   const close = () => setOpen(null);
+
+  function ask() {
+    if (isPublishing) return;
+    forgetProblem();
+    setOpen("question");
+  }
 
   return (
     <div className={styles.sharing}>
-      {attempt === "unknown" ? (
+      {/* The question can be closed before the answer comes. */}
+      {problem && !isUncertain && <p className={styles.wrong}>{problem}</p>}
+      {isUncertain ? (
         <p className={styles.wrong}>{texts.uncertain}</p>
       ) : address === null ? (
         <p>{texts.noAddress}</p>
@@ -36,12 +48,7 @@ export function Sharing({ classId, address, code, isPublishing, onReplaced }: Pr
           {texts.show}
         </button>
       )}
-      <button
-        type="button"
-        className={styles.quiet}
-        aria-disabled={isPublishing}
-        onClick={() => !isPublishing && setOpen("question")}
-      >
+      <button type="button" className={styles.quiet} aria-disabled={isPublishing} onClick={ask}>
         {texts.newCode}
       </button>
       {open === "big code" && address !== null && (
@@ -49,7 +56,8 @@ export function Sharing({ classId, address, code, isPublishing, onReplaced }: Pr
       )}
       {open === "question" && (
         <Question
-          attempt={attempt}
+          isWaiting={isWaiting}
+          problem={problem}
           onYes={async (dialog) => {
             if (await replace()) dialog?.close();
           }}
@@ -61,15 +69,15 @@ export function Sharing({ classId, address, code, isPublishing, onReplaced }: Pr
 }
 
 type QuestionProps = {
-  attempt: ReturnType<typeof useNewCode>["attempt"];
+  isWaiting: boolean;
+  problem: string | null;
   onYes: (dialog: HTMLDialogElement | null) => void;
   onClose: () => void;
 };
 
 /** Asks first, because codes that are printed or written down stop working. */
-function Question({ attempt, onYes, onClose }: QuestionProps) {
+function Question({ isWaiting, problem, onYes, onClose }: QuestionProps) {
   const id = useId();
-  const isWaiting = attempt === "on its way";
   return (
     <dialog
       ref={openAtOnce}
@@ -82,8 +90,7 @@ function Question({ attempt, onYes, onClose }: QuestionProps) {
       <h2 id={`${id}-title`}>{texts.question}</h2>
       <p id={`${id}-text`}>{texts.consequence}</p>
       <p role="alert" className={styles.wrong}>
-        {attempt === "refused" && texts.refused}
-        {attempt === "unknown" && texts.noAnswer}
+        {problem}
       </p>
       <form method="dialog" className={styles.answers}>
         {/* First, so the keyboard starts at the answer that changes nothing. */}

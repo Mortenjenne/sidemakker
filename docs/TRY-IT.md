@@ -206,3 +206,4 @@ Not checked: a real phone and its camera, a real classroom, Safari, Firefox, a r
 Ideas that weren't built:
 
 - A button that copies the link.
+- A page that is open in another window finds out that the code was changed. It shows the old one until it is loaded again.

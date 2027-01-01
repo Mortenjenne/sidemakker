@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import type { PlannerData, Seats } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { spacedCode } from "../_lib/spaced-code";
 import styles from "./publishing.module.css";
 import { Sharing } from "./sharing";
 
@@ -27,6 +28,7 @@ type Went = Attempt["went"] | "not tried";
 
 function usePublication({ seats, publishPlan, published, hasChanged, onPublished }: Props) {
   const [code, setCode] = useState(published?.code ?? null);
+  const [timesPublished, setTimesPublished] = useState(0);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
@@ -53,6 +55,7 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     const hadFocus = document.activeElement === button.current;
     flushSync(() => {
       setCode(answer);
+      setTimesPublished((times) => times + 1);
       setAttempt({ seats, went: "well" });
     });
     onPublished(seats);
@@ -61,12 +64,12 @@ function usePublication({ seats, publishPlan, published, hasChanged, onPublished
     if (hadFocus) link.current?.focus();
   }
 
-  return { code, setCode, went, isWaiting, publish, button, link };
+  return { code, setCode, timesPublished, went, isWaiting, publish, button, link };
 }
 
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing(props: Props) {
-  const { code, setCode, went, isWaiting, publish, button, link } = usePublication(props);
+  const { code, went, isWaiting, ...publication } = usePublication(props);
   if (!props.canPublish && code === null) return null;
   return (
     <section className={styles.publication} aria-label={teacherTexts.publish}>
@@ -77,11 +80,11 @@ export function Publishing(props: Props) {
           <p className={isWrong(went) ? styles.wrong : undefined}>
             {whatStudentsSee(went, code !== null)}
           </p>
-          {code && <strong>{`${code.slice(0, 4)} ${code.slice(4)}`}</strong>}
+          {code && <strong>{spacedCode(code)}</strong>}
         </div>
         {went === "well" ? (
           <a
-            ref={link}
+            ref={publication.link}
             className="press workspace-action"
             href={`/plan/${code}`}
             target="_blank"
@@ -92,10 +95,10 @@ export function Publishing(props: Props) {
         ) : (
           props.canPublish && (
             <button
-              ref={button}
+              ref={publication.button}
               className="press workspace-action"
               aria-disabled={isWaiting}
-              onClick={publish}
+              onClick={publication.publish}
             >
               {isWaiting ? teacherTexts.publishing : whatToPress(code !== null)}
             </button>
@@ -104,11 +107,13 @@ export function Publishing(props: Props) {
       </div>
       {code && (
         <Sharing
+          // Publishing tells which code the class has, so any doubt about it is over.
+          key={publication.timesPublished}
           classId={props.classId}
           address={props.address}
           code={code}
           isPublishing={isWaiting}
-          onReplaced={setCode}
+          onReplaced={publication.setCode}
         />
       )}
     </section>

@@ -1,6 +1,7 @@
 import { encode } from "uqr";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { DeskIcon } from "../../../_components/desk-icon";
+import { spacedCode } from "../_lib/spaced-code";
 import styles from "./big-code.module.css";
 import { openAtOnce } from "./open-at-once";
 
@@ -16,12 +17,12 @@ export function BigCode({ address, code, onClose }: Props) {
       <QrCode text={link} />
       <div className={styles.words}>
         <p className={styles.link}>
-          {address.replace(/^https?:\/\//, "")}/plan/
+          {link.slice(0, -code.length).replace(/^https?:\/\//, "")}
           {/* If the link needs two lines, the code stays in one piece. */}
           <wbr />
           {code}
         </p>
-        <p className={styles.code}>{`${code.slice(0, 4)} ${code.slice(4)}`}</p>
+        <p className={styles.code}>{spacedCode(code)}</p>
       </div>
       <form method="dialog">
         <button className={styles.close} aria-label={texts.close}>
