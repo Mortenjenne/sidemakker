@@ -1,0 +1,53 @@
+.opener,
+.menu button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.opener {
+  flex: none;
+  justify-content: center;
+  inline-size: var(--target-size);
+}
+
+.menu {
+  padding: var(--space-xs);
+  border: 1px solid var(--line-control);
+  border-radius: var(--corner-control);
+  background: var(--wall);
+  color: var(--ink);
+}
+
+/* Under its button. A browser that can't do that shows it in the middle of the screen. */
+@supports (position-area: block-end) {
+  .menu {
+    inset: auto;
+    margin: 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline;
+  }
+}
+
+.menu button {
+  gap: var(--space-s);
+  white-space: nowrap;
+  padding-inline: var(--space-control);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .opener:hover,
+  .menu button:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}

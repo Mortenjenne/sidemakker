@@ -78,7 +78,7 @@ Tickets 5 to 11 are built in one go. [Building in the cloud](../docs/CLOUD.md) s
 ## Later, as headlines
 
 - **The jump:** its own window. The plane and the door. The dive. The parachutes. The landing. A calm version.
-- **Before real names:** backup and a tried restore. A separate test site. A security review. A reminder at the end of the school year.
+- **Before real names:** backup and a tried restore. A backup every night, and old ones removed after a number of days, so a deleted class really disappears from them. A separate test site. A security review. A reminder at the end of the school year.
 - **When the drawings arrive:** the real classrooms.
 
 ## Risks

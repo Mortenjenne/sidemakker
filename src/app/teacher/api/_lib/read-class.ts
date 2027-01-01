@@ -1,12 +1,12 @@
 import * as v from "valibot";
-import type { NewClass } from "../../../../server/classes";
+import type { ClassToDelete, NewClass } from "../../../../server/classes";
 import {
   LONGEST_NAME,
   MOST_STUDENTS,
   questionsAbout,
   readClassName,
 } from "../../../../names/names";
-import { StudentName } from "./fields";
+import { StudentName, Whole } from "./fields";
 import { readJson } from "./read-json";
 
 const Name = v.pipe(
@@ -26,5 +26,11 @@ const Class = v.object({
   ),
 });
 
+const ToDelete = v.object({ classId: Whole, className: Name });
+
 /** The new class in a request, or null if it can't be stored. The page has asked about the names. */
 export const readClass = (request: Request): Promise<NewClass | null> => readJson(request, Class);
+
+/** The class to delete, and the name that confirms it. Null without either. */
+export const readClassToDelete = (request: Request): Promise<ClassToDelete | null> =>
+  readJson(request, ToDelete);

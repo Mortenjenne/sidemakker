@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { Question } from "../../../_components/question";
 import type { NewCode } from "../_lib/use-new-code";
 import { BigCode } from "./big-code";
-import { openAtOnce } from "./open-at-once";
 import styles from "./sharing.module.css";
 
 const texts = teacherTexts.share;
@@ -17,7 +17,7 @@ type Props = {
 /** Shows the class how to open the plan, or stops a code that has spread too far. */
 export function Sharing({ address, code, newCode, isPublishing }: Props) {
   const [open, setOpen] = useState<"big code" | "question" | null>(null);
-  const { isWaiting, problem, isUncertain, replace, forgetProblem } = newCode;
+  const { isWaiting, problem, isUncertain, forgetProblem } = newCode;
   // Both can change which code is the right one. The question can be closed before the answer comes.
   const isBlocked = isPublishing || isWaiting;
   const close = () => setOpen(null);
@@ -55,56 +55,26 @@ export function Sharing({ address, code, newCode, isPublishing }: Props) {
       {open === "big code" && address !== null && (
         <BigCode address={address} code={code} onClose={close} />
       )}
-      {open === "question" && (
-        <Question
-          isWaiting={isWaiting}
-          problem={problem}
-          onYes={async (dialog) => {
-            if (await replace()) dialog?.close();
-          }}
-          onClose={close}
-        />
-      )}
+      {open === "question" && <NewCodeQuestion newCode={newCode} onClose={close} />}
     </div>
   );
 }
 
-type QuestionProps = {
-  isWaiting: boolean;
-  problem: string | null;
-  onYes: (dialog: HTMLDialogElement | null) => void;
-  onClose: () => void;
-};
-
 /** Asks first, because codes that are printed or written down stop working. */
-function Question({ isWaiting, problem, onYes, onClose }: QuestionProps) {
-  const id = useId();
+function NewCodeQuestion({ newCode, onClose }: { newCode: NewCode; onClose: () => void }) {
+  const { isWaiting, problem, replace } = newCode;
   return (
-    <dialog
-      ref={openAtOnce}
-      role="alertdialog"
-      className={styles.question}
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-text`}
+    <Question
+      title={texts.question}
+      consequence={<p>{texts.consequence}</p>}
+      problem={problem}
+      no={texts.cancel}
+      yes={isWaiting ? texts.replacing : texts.replace}
+      isWaiting={isWaiting}
+      onYes={async (dialog) => {
+        if (await replace()) dialog?.close();
+      }}
       onClose={onClose}
-    >
-      <h2 id={`${id}-title`}>{texts.question}</h2>
-      <p id={`${id}-text`}>{texts.consequence}</p>
-      <p role="alert" className={styles.wrong}>
-        {problem}
-      </p>
-      <form method="dialog" className={styles.answers}>
-        {/* First, so the keyboard starts at the answer that changes nothing. */}
-        <button className="press workspace-action secondary">{texts.cancel}</button>
-        <button
-          type="button"
-          className="press workspace-action"
-          aria-disabled={isWaiting}
-          onClick={({ currentTarget }) => onYes(currentTarget.closest("dialog"))}
-        >
-          {isWaiting ? texts.replacing : texts.replace}
-        </button>
-      </form>
-    </dialog>
+    />
   );
 }

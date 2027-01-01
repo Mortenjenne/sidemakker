@@ -104,6 +104,24 @@ Chosen by Claude while building, for the user to judge:
 - **When "Emma" is in the class, "Emma S" can't be added before Emma has a letter too.**
 - **A plan that leaves someone out can't be published.** The page never offered it, and now the server refuses it too, because a window that was opened earlier may not know of a new student.
 
+### Deleting a class
+
+Decided in ticket 28:
+
+- **Everything about the class goes at once:** students, rules, plans and the published plan. Nothing is only hidden, and there is no undo. The room stays, because other classes use it.
+- **The teacher confirms with the name of the class.** Without it nothing is deleted.
+- **The app says that the backups still hold the class** until the oldest ones are removed.
+
+Asked for by the user on 2027-01-01:
+
+- **The result is shown as a short message in the corner.** Only what goes wrong while the question is open is shown in the question itself.
+
+Chosen by Claude while building, for the user to judge:
+
+- **Deleting is in a small menu beside the name of the class,** on both tabs, away from what is pressed every day.
+- **Capital letters and extra spaces in the name make no difference,** because phones add them by themselves.
+- **Afterwards another class opens:** the one that was open last, or else the first in the list.
+
 ### What follows from this
 
 - The student view is read-only and must never reveal the teacher's private information, such as who should or should not sit together. That data must not be sent to the student's browser at all.

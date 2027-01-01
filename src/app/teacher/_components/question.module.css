@@ -1,0 +1,62 @@
+.question {
+  inline-size: min(26rem, 100% - 2 * var(--space-m));
+  margin: auto;
+  padding: var(--space-l);
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--wall);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.question::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.question h2 {
+  font-size: var(--text-heading-small);
+}
+
+.question p {
+  margin-block-start: var(--space-s);
+  font-size: var(--text-note);
+}
+
+.question p:empty {
+  display: none;
+}
+
+.question p.wrong {
+  color: var(--wrong);
+  font-weight: var(--weight-medium);
+}
+
+.question label {
+  display: block;
+  margin-block-start: var(--space-m);
+  font-weight: var(--weight-strong);
+}
+
+.question input {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  margin-block-start: var(--space-xs);
+  padding: var(--space-s) var(--space-control);
+  border: 1px solid var(--line-field);
+  border-radius: var(--corner-control);
+  background: var(--wall);
+  color: inherit;
+  font: inherit;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+  margin-block-start: var(--space-l);
+}
+
+.answers button[aria-disabled="true"] {
+  cursor: progress;
+}

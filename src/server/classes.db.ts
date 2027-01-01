@@ -1,10 +1,14 @@
+import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
-import { createClass, loadClasses, loadRoster } from "./classes";
+import { createClass, deleteClass, loadClasses, loadRoster } from "./classes";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
-import { loadPlanner } from "./planner";
+import { loadPlanner, saveDraft } from "./planner";
+import { publish } from "./publish";
+import { loadPublishedPlan } from "./published-plan";
+import { addStudent } from "./students";
 
 let url: string;
 let sql: postgres.Sql;
@@ -94,4 +98,117 @@ async function queriesToCreate(size: number) {
 
 test("a class takes the same number of queries with 2 or 30 students", async () => {
   expect(await queriesToCreate(30)).toBe(await queriesToCreate(2));
+});
+
+/** The tables that hold nothing about a class. A new table must be put here, or filled below. */
+const NOT_ABOUT_CLASSES = [
+  "devices",
+  "known_devices",
+  "migrations",
+  "rooms",
+  "teacher",
+  "waiting_devices",
+  "wrong_codes",
+];
+
+/** How many rows in each table hold the number of the class, or any of the words. */
+async function rowsAbout(classId: number, words: string[]): Promise<Record<string, number>> {
+  const tables = await sql<{ name: string }[]>`
+    select table_name as name from information_schema.tables
+    where table_schema = 'public' and table_type = 'BASE TABLE' order by name`;
+  const counts: [string, number][] = [];
+  for (const { name } of tables) {
+    const [row] = await sql<{ count: number }[]>`
+      select count(*)::int as count from ${sql(name)} as t
+      where to_jsonb(t)->>'class_id' = ${String(classId)}
+        or exists (select from unnest(${words}::text[]) word where strpos(to_jsonb(t)::text, word) > 0)`;
+    counts.push([name, row!.count]);
+  }
+  return Object.fromEntries(counts);
+}
+
+const planFor = (classId: number, seated: { id: string }[]) => ({
+  classId,
+  seats: Array.from({ length: 24 }, (_, i) => seated[i]?.id ?? null),
+  turn: { page: randomUUID(), number: 1 },
+});
+
+/** A class with something in every table, and the words that only it has. */
+async function fullClass(name: string, names: string[]) {
+  const classId = await create(owner, name, names);
+  if (classId === "taken") throw new Error("The name was free");
+  const { students: made } = (await loadPlanner(sql, owner, classId))!;
+  const [one, other] = made.map(({ id }) => id).toSorted();
+  await sql`
+    insert into rules (class_id, one, other, kind) values (${classId}, ${one!}, ${other!}, 'apart')`;
+  const plan = planFor(classId, made);
+  const code = (await publish(sql, owner, plan))!;
+  return { classId, plan, code, words: [name, code, ...names, ...made.map(({ id }) => id)] };
+}
+
+test("nothing about a deleted class is left in any table, and its code is like a wrong one", async () => {
+  const { classId, plan, code, words } = await fullClass("Slettes", ["Dagny", "Birk", "Tove"]);
+  const other = await fullClass("Bliver", ["Alma", "Bo"]);
+  const before = await rowsAbout(classId, words);
+  const empty = Object.keys(before).filter((table) => before[table] === 0);
+  expect(empty, "fill the new table above, or say that it isn't about a class").toEqual(
+    NOT_ABOUT_CLASSES,
+  );
+  const others = await rowsAbout(other.classId, other.words);
+  const rooms = await sql`select * from rooms`;
+
+  expect(await deleteClass(sql, owner, { classId, className: "Slettes" })).toBe(true);
+  const nothing = Object.fromEntries(Object.keys(before).map((table) => [table, 0]));
+  expect(await rowsAbout(classId, words)).toEqual(nothing);
+  expect(await loadPublishedPlan(sql, code)).toBe(await loadPublishedPlan(sql, "ABCD2345"));
+  expect(await rowsAbout(other.classId, other.words)).toEqual(others);
+  expect([...(await sql`select * from rooms`)]).toEqual([...rooms]);
+
+  // Another window that still shows the class can't bring any of it back.
+  expect(await saveDraft(sql, owner, planFor(classId, []))).toBe(false);
+  expect(await saveDraft(sql, owner, plan)).toBe(false);
+  expect(await publish(sql, owner, plan)).toBe(null);
+  expect(await addStudent(sql, owner, { classId, name: "Dagny" })).toBe(null);
+  expect(await deleteClass(sql, owner, { classId, className: "Slettes" })).toBe(null);
+  expect(await rowsAbout(classId, words)).toEqual(nothing);
+});
+
+test("a class is only deleted by its own teacher, and with its name", async () => {
+  const { classId, words } = await fullClass("Bevares", ["Liv", "Otto"]);
+  const before = await rowsAbout(classId, words);
+  for (const className of ["Bevare", "Bliver"]) {
+    expect(await deleteClass(sql, owner, { classId, className })).toBe("other name");
+  }
+  expect(await deleteClass(sql, colleague, { classId, className: "Bevares" })).toBe(null);
+  expect(await rowsAbout(classId, words)).toEqual(before);
+});
+
+test("a plan that is being saved while the class is deleted leaves nothing behind", async () => {
+  const { classId, plan, words } = await fullClass("Samtidigt væk", ["Runa", "Viggo"]);
+  await sql`delete from drafts where class_id = ${classId}`;
+  const window = postgres(url, { onnotice: () => {} });
+  let deleting: Promise<unknown> | undefined;
+  await window.begin(async (tx) => {
+    expect(await saveDraft(tx, owner, plan)).toBe(true);
+    deleting = deleteClass(sql, owner, { classId, className: "Samtidigt væk" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+  expect(await deleting).toBe(true);
+  await window.end();
+  expect(Object.entries(await rowsAbout(classId, words)).filter(([, count]) => count)).toEqual([]);
+});
+
+test("a plan that is saved just after the class was deleted leaves nothing behind either", async () => {
+  const { classId, plan, words } = await fullClass("Lige slettet", ["Saga", "Aksel"]);
+  const window = postgres(url, { onnotice: () => {} });
+  let saving: Promise<unknown> | undefined;
+  await sql.begin(async (tx) => {
+    await tx`delete from classes where id = ${classId}`;
+    // It still sees the class when it starts, and the database stops it in the end.
+    saving = saveDraft(window, owner, plan).catch(() => false);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+  expect(await saving).toBe(false);
+  await window.end();
+  expect(Object.entries(await rowsAbout(classId, words)).filter(([, count]) => count)).toEqual([]);
 });

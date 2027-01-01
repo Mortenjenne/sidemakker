@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { expect, test, type Page } from "./test";
 import { classOfItsOwn } from "./made-up";
 
@@ -70,26 +71,21 @@ test("works with the keyboard alone, and the button stays where it is", async ({
   hasTouch,
 }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Klasser", exact: true })).toBeFocused();
+  const tabTo = async (control: Locator) => {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+  };
+  await tabTo(page.getByRole("button", { name: "Klasser", exact: true }));
   if (!hasTouch) await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Log ud" })).toBeFocused();
+  await tabTo(page.getByRole("button", { name: "Log ud" }));
   if (!hasTouch) {
     const links = page.getByRole("navigation", { name: "Klasser" }).getByRole("link");
-    for (const link of await links.all()) {
-      await page.keyboard.press("Tab");
-      await expect(link).toBeFocused();
-    }
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Ny klasse" })).toBeFocused();
+    for (const link of await links.all()) await tabTo(link);
+    await tabTo(page.getByRole("link", { name: "Ny klasse" }));
   }
-  for (const name of ["Plan", "Elever"]) {
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name, exact: true })).toBeFocused();
-  }
-  await page.keyboard.press("Tab");
-  await expect(button(page)).toBeFocused();
+  await tabTo(page.getByRole("button", { name: "Mere om Copy" }));
+  for (const name of ["Plan", "Elever"]) await tabTo(page.getByRole("link", { name, exact: true }));
+  await tabTo(button(page));
   const before = await button(page).boundingBox();
   await page.keyboard.press("Enter");
   await expect(seated(page)).toHaveCount(24);

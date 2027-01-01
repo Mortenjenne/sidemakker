@@ -207,3 +207,15 @@ Ideas that weren't built:
 
 - A button that copies the link.
 - A page that is open in another window finds out that the code was changed. It shows the old one until it is loaded again.
+
+## Ticket 28: delete a class
+
+Use made-up names only. Run `pnpm build` first. This can't be undone, so make a class for it.
+
+1. Publish the class, and keep its student page open. Open the class in another window too.
+2. Press the three dots beside its name, and "Slet klassen". Write a wrong name: nothing is deleted.
+3. Write the right name. Another class opens, and a message says that the first one is deleted.
+4. Load the student page again. The code is now like any wrong code.
+5. Press "Giv alle en plads" in the other window. It says that the plan wasn't saved.
+
+Not checked: a real phone, Safari, Firefox, a real screen reader and the real server.

@@ -110,6 +110,10 @@ function withoutLetter(name: string): string[] {
 /** Two names are alike however they are written. */
 const key = (name: string) => name.toLocaleLowerCase("da");
 
+/** True if the teacher wrote the name of that class. Capital letters make no difference. */
+export const isSameClassName = (typed: string, name: string) =>
+  key(readClassName(typed)) === key(readClassName(name));
+
 /** True if `other` is the same name as `name` without the letter at the end, if it has one. */
 export const isSameWithoutLetter = (name: string, other: string) =>
   key(withoutLetter(name).join(" ")) === key(other);
