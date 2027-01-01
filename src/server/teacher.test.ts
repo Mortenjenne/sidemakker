@@ -1,11 +1,15 @@
 import { NextRequest } from "next/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import { POST as logIn } from "../app/teacher/login/check/route";
+import { GET as showLogin } from "../app/teacher/login/route";
 import { POST as sendCode } from "../app/teacher/login/code/route";
 import { POST as save } from "../app/teacher/api/save-plan/route";
 import { POST as logOut } from "../app/teacher/logout/route";
 import { proxy } from "../proxy";
 import config from "../../next.config";
+
+// The email that was typed before. Next.js only gives cookies while it runs.
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 
 // Nobody listens there, so this is a database that doesn't answer.
 vi.stubEnv("DATABASE_URL", "postgres://nobody@127.0.0.1:1/nothing");
@@ -43,6 +47,12 @@ test("a form sent from another site can't log anyone in or out", async () => {
   expect((await logIn(unknown)).status).toBe(403);
 });
 
+/** What the door passes on to the login page, which is shown instead. */
+function toldByDoor({ headers }: Response) {
+  expect(headers.get("x-middleware-rewrite")).toBe("https://app.test/teacher/login");
+  return headers.get("x-middleware-request-x-from-the-door");
+}
+
 test("when the database doesn't answer nobody gets in, and is told so", async () => {
   const body = form({ email: EMAIL, password: PASSWORD, to: "/teacher/classes/2" });
   const answer = await logIn(sent("/teacher/login/check", {}, body));
@@ -58,9 +68,7 @@ test("when the database doesn't answer nobody gets in, and is told so", async ()
   const headers = { cookie: `__Host-sidemakker=${KEY}` };
   const page = await proxy(new NextRequest("https://app.test/teacher/classes/2", { headers }));
   expect(page.status).toBe(503);
-  expect(page.headers.get("x-middleware-rewrite")).toBe(
-    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2&problem=failed",
-  );
+  expect(toldByDoor(page)).toBe("to=%2Fteacher%2Fclasses%2F2&problem=failed");
   const logged = JSON.stringify(log.mock.calls);
   expect(logged).toContain("ECONNREFUSED");
   for (const secret of [EMAIL, PASSWORD, KEY, "127.0.0.1"]) expect(logged).not.toContain(secret);
@@ -122,9 +130,7 @@ test("a form that is far too large is never read", async () => {
 test("without a login the door shows the login page, and refuses everything that is sent", async () => {
   const page = await proxy(new NextRequest("https://app.test/teacher/classes/2"));
   expect(page.status).toBe(401);
-  expect(page.headers.get("x-middleware-rewrite")).toBe(
-    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2",
-  );
+  expect(toldByDoor(page)).toBe("to=%2Fteacher%2Fclasses%2F2");
   expect((await proxy(sent("/teacher/api/save-plan", { cookie: "" }))).status).toBe(401);
 });
 
@@ -132,11 +138,28 @@ test("the addresses from before still ask for a login, and lead on to the same p
   // The server's own check asks for the old one, whichever version is running.
   const page = await proxy(new NextRequest("https://app.test/laerer?klasse=2&fane=elever"));
   expect(page.status).toBe(401);
-  expect(page.headers.get("x-middleware-rewrite")).toBe(
-    "https://app.test/teacher/login?to=%2Fteacher%2Fclasses%2F2%2Fstudents",
-  );
+  expect(toldByDoor(page)).toBe("to=%2Fteacher%2Fclasses%2F2%2Fstudents");
   const odd = await proxy(new NextRequest("https://app.test/laerer?klasse=//evil.test"));
-  expect(odd.headers.get("x-middleware-rewrite")).toBe(
-    "https://app.test/teacher/login?to=%2Fteacher",
+  expect(toldByDoor(odd)).toBe("to=%2Fteacher");
+});
+
+const show = (told: string, cookie = "") =>
+  showLogin(new Request("https://app.test/", { headers: { "x-from-the-door": told, cookie } }));
+
+test("the login page is finished HTML without any script, and remembers the page asked for", async () => {
+  const page = await show("to=%2Fteacher%2Fclasses%2F2&problem=wrong");
+  expect(page.status).toBe(401);
+  expect(page.headers.get("cache-control")).toBe("no-store");
+  const html = await page.text();
+  expect(html).toContain('<input type="hidden" name="to" value="/teacher/classes/2"/>');
+  expect(html).toContain("passer ikke sammen");
+  expect(html).not.toContain("<script");
+
+  expect((await show("problem=failed")).status).toBe(503);
+  // Anyone can send the header themselves.
+  const odd = await (await show("to=%2F%2Fevil.test&problem=%3Cscript%3E")).text();
+  expect(odd).not.toMatch(/evil|<script|<p role="alert"/);
+  expect(await (await show("", `__Host-sidemakker-waiting=${KEY}`)).text()).toContain(
+    "Er det dig?",
   );
 });

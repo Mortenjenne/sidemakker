@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   CHECK_CODE,
   CHECK_PASSWORD,
+  FROM_THE_DOOR,
   LOGIN,
   LOGOUT,
   newAddressFor,
@@ -36,10 +37,16 @@ export async function proxy(request: NextRequest) {
   if (!isRead) return new NextResponse(null, { status, headers });
   const login = request.nextUrl.clone();
   login.pathname = LOGIN;
+  login.search = "";
   const problem = teacher === "failed" ? "failed" : searchParams.get("problem");
-  // The page that was asked for, so the login can lead on to it.
-  login.search = new URLSearchParams({ to: page, ...(problem && { problem }) }).toString();
-  return NextResponse.rewrite(login, { status, headers });
+  // The page that was asked for, so the login can lead on to it. In a header, because Next.js shows a
+  // route the address that the browser asked for, and not this one.
+  const forLogin = new Headers(request.headers);
+  forLogin.set(
+    FROM_THE_DOOR,
+    new URLSearchParams({ to: page, ...(problem && { problem }) }).toString(),
+  );
+  return NextResponse.rewrite(login, { status, headers, request: { headers: forLogin } });
 }
 
 // Next.js reads this without running it, so the addresses have to be written out.

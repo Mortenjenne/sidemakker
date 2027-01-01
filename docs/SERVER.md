@@ -68,6 +68,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    - sends requests on to the app's address on port 3000, with HTTPS on the outside
    - sets `X-Forwarded-For` to the caller's address and replaces whatever came along. The limits on guessing trust that address
    - replaces `X-Forwarded-Host` with the app's own name. Next.js trusts it when a form is sent
+   - packs what it sends, because the app doesn't. In Caddy that is the line `encode zstd gzip`
    - refuses requests larger than 1 MB
    - limits how many one address can send at once. In Caddy that takes an extra module
    - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too. In Caddy, `handle_errors` isn't enough, because a connection that is cut off is logged anyway: a `filter` on the log must also take them out of `request>uri` and the `Referer`

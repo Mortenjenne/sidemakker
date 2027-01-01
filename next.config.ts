@@ -40,6 +40,9 @@ const config: NextConfig = {
   // Everything the app needs in one folder, which goes into the container as it is.
   output: "standalone",
   poweredByHeader: false,
+  // Packing every answer took a large part of the app's time. The web server in front does it
+  // faster: see docs/SERVER.md.
+  compress: false,
   // The rules for agents are in CLAUDE.md, so Next.js must not write any of its own.
   agentRules: false,
   // We have no pictures to shrink, and this part of Next.js would write class codes in the log.

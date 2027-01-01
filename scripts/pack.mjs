@@ -10,6 +10,12 @@ for (const file of readdirSync(to)) if (file.startsWith(".env")) rmSync(join(to,
 
 cpSync(join(from, ".next/static"), join(to, ".next/static"), { recursive: true });
 
+// For the login page, which Next.js doesn't make.
+cpSync(
+  join(from, "node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"),
+  join(to, "public/geist.woff2"),
+);
+
 // What it takes to bring the database up to date, to make the teacher's account and to measure.
 cpSync(join(from, "db/migrations"), join(to, "db/migrations"), { recursive: true });
 for (const file of [

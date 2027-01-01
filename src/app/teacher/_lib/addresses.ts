@@ -9,6 +9,8 @@ export const CREATE_CLASS = `${TEACHER}/api/create-class`;
 export const LOGIN = `${TEACHER}/login`;
 export const CHECK_PASSWORD = `${LOGIN}/check`;
 export const CHECK_CODE = `${LOGIN}/code`;
+/** The header with what the door tells the login page. Anyone can send one, so it is only text. */
+export const FROM_THE_DOOR = "x-from-the-door";
 export const LOGOUT = `${TEACHER}/logout`;
 
 /** The names of the cookies that remember how the teacher left the page. */

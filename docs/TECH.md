@@ -129,6 +129,23 @@ Tried in containers on the development computer on 2027-01-01, to see what sets 
 
 So the processor sets the limit, not the database, and one app can't use more than about one core. A version that has just started is also slower at first: 160 ms in the student page's first round and 50 ms in its third.
 
+**Made faster on 2027-01-01, for ticket 61.** Measured on the server that day, the start page, the login page and the student page were all too slow: up to 927 ms for the login page. The time went to three things, and each was tried alone before it was kept:
+
+- **Next.js packed every answer with gzip,** on the one processor the app has. That is switched off, and the web server in front does it instead. The measurement from the server asks the app directly, so the web server's own packing is not part of those numbers.
+- **The login page was made by Next.js's page system,** which takes three times as long, though the page needs no script. It is a route with finished HTML now, like the student page.
+- **The same plan was drawn again for every student.** A finished student page is now used again for up to a minute, but only for exactly the same plan. The database is still asked every time, so an old or deleted plan is never shown.
+
+Tried in containers with half a core, a little less than the server seems to give, 30 at once, 95% within, in three rounds:
+
+| Page         | Before             | After            |
+| ------------ | ------------------ | ---------------- |
+| Start page   | 282, 133, 170 ms   | 47, 33, 67 ms    |
+| Health check | 230, 339, 249 ms   | 150, 137, 59 ms  |
+| Login page   | 1128, 832, 1118 ms | 152, 246, 151 ms |
+| Student page | 435, 353, 341 ms   | 140, 55, 64 ms   |
+
+The server itself has the last word. Other apps share its processor, so single rounds can still be slow.
+
 The show is the biggest risk. The prototype ran at about 30 frames per second on the development computer, so it must be tried on the real classroom computer early.
 
 ### Why an earlier project was slow
@@ -149,7 +166,7 @@ Its busiest page had calls of about 4.5 seconds and one report took 8 to 10, whi
 - **Dragging shows at once** and is saved when the student or table is dropped. If saving fails, the teacher is told and nothing is lost.
 - **Every column we search by has an index**, including links between tables. A test checks it.
 - **Only the needed columns are read.** No "fetch everything and filter afterwards".
-- **No cache to begin with.** One indexed row is already fast, and a cache can show an old plan.
+- **No cache that can show an old plan.** The database is asked every time. Only the drawing of exactly the same plan is used again, for a minute (`src/app/_lib/recent.ts`).
 
 ## How we build it
 

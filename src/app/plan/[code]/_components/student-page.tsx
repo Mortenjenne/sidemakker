@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import type { PublishedPlan } from "../../../../server/published-plan";
 import { texts } from "../../../../texts";
+import { Document } from "../../../_components/document";
 import { Room } from "../../../_components/room";
 import { SeatDrawing } from "../../../_components/seat-drawing";
 import { listNames } from "../_lib/list-names";
@@ -8,7 +8,7 @@ import { styles } from "./styles";
 
 export function StudentPage({ plan }: { plan: PublishedPlan }) {
   return (
-    <Document title={texts.plan.title}>
+    <Document title={texts.plan.title} styles={styles}>
       <div className="plan">
         <header>
           <p className="brand">{texts.name}</p>
@@ -43,7 +43,7 @@ export function StudentPage({ plan }: { plan: PublishedPlan }) {
 export function MessagePage({ about }: { about: "none" | "busy" | "failed" }) {
   const { title, text } = texts.plan[about];
   return (
-    <Document title={title}>
+    <Document title={title} styles={styles}>
       <Room title={title}>
         <p>{text}</p>
         {about === "none" ? (
@@ -57,22 +57,5 @@ export function MessagePage({ about }: { about: "none" | "busy" | "failed" }) {
         )}
       </Room>
     </Document>
-  );
-}
-
-function Document({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <html lang={texts.language}>
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#f4f5f6" />
-        <title>{`${title} · ${texts.name}`}</title>
-        <link rel="icon" href="/icon.svg" />
-        <style dangerouslySetInnerHTML={{ __html: styles }} />
-      </head>
-      <body>{children}</body>
-    </html>
   );
 }
