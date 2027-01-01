@@ -14,7 +14,8 @@ SUBNET=$RANGE.0/24
 ADDRESS=$RANGE.10
 
 # Two files with settings, readable only by whoever runs these scripts.
-# The app: DATABASE_URL and STUDENT_DATABASE_URL.
+# The app: DATABASE_URL, STUDENT_DATABASE_URL and PHONE_PASSWORD. The last one is random, such as from
+# "openssl rand -hex 32". Without it nobody can log in on a new device. Keep a copy of it somewhere else.
 APP_SETTINGS=/etc/sidemakker/app
 # Only for changing the database: DATABASE_URL of the user who owns the tables.
 MIGRATE_SETTINGS=/etc/sidemakker/migrate

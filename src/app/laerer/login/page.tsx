@@ -1,83 +1,111 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { TYPED_EMAIL } from "../../../server/teacher";
+import { cookies, headers } from "next/headers";
+import { isWaiting, TYPED_EMAIL } from "../../../server/teacher";
 import { texts } from "../../../texts";
 import { Room } from "../../room";
-import { isClassNumber, PROBLEMS, STUDENTS_TAB } from "../teacher-page";
+import { type Problem, PROBLEMS } from "../teacher-page";
+import { Arrow, boxWith, Desk, type OnTheWay } from "./desk";
 import styles from "./login.module.css";
 
 export const metadata: Metadata = { title: `${texts.login.enter} · ${texts.name}` };
 
+/** These are about a code. Without the cookie that waits for one, it has been too long. */
+const ABOUT_CODES: (Problem | undefined)[] = ["digits", "code", "pause"];
+
+type Step = { to: OnTheWay; problem: Problem | undefined };
+
 /**
  * Shown by the door instead of the page that was asked for: the teacher's desk, in front of the
- * class. An ordinary form without any script, so the password goes straight to the server.
+ * class. Ordinary forms without any script, so the password goes straight to the server. On a new
+ * device the code from the phone is asked for afterwards, on the same desk.
  */
 export default async function LoginPage({ searchParams }: PageProps<"/laerer/login">) {
   const { klasse, fane, problem: sent } = await searchParams;
+  const to = { klasse, fane };
   const problem = PROBLEMS.find((known) => known === sent);
-  const email = (await cookies()).get(TYPED_EMAIL)?.value ?? "";
-  // The stylesheet asks for a placeholder that nobody sees, to know if a box is empty.
-  const box = {
-    placeholder: " ",
-    "aria-invalid": problem !== undefined,
-    "aria-describedby": "help",
-  };
+  const needsCode = isWaiting(await headers());
   return (
     <div className={styles.login}>
-      <Room title={texts.login.title}>
-        {/* The browser's own messages are in the computer's language, so we give ours instead. */}
-        <form method="post" action="/laerer/login/check" noValidate>
-          {isClassNumber(klasse) && <input type="hidden" name="klasse" value={klasse} />}
-          {fane === STUDENTS_TAB && <input type="hidden" name="fane" value={fane} />}
-          <div className={problem === "wrong" ? `${styles.desk} ${styles.refused}` : styles.desk}>
-            <div className={styles.line}>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                defaultValue={email}
-                autoFocus={!email}
-                {...box}
-              />
-              <label htmlFor="email">{texts.login.email}</label>
-            </div>
-            <div className={styles.line}>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                autoFocus={Boolean(email)}
-                enterKeyHint="go"
-                {...box}
-              />
-              <label htmlFor="password">{texts.login.password}</label>
-              <Arrow />
-            </div>
-          </div>
-          <Help problem={problem} />
-        </form>
+      <Room title={needsCode ? texts.login.confirm.title : texts.login.title}>
+        {needsCode ? (
+          <CodeStep to={to} problem={problem} />
+        ) : (
+          <PasswordStep to={to} problem={ABOUT_CODES.includes(problem) ? "late" : problem} />
+        )}
       </Room>
     </div>
   );
 }
 
-function Help({ problem }: { problem: (typeof PROBLEMS)[number] | undefined }) {
+async function PasswordStep({ to, problem }: Step) {
+  const email = (await cookies()).get(TYPED_EMAIL)?.value ?? "";
+  const box = boxWith(problem);
   return (
-    <div id="help" className={styles.help}>
-      {problem ? <p role="alert">{texts.login[problem]}</p> : <p>{texts.login.hint}</p>}
-    </div>
+    <Desk
+      action="/laerer/login/check"
+      to={to}
+      isRefused={problem === "wrong"}
+      problem={problem}
+      hint={texts.login.hint}
+    >
+      <div className={styles.line}>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          defaultValue={email}
+          autoFocus={!email}
+          {...box}
+        />
+        <label htmlFor="email">{texts.login.email}</label>
+      </div>
+      <div className={styles.line}>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          autoFocus={Boolean(email)}
+          enterKeyHint="go"
+          {...box}
+        />
+        <label htmlFor="password">{texts.login.password}</label>
+        <Arrow label={texts.login.enter} />
+      </div>
+    </Desk>
   );
 }
 
-/** Sends the form. */
-function Arrow() {
+function CodeStep({ to, problem }: Step) {
+  const { confirm } = texts.login;
   return (
-    <button className="press" aria-label={texts.login.enter}>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M3.5 10h13M11 4.5 16.5 10 11 15.5" />
-      </svg>
-    </button>
+    <Desk
+      action="/laerer/login/code"
+      to={to}
+      isRefused={problem === "code"}
+      problem={problem}
+      hint={confirm.hint}
+      below={
+        // After the arrow, because Enter presses the first button in the form.
+        <button className={styles.again} name="again" value="yes">
+          {confirm.again}
+        </button>
+      }
+    >
+      <div className={styles.line}>
+        <input
+          id="code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          enterKeyHint="go"
+          {...boxWith(problem)}
+        />
+        <label htmlFor="code">{confirm.code}</label>
+        <Arrow label={confirm.enter} />
+      </div>
+    </Desk>
   );
 }

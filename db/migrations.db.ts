@@ -90,7 +90,7 @@ test("the version before this one can still log someone in and set a new passwor
 test("going back also works when this version made the first account", async () => {
   const old = await beforeOwners("sidemakker_first_account_test");
   await migrate(old);
-  await setTeacher(old, "laerer@example.com", "en lang kode kun til test");
+  await setTeacher(old, "laerer@example.com", "en lang kode kun til test", null);
   await commandBefore(old, "laerer@example.com");
   expect([...(await old`select id, email from teacher`)]).toEqual([
     { id: 1, email: "laerer@example.com" },
@@ -102,7 +102,9 @@ test("a first account that was made by the version before still gets the classes
   const old = await beforeOwners("sidemakker_forward_again_test");
   await migrate(old);
   await commandBefore(old, "laerer@example.com");
-  expect(await setTeacher(old, "laerer@example.com", "en lang kode kun til test")).toBe("changed");
+  expect(await setTeacher(old, "laerer@example.com", "en lang kode kun til test", null)).toBe(
+    "changed",
+  );
   expect([...(await old`select distinct teacher_id as id from classes`)]).toEqual([{ id: 1 }]);
   await old.end();
 });

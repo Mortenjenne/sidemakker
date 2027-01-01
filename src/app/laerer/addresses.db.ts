@@ -4,9 +4,9 @@ import { join } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { freshDatabase } from "../../../scripts/fresh-database.mjs";
-import { setTeacher } from "../../../scripts/teacher.mjs";
 import { database } from "../../server/database";
-import { findTeacher, logIn, logOut } from "../../server/login";
+import { findTeacher, logOut } from "../../server/login";
+import { codeAt, logInWithCode, newTeacher } from "../../server/new-teacher";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({
@@ -21,6 +21,7 @@ const PASSWORD = "en lang sætning på dansk";
 const OPEN = [
   "health/route.ts",
   "laerer/login/check/route.ts",
+  "laerer/login/code/route.ts",
   "laerer/login/page.tsx",
   "laerer/logout/route.ts",
   "page.tsx",
@@ -48,13 +49,10 @@ beforeAll(async () => {
   const url = await freshDatabase("sidemakker_addresses_test");
   vi.stubEnv("DATABASE_URL", url);
   sql = postgres(url, { onnotice: () => {} });
-  await setTeacher(sql, EMAIL, PASSWORD);
-  await setTeacher(sql, COLLEAGUE, PASSWORD);
-  const logInFrom = async (caller: string, email = EMAIL) => {
-    const answer = await logIn(sql, { email, password: PASSWORD }, caller);
-    if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
-    return answer.key;
-  };
+  await newTeacher(sql, EMAIL, PASSWORD);
+  await newTeacher(sql, COLLEAGUE, PASSWORD);
+  const logInFrom = async (caller: string, email = EMAIL) =>
+    (await logInWithCode(sql, { email, password: PASSWORD }, caller)).key;
   old = await logInFrom("old");
   await logOut(sql, old);
   newest = await logInFrom("newest");
@@ -151,33 +149,88 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
   },
 );
 
-test("the form gives a cookie that only this address gets, and that no script can read", async () => {
-  const { POST: send } = await import("./login/check/route");
-  const headers = headersWith(null);
-  const body = new URLSearchParams({ email: EMAIL, password: PASSWORD, klasse: "2" }).toString();
+type Send = (request: Request) => Promise<Response>;
+
+/** Sends a form as a browser does, with the cookies it has. Gives its cookies afterwards. */
+async function fill(send: Send, fields: Record<string, string>, cookies: Record<string, string>) {
+  const body = new URLSearchParams(fields).toString();
+  const cookie = Object.entries(cookies).map((pair) => pair.join("="));
+  const headers = new Headers({ host: "app.test", origin: "https://app.test" });
+  headers.set("cookie", cookie.join("; "));
   headers.set("content-length", String(body.length));
   const answer = await send(new Request("https://app.test/", { method: "POST", headers, body }));
-  expect(answer.headers.get("location")).toBe("/laerer?klasse=2");
-  const [key, typed] = answer.headers.getSetCookie();
-  expect(typed).toContain("sidemakker-typed=; Max-Age=0;");
-  expect(key).toMatch(
-    /^__Host-sidemakker=[\w-]{43}; Max-Age=34560000; Path=\/; HttpOnly; SameSite=Lax; Secure$/,
+  const given = answer.headers.getSetCookie();
+  const pairs = given.map((text) => /^([^=]+)=([^;]*)/.exec(text)!.slice(1, 3));
+  const all = Object.entries({ ...cookies, ...Object.fromEntries(pairs) });
+  return {
+    to: answer.headers.get("location"),
+    given,
+    cookies: Object.fromEntries(all.filter(([, value]) => value)) as Record<string, string>,
+  };
+}
+const password = { email: EMAIL, password: PASSWORD, klasse: "2" };
+const LOGIN = "__Host-sidemakker";
+const KNOWN = "__Host-sidemakker-known";
+const WAITING = "__Host-sidemakker-waiting";
+
+test("the forms give cookies that only this address gets, and that no script can read", async () => {
+  const { POST: sendPassword } = await import("./login/check/route");
+  const { POST: sendCode } = await import("./login/code/route");
+  await sql`update teacher set last_step = 0`;
+  const first = await fill(sendPassword, password, {});
+  expect(first.to).toBe("/laerer?klasse=2");
+  expect(Object.keys(first.cookies)).toEqual([WAITING]);
+  expect(first.given[0]).toMatch(
+    /^__Host-sidemakker-waiting=[\w-]{43}; Max-Age=600; Path=\/; HttpOnly; SameSite=Lax; Secure$/,
   );
+  expect(first.given[1]).toContain("sidemakker-typed=; Max-Age=0;");
+
+  // People write the code as the phone shows it, with a space in the middle.
+  const code = codeAt().replace(/^.../, "$& ");
+  const second = await fill(sendCode, { code, klasse: "2", fane: "elever" }, first.cookies);
+  expect(second.to).toBe("/laerer?klasse=2&fane=elever");
+  expect(Object.keys(second.cookies)).toEqual([LOGIN, KNOWN]);
+  for (const cookie of second.given.slice(0, 2)) {
+    expect(cookie).toMatch(
+      /=[\w-]{43}; Max-Age=34560000; Path=\/; HttpOnly; SameSite=Lax; Secure$/,
+    );
+  }
+  expect(await findTeacher(sql, second.cookies[LOGIN]!)).not.toBe(null);
+
+  // On a known device the password is enough, and the login it had is taken away.
+  const again = await fill(sendPassword, password, second.cookies);
+  expect(Object.keys(again.cookies)).toEqual([LOGIN, KNOWN]);
+  expect(again.cookies[KNOWN]).toBe(second.cookies[KNOWN]);
+  expect(await findTeacher(sql, second.cookies[LOGIN]!)).toBe(null);
+  expect(await findTeacher(sql, again.cookies[LOGIN]!)).not.toBe(null);
 });
 
-test("logging in again on the same device takes its old key away", async () => {
-  const { POST: send } = await import("./login/check/route");
-  const logInWith = async (key: string | null) => {
-    const headers = headersWith(key);
-    const body = new URLSearchParams({ email: EMAIL, password: PASSWORD }).toString();
-    headers.set("content-length", String(body.length));
-    const answer = await send(new Request("https://app.test/", { method: "POST", headers, body }));
-    return /^__Host-sidemakker=([^;]+)/.exec(answer.headers.getSetCookie()[0]!)![1]!;
-  };
-  const first = await logInWith(null);
-  const second = await logInWith(first);
-  expect(await findTeacher(sql, first)).toBe(null);
-  expect(await findTeacher(sql, second)).not.toBe(null);
+test("the form for the code says what is wrong, and only counts what could be a code", async () => {
+  const { POST: sendPassword } = await import("./login/check/route");
+  const { POST: sendCode } = await import("./login/code/route");
+  const { cookies } = await fill(sendPassword, password, {});
+  for (const code of ["", "12345", "1234567", "abcdef"]) {
+    const answer = await fill(sendCode, { code }, cookies);
+    expect(answer.to, code).toBe("/laerer?problem=digits");
+    expect(answer.cookies).toEqual(cookies);
+  }
+  expect([...(await sql`select * from wrong_codes`)]).toEqual([]);
+
+  // This one is right, but a newer one has been used.
+  await sql`update teacher set last_step = 2000000000`;
+  for (let i = 0; i < 5; i++) {
+    const answer = await fill(sendCode, { code: codeAt(), klasse: "2" }, cookies);
+    expect(answer.to).toBe("/laerer?klasse=2&problem=code");
+  }
+  await sql`update teacher set last_step = 0`;
+  expect((await fill(sendCode, { code: codeAt() }, cookies)).to).toBe("/laerer?problem=pause");
+
+  // Starting over, or coming too late, asks for the password again.
+  const back = await fill(sendCode, { again: "yes", klasse: "2" }, cookies);
+  expect(back).toMatchObject({ to: "/laerer?klasse=2", cookies: {} });
+  const late = await fill(sendCode, { code: codeAt() }, { [WAITING]: "A".repeat(43) });
+  expect(late).toMatchObject({ to: "/laerer?problem=late", cookies: {} });
+  expect((await fill(sendCode, { code: codeAt() }, {})).to).toBe("/laerer?problem=late");
 });
 
 test("there is no other way in: a server action can be called through any page", async () => {

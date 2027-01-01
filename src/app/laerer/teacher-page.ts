@@ -1,5 +1,16 @@
 /** Why the teacher isn't logged in yet, as it stands in the address. */
-export const PROBLEMS = ["empty", "wrong", "busy", "failed"] as const;
+export const PROBLEMS = [
+  "empty",
+  "wrong",
+  "busy",
+  "failed",
+  // About the code, and the phone that shows it.
+  "phone",
+  "digits",
+  "code",
+  "pause",
+  "late",
+] as const;
 export type Problem = (typeof PROBLEMS)[number];
 
 /** The number of a class in an address. Longer ones than this don't fit in the database. */

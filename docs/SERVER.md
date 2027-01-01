@@ -83,15 +83,15 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 
 **The teachers' accounts**
 
-There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as five random words. Don't use a sentence that others know. The password isn't shown while you type:
+There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as five random words. Don't use a sentence that others know. The password isn't shown while you type. Then it shows a QR code to scan with an authenticator app, such as Apple's Passwords, and asks for the six digits that the app shows:
 
 ```sh
 docker exec -it sidemakker node scripts/teacher.mjs
 ```
 
-Run it once for each teacher. The first account gets the made-up classes, and each teacher only sees their own. With an email that has an account already, the same command sets a new password, for example when the old one is forgotten or someone else has seen it. That teacher's devices then have to log in again. The command tells which of the two it did, so a misspelled email is noticed.
+Run it once for each teacher. The first account gets the made-up classes, and each teacher only sees their own. With an email that has an account already, the same command sets a new password, for example when the old one is forgotten or someone else has seen it, or connects another phone when the old one is lost. Press Enter at the password to keep it. That teacher's devices then have to log in again, with a code. Clear the window afterwards, because the QR code can still be scanned there. The command tells which of the two it did, so a misspelled email is noticed.
 
-If an account was made while an older version was back, run the command once more with the same email before you make another account. Otherwise it has no classes.
+If an account was made while an older version was back, run the command once more with the same email before you make another account. Otherwise it has no classes. The same goes for a new password that was set while an older version was back: that version doesn't know about the devices that are remembered, so it can't forget them.
 
 A new email is always a new account, and never closes the old one. If someone has seen a password, set a new one with the same email. Check the email of the very first account well, because it gets the classes and there is no command yet for moving them.
 
@@ -100,6 +100,14 @@ A new email is always a new account, and never closes the old one. If someone ha
 1. Let the version with the login go live, and make the account at once. Until then nobody can open the teacher's page. Students notice nothing.
 2. Then copy the new `check.sh` to the server. Not before: it would say no to the old version if that one had to come back.
 3. Keep `TEACHER_PASSWORD` in the app's settings until one more version is live. The old version needs it if it comes back.
+
+**When the login starts to ask for a code (once)**
+
+1. Before the version goes live, add `PHONE_PASSWORD` to the app's settings. Make it with `openssl rand -hex 32`, and keep a copy together with the backup's key. Without it no phone can be connected. The version that is live doesn't mind it.
+2. Let the version go live. Every device is logged out, and nobody can log in until their phone is connected. Students notice nothing.
+3. Run the command under "The teachers' accounts" at once for each teacher, with the email they have. Press Enter to keep the password, and scan the QR code.
+
+If `PHONE_PASSWORD` is lost or changed, every phone must be connected again in the same way.
 
 **Then**
 
@@ -113,12 +121,13 @@ Go through all of this guide once more, also what can wait while the classes are
 
 ## If something is wrong
 
-| What                            | Do this                                                                                                                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                                                       |
-| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teachers' accounts"                                   |
-| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher |
-| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                           |
-| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                        |
+| What                            | Do this                                                                                                                                                                                                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                                                                                                                                 |
+| The teacher can't log in        | If it says that many passwords are being tried, use a device that is known already, use mobile data or wait. After too many wrong codes, wait 15 minutes. Otherwise set a new password or connect the phone again with the command under "The teachers' accounts" |
+| No code is right                | The server's clock may be wrong. `timedatectl` shows it. The command under "The teachers' accounts" says how far apart it is from the phone's                                                                                                                     |
+| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher Before ticket 23, no codes are asked for.                                 |
+| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                                                                                                     |
+| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                                                                                                  |
 
 A change to the database must also work with the version before it, because that is the one that comes back. So first add, and remove only in a later version.

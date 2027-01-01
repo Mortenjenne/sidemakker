@@ -2,7 +2,9 @@ import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { setTeacher } from "../../scripts/teacher.mjs";
+import { confirmDevice } from "./confirm";
 import { findTeacher, logIn, logOut } from "./login";
+import { codeAt, logInWithCode, newTeacher } from "./new-teacher";
 
 const EMAIL = "laerer@example.com";
 const PASSWORD = "en lang sætning på dansk";
@@ -16,18 +18,17 @@ let caller = 0;
 
 beforeAll(async () => {
   sql = postgres(await freshDatabase("sidemakker_login_test"), { onnotice: () => {} });
-  await setTeacher(sql, EMAIL, PASSWORD);
+  await newTeacher(sql, EMAIL, PASSWORD);
 });
 afterAll(() => sql.end());
 
 /** From a new address each time unless one is given. */
 const tryToLogIn = (password: string, from = `caller-${caller++}`) =>
-  logIn(sql, { email: EMAIL, password }, from);
+  logIn(sql, { email: EMAIL, password }, from, null);
 
 async function newDevice(): Promise<string> {
-  const answer = await tryToLogIn(PASSWORD);
-  if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
-  return answer.key;
+  const typed = { email: EMAIL, password: PASSWORD };
+  return (await logInWithCode(sql, typed, `caller-${caller++}`)).key;
 }
 
 test("the right password gives the device a key that is recognised afterwards", async () => {
@@ -44,7 +45,7 @@ test("every other password is refused, also one that is far too long", async () 
 
 test("the right password with another email is refused, and takes as long as a wrong password", async () => {
   for (const email of ["", "elev@example.com", "nobody", `${EMAIL}.dk`]) {
-    expect(await logIn(sql, { email, password: PASSWORD }, `caller-${caller++}`), email).toBe(
+    expect(await logIn(sql, { email, password: PASSWORD }, `caller-${caller++}`, null), email).toBe(
       "wrong",
     );
   }
@@ -53,27 +54,30 @@ test("the right password with another email is refused, and takes as long as a w
 
 test("large letters and spaces around the email don't matter", async () => {
   const typed = { email: " Laerer@Example.com ", password: PASSWORD };
-  expect(await logIn(sql, typed, "phone-keyboard")).toEqual({
-    key: expect.stringMatching(/^[\w-]{43}$/),
+  expect(await logIn(sql, typed, "phone-keyboard", null)).toEqual({
+    waiting: expect.stringMatching(/^[\w-]{43}$/),
   });
 });
 
 test("å counts as the same letter however the phone writes it", async () => {
   const sea = postgres(await freshDatabase("sidemakker_letters_test"), { onnotice: () => {} });
-  await setTeacher(sea, EMAIL, "blåbær på den grønne å".normalize("NFC"));
+  await newTeacher(sea, EMAIL, "blåbær på den grønne å".normalize("NFC"));
   expect(
     await logIn(
       sea,
       { email: EMAIL, password: "blåbær på den grønne å".normalize("NFD") },
       "phone",
+      null,
     ),
-  ).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
+  ).toEqual({ waiting: expect.stringMatching(/^[\w-]{43}$/) });
   await sea.end();
 });
 
 async function timeToRefuse(database: postgres.Sql, email: string) {
   const start = performance.now();
-  expect(await logIn(database, { email, password: "forkert" }, `caller-${caller++}`)).toBe("wrong");
+  expect(await logIn(database, { email, password: "forkert" }, `caller-${caller++}`, null)).toBe(
+    "wrong",
+  );
   return performance.now() - start;
 }
 
@@ -146,7 +150,7 @@ test("of many passwords at once only two are checked, and the rest are turned aw
 test("one address can't take both places, so the teacher still gets in from another", async () => {
   const guesses = Array.from({ length: 20 }, () => tryToLogIn("forkert", "one-student"));
   const teacher = tryToLogIn(PASSWORD, "the-teacher");
-  expect(await teacher).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
+  expect(await teacher).toEqual({ waiting: expect.stringMatching(/^[\w-]{43}$/) });
   await Promise.all(guesses);
 });
 
@@ -157,36 +161,35 @@ test("who guesses is slowed down, but the teacher at the same address gets in", 
   // The wrong one has been looked at by now, and waits for its answer.
   await new Promise((resolve) => setTimeout(resolve, 1_500));
   expect(await tryToLogIn(PASSWORD, "school")).toEqual({
-    key: expect.stringMatching(/^[\w-]{43}$/),
+    waiting: expect.stringMatching(/^[\w-]{43}$/),
   });
   expect(await wrong).toBeGreaterThan(2_900);
 }, 20_000);
 
 test("a new password logs every device out, and the old one no longer works", async () => {
   const key = await newDevice();
-  await setTeacher(sql, EMAIL, "en helt anden lang sætning");
+  await setTeacher(sql, EMAIL, "en helt anden lang sætning", null);
   expect(await isLoggedIn(sql, key)).toBe(false);
   expect(await tryToLogIn(PASSWORD)).toBe("wrong");
-  await setTeacher(sql, EMAIL, PASSWORD);
+  await setTeacher(sql, EMAIL, PASSWORD, null);
   await newDevice();
 });
 
 test("each teacher is recognised as themselves, and only with their own password", async () => {
   const other = { email: "kollega@example.com", password: "en kollegas egen lange kode" };
-  await setTeacher(sql, other.email, other.password);
+  await newTeacher(sql, other.email, other.password);
   const mine = await newDevice();
-  const theirs = await logIn(sql, other, `caller-${caller++}`);
-  if (typeof theirs === "string") throw new Error(`The right password gave ${theirs}`);
+  const theirs = await logInWithCode(sql, other, `caller-${caller++}`);
   const ids = await sql<{ id: number; email: string }[]>`select id, email from teacher`;
   const idOf = (email: string) => ids.find((teacher) => teacher.email === email)?.id;
   expect(await findTeacher(sql, mine)).toBe(idOf(EMAIL));
   expect(await findTeacher(sql, theirs.key)).toBe(idOf(other.email));
 
   const mixed = { email: other.email, password: PASSWORD };
-  expect(await logIn(sql, mixed, `caller-${caller++}`)).toBe("wrong");
+  expect(await logIn(sql, mixed, `caller-${caller++}`, null)).toBe("wrong");
 
   // A new password for one of them logs nobody else out.
-  await setTeacher(sql, other.email, "endnu en lang kode til kollegaen");
+  await setTeacher(sql, other.email, "endnu en lang kode til kollegaen", null);
   expect(await isLoggedIn(sql, theirs.key)).toBe(false);
   expect(await isLoggedIn(sql, mine)).toBe(true);
 });
@@ -198,11 +201,20 @@ test("a device that belongs to nobody opens nothing", async () => {
 
 test("someone who logs in with the old password just as it is changed isn't let in", async () => {
   for (let i = 0; i < 5; i++) {
-    const [answer] = await Promise.all([
+    const typed = { email: EMAIL, password: PASSWORD };
+    const { device } = await logInWithCode(sql, typed, `caller-${caller++}`);
+    await sql`update teacher set last_step = 0`;
+    const [stranger, known] = await Promise.all([
       tryToLogIn(PASSWORD),
-      setTeacher(sql, EMAIL, `nummer ${i} af de nye koder`),
+      logIn(sql, typed, `caller-${caller++}`, device),
+      setTeacher(sql, EMAIL, `nummer ${i} af de nye koder`, null),
     ]);
-    if (typeof answer !== "string") expect(await isLoggedIn(sql, answer.key)).toBe(false);
-    await setTeacher(sql, EMAIL, PASSWORD);
+    if (typeof known !== "string" && "key" in known) {
+      expect(await isLoggedIn(sql, known.key)).toBe(false);
+    }
+    if (typeof stranger !== "string" && "waiting" in stranger) {
+      expect(await confirmDevice(sql, stranger.waiting, codeAt(), null)).toBe("late");
+    }
+    await setTeacher(sql, EMAIL, PASSWORD, null);
   }
 });
