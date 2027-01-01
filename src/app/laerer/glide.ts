@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 /** Every name is on the page once: on a table, or on the list of those who are waiting. */
-const names = () => [...document.querySelectorAll<HTMLElement>(".name b, .waiting li")];
+const names = () => [...document.querySelectorAll<HTMLElement>(".name b, [data-glides]")];
 
 /**
  * Lets every name glide from where it is on the screen right now to where it belongs after the

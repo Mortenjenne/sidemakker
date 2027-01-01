@@ -10,9 +10,31 @@
       {
         "max": 15
       }
-    ]
+    ],
+    "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }]
   },
   "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "max-lines": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],
+        "max-lines-per-function": [
+          "error",
+          { "max": 50, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.test.ts", "src/**/*.db.ts"],
+      "rules": {
+        "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["tryouts/**"],
+      "rules": { "max-lines": "off" }
+    },
     {
       "files": ["src/seating/**"],
       "rules": {
