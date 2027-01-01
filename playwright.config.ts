@@ -34,6 +34,7 @@ export default defineConfig({
     command: `node scripts/fresh-database.mjs sidemakker_e2e_test && pnpm start`,
     env: {
       PORT: String(port),
+      ALLOW_HTTP: "yes",
       DATABASE_URL: databaseUrl,
       STUDENT_DATABASE_URL: databaseUrl.replace("//postgres@", "//sidemakker_student@"),
     },

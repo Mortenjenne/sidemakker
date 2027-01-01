@@ -4,6 +4,7 @@ import { POST as logIn } from "../app/laerer/login/check/route";
 import { POST as save } from "../app/laerer/gem/route";
 import { POST as logOut } from "../app/laerer/logout/route";
 import { proxy } from "../proxy";
+import config from "../../next.config";
 
 // Nobody listens there, so this is a database that doesn't answer.
 vi.stubEnv("DATABASE_URL", "postgres://nobody@127.0.0.1:1/nothing");
@@ -68,6 +69,20 @@ test("the key leaves the device also when the database doesn't answer", async ()
   const answer = await logOut(sent("/laerer/logout"));
   expect(answer.status).toBe(303);
   expect(answer.headers.get("set-cookie")).toContain("__Host-sidemakker=; Max-Age=0;");
+});
+
+test("without HTTPS the cookie is only less safe when the settings say so", async () => {
+  const plain = { "x-forwarded-proto": "http" };
+  const cookie = async () =>
+    (await logOut(sent("/laerer/logout", plain))).headers.get("set-cookie");
+  expect(await cookie()).toMatch(/^__Host-sidemakker=;.*; Secure$/);
+  vi.stubEnv("ALLOW_HTTP", "yes");
+  expect(await cookie()).toMatch(/^sidemakker=;/);
+  vi.stubEnv("ALLOW_HTTP", "");
+});
+
+test("Next.js keeps no more of a request in memory than a plan can fill", () => {
+  expect(config.experimental?.proxyClientMaxBodySize).toBeLessThanOrEqual(20_000);
 });
 
 test("the form only leads on to the teacher's page, whatever it asks for", async () => {

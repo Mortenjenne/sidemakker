@@ -7,8 +7,8 @@ export const isClassNumber = (text: unknown): text is string =>
   typeof text === "string" && /^\d{1,9}$/.test(text);
 
 /** Sends the browser on to the teacher's page. Whoever isn't logged in gets the login page there. */
-export function teacherPage(
-  chosen: string | null,
+export function sendToTeacherPage(
+  chosen: string,
   problem: Problem | null,
   cookies: string[] = [],
 ): Response {

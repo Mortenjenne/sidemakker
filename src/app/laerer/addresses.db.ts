@@ -5,25 +5,32 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { freshDatabase } from "../../../scripts/fresh-database.mjs";
 import { setTeacher } from "../../../scripts/teacher.mjs";
 import { database } from "../../server/database";
-import { logIn, logOut } from "../../server/login";
+import { isLoggedIn, logIn, logOut } from "../../server/login";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => asked.headers }));
 
 const EMAIL = "laerer@example.com";
 const PASSWORD = "en lang sætning på dansk";
-/** What has to work without a login: the login page, and logging in and out. */
-const OPEN = ["login/check/route.ts", "login/page.tsx", "logout/route.ts"];
+/** What has to work without a login. Everything else is the teacher's, wherever it is. */
+const OPEN = [
+  "health/route.ts",
+  "laerer/login/check/route.ts",
+  "laerer/login/page.tsx",
+  "laerer/logout/route.ts",
+  "page.tsx",
+  "plan/[code]/route.tsx",
+];
 
-const app = join(import.meta.dirname, "..");
+const src = join(import.meta.dirname, "../..");
 // Windows writes paths with another slash.
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" }).map((file) =>
     file.replaceAll("\\", "/"),
   );
 /** Found by looking, so a new address is tried here without anyone having to remember it. */
-const addresses = filesIn(import.meta.dirname).filter((file) =>
-  /(^|\/)(page|route)\.tsx?$/.test(file),
+const addresses = filesIn(join(src, "app")).filter((file) =>
+  /(^|\/)(page|route)\.[jt]sx?$/.test(file),
 );
 
 let sql: postgres.Sql;
@@ -36,9 +43,9 @@ beforeAll(async () => {
   sql = postgres(url, { onnotice: () => {} });
   await setTeacher(sql, EMAIL, PASSWORD);
   const logInFrom = async (caller: string) => {
-    const key = await logIn(sql, { email: EMAIL, password: PASSWORD }, caller);
-    if (!key) throw new Error("The right password was refused");
-    return key;
+    const answer = await logIn(sql, { email: EMAIL, password: PASSWORD }, caller);
+    if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
+    return answer.key;
   };
   old = await logInFrom("old");
   await logOut(sql, old);
@@ -54,7 +61,7 @@ function headersWith(key: string | null) {
 
 /** What an address answers: "refused", or anything else. */
 async function answerOf(file: string, key: string | null): Promise<string[]> {
-  const address = `./${file}`;
+  const address = `../${file}`;
   const module = await import(/* @vite-ignore */ address);
   const headers = headersWith(key);
   if (file.endsWith("page.tsx")) {
@@ -81,7 +88,9 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
 }
 
 test("the addresses are found", () => {
-  expect(addresses).toEqual(expect.arrayContaining(["page.tsx", "gem/route.ts", ...OPEN]));
+  expect(addresses).toEqual(
+    expect.arrayContaining(["laerer/page.tsx", "laerer/gem/route.ts", ...OPEN]),
+  );
 });
 
 test.each(addresses.filter((file) => !OPEN.includes(file)))(
@@ -110,13 +119,29 @@ test("the form gives a cookie that only this address gets, and that no script ca
   );
 });
 
-test("there is no other way in: a server action can be called through any page", () => {
-  const actions = filesIn(app).filter(
+test("logging in again on the same device takes its old key away", async () => {
+  const { POST: send } = await import("./login/check/route");
+  const logInWith = async (key: string | null) => {
+    const headers = headersWith(key);
+    const body = new URLSearchParams({ email: EMAIL, password: PASSWORD }).toString();
+    headers.set("content-length", String(body.length));
+    const answer = await send(new Request("https://app.test/", { method: "POST", headers, body }));
+    return /^__Host-sidemakker=([^;]+)/.exec(answer.headers.getSetCookie()[0]!)![1]!;
+  };
+  const first = await logInWith(null);
+  const second = await logInWith(first);
+  expect(await isLoggedIn(sql, first)).toBe(false);
+  expect(await isLoggedIn(sql, second)).toBe(true);
+});
+
+test("there is no other way in: a server action can be called through any page", async () => {
+  const actions = filesIn(src).filter(
     (file) =>
       /\.tsx?$/.test(file) &&
       !/\.(test|db)\.ts$/.test(file) &&
-      /["']use server["']/.test(readFileSync(join(app, file), "utf8")),
+      /["']use server["']/.test(readFileSync(join(src, file), "utf8")),
   );
   // One that is missing here needs a check of its own, and a test like the one above.
-  expect(actions).toEqual(["find-plan.ts"]);
+  expect(actions).toEqual(["app/find-plan.ts"]);
+  expect(Object.keys(await import("../find-plan"))).toEqual(["findPlan"]);
 });

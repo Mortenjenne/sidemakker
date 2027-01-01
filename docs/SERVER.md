@@ -71,7 +71,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
    - doesn't write the addresses under `/plan/` in its log, because they hold the class codes. The log of errors counts too. In Caddy, `handle_errors` isn't enough, because a connection that is cut off is logged anyway: a `filter` on the log must also take them out of `request>uri` and the `Referer`
    - if it runs in a container, is on the closed network as well. Write that in its compose file, and the same for the database, or they lose their place when they are made anew
 
-8. `X-Forwarded-Proto` is set to `https` by the web server in front, which Caddy does by itself. Only then does the login get its safest cookie.
+8. HTTPS, or nobody can log in: the login's cookie is only sent over HTTPS. `ALLOW_HTTP` is for your own computer and must never be in the settings here.
 9. GitHub's key in `authorized_keys`, with the line from the top of `key-command.sh`.
 
 **On GitHub**
@@ -83,7 +83,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 
 **The teacher's account**
 
-There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as a sentence. The password isn't shown while you type:
+There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as five random words. Don't use a sentence that others know. The password isn't shown while you type:
 
 ```sh
 docker exec -it sidemakker node scripts/teacher.mjs
@@ -109,12 +109,12 @@ Go through all of this guide once more, also what can wait while the classes are
 
 ## If something is wrong
 
-| What                            | Do this                                                                                                                           |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server |
-| The teacher can't log in        | Set a new password with the command under "The teacher's account"                                                                 |
-| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back                                                                     |
-| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                     |
-| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                  |
+| What                            | Do this                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                    |
+| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teacher's account" |
+| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back                                                                                        |
+| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                        |
+| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                     |
 
 A change to the database must also work with the version before it, because that is the one that comes back. So first add, and remove only in a later version.

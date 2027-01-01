@@ -1,6 +1,6 @@
 /* The teacher's desk in the middle of the floor, with the class in front of it. */
 .login {
-  --line: 64px;
+  --row: 64px;
   --inset: 10px;
 }
 
@@ -45,12 +45,12 @@
 
 .line {
   position: relative;
-  height: var(--line);
+  height: var(--row);
 }
 
 /* A crease in the desk between the two. */
 .line + .line {
-  box-shadow: inset 0 1px 0 rgb(16 17 20 / 11%);
+  box-shadow: inset 0 1px 0 var(--line);
 }
 
 .desk input {
@@ -70,7 +70,7 @@
 }
 
 .line:last-child input {
-  padding-right: calc(var(--line) + var(--space-s));
+  padding-right: calc(var(--row) + var(--space-s));
   border-radius: var(--space-s) var(--space-s) var(--corner-large) var(--corner-large);
   letter-spacing: 0.08em;
 }
@@ -88,7 +88,7 @@
 
 .desk label {
   position: absolute;
-  top: calc((var(--line) - 1.5em) / 2);
+  top: calc((var(--row) - 1.5em) / 2);
   left: 22px;
   color: var(--quiet);
   pointer-events: none;
@@ -105,9 +105,9 @@
   position: absolute;
   top: var(--inset);
   right: var(--inset);
-  width: calc(var(--line) - 2 * var(--inset));
+  width: calc(var(--row) - 2 * var(--inset));
   min-height: 0;
-  height: calc(var(--line) - 2 * var(--inset));
+  height: calc(var(--row) - 2 * var(--inset));
   padding: 0;
   border-radius: calc(var(--corner-large) - var(--inset) / 2);
 }
@@ -123,7 +123,7 @@
 
 /* Asleep until there is something to send. It can still be pressed, and then says what to do. */
 .desk:has(input:placeholder-shown:not(:autofill)) :global(.press) {
-  background-color: #e3e5e8;
+  background-color: var(--button-asleep);
   color: var(--quiet);
 }
 
@@ -142,10 +142,10 @@
 
 /* The desk shakes its head, as an answer to a wrong password. */
 .refused {
-  animation: no 380ms var(--ease-out);
+  animation: shake 380ms var(--ease-out);
 }
 
-@keyframes no {
+@keyframes shake {
   20% {
     transform: translateX(-9px);
   }
@@ -158,6 +158,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .desk:focus-within::before {
+    transform: none;
+  }
+
   .refused {
     animation: none;
   }

@@ -41,6 +41,7 @@ db=$NAME-db:5432/sidemakker
 cat >"$work/app" <<APP
 DATABASE_URL=postgres://owner:${password}@${db}
 STUDENT_DATABASE_URL=postgres://sidemakker_student:${password}@${db}
+ALLOW_HTTP=yes
 APP
 echo "DATABASE_URL=postgres://owner:${password}@${db}" >"$work/migrate"
 cat >"$SIDEMAKKER_SETTINGS" <<SETTINGS

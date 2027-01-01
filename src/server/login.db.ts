@@ -20,9 +20,9 @@ const tryPassword = (password: string, from = `caller-${caller++}`) =>
   logIn(sql, { email: EMAIL, password }, from);
 
 async function newDevice(): Promise<string> {
-  const key = await tryPassword(PASSWORD);
-  if (key === null || key === "busy") throw new Error(`The right password gave ${key}`);
-  return key;
+  const answer = await tryPassword(PASSWORD);
+  if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
+  return answer.key;
 }
 
 test("the right password gives the device a key that is recognised afterwards", async () => {
@@ -33,20 +33,24 @@ test("the right password gives the device a key that is recognised afterwards", 
 test("every other password is refused, also one that is far too long", async () => {
   const wrong = ["", "forkert", PASSWORD.toUpperCase(), `${PASSWORD} `, "x".repeat(1_000_000)];
   for (const password of wrong) {
-    expect(await tryPassword(password), password.slice(0, 40)).toBe(null);
+    expect(await tryPassword(password), password.slice(0, 40)).toBe("wrong");
   }
 });
 
 test("the right password with another email is refused, and takes as long as a wrong password", async () => {
   for (const email of ["", "elev@example.com", "nobody", `${EMAIL}.dk`]) {
-    expect(await logIn(sql, { email, password: PASSWORD }, `caller-${caller++}`), email).toBe(null);
+    expect(await logIn(sql, { email, password: PASSWORD }, `caller-${caller++}`), email).toBe(
+      "wrong",
+    );
   }
   expect(await fastest(sql, "elev@example.com")).toBeGreaterThan((await fastest(sql)) / 2);
 });
 
 test("large letters and spaces around the email don't matter", async () => {
   const typed = { email: " Laerer@Example.com ", password: PASSWORD };
-  expect(await logIn(sql, typed, "phone-keyboard")).toMatch(/^[\w-]{43}$/);
+  expect(await logIn(sql, typed, "phone-keyboard")).toEqual({
+    key: expect.stringMatching(/^[\w-]{43}$/),
+  });
 });
 
 test("å counts as the same letter however the phone writes it", async () => {
@@ -58,13 +62,13 @@ test("å counts as the same letter however the phone writes it", async () => {
       { email: EMAIL, password: "blåbær på den grønne å".normalize("NFD") },
       "phone",
     ),
-  ).not.toBe(null);
+  ).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
   await sea.end();
 });
 
 async function timeToRefuse(database: postgres.Sql, email: string) {
   const start = performance.now();
-  expect(await logIn(database, { email, password: "forkert" }, `caller-${caller++}`)).toBe(null);
+  expect(await logIn(database, { email, password: "forkert" }, `caller-${caller++}`)).toBe("wrong");
   return performance.now() - start;
 }
 
@@ -129,7 +133,7 @@ test("a copy of the database holds neither the password nor a key that opens any
 
 test("of many passwords at once only two are checked, and the rest are turned away at once", async () => {
   const answers = await Promise.all(Array.from({ length: 50 }, () => tryPassword("forkert")));
-  expect(answers.filter((answer) => answer === null)).toHaveLength(2);
+  expect(answers.filter((answer) => answer === "wrong")).toHaveLength(2);
   expect(answers.filter((answer) => answer === "busy")).toHaveLength(48);
   await newDevice();
 });
@@ -137,7 +141,7 @@ test("of many passwords at once only two are checked, and the rest are turned aw
 test("one address can't take both places, so the teacher still gets in from another", async () => {
   const guesses = Array.from({ length: 20 }, () => tryPassword("forkert", "one-student"));
   const teacher = tryPassword(PASSWORD, "the-teacher");
-  expect(await teacher).toMatch(/^[\w-]{43}$/);
+  expect(await teacher).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
   await Promise.all(guesses);
 });
 
@@ -147,7 +151,9 @@ test("who guesses is slowed down, but the teacher at the same address gets in", 
   const wrong = tryPassword("forkert", "school").then(() => performance.now() - start);
   // The wrong one has been looked at by now, and waits for its answer.
   await new Promise((resolve) => setTimeout(resolve, 1_500));
-  expect(await tryPassword(PASSWORD, "school")).toMatch(/^[\w-]{43}$/);
+  expect(await tryPassword(PASSWORD, "school")).toEqual({
+    key: expect.stringMatching(/^[\w-]{43}$/),
+  });
   expect(await wrong).toBeGreaterThan(2_900);
 }, 20_000);
 
@@ -155,18 +161,18 @@ test("a new password logs every device out, and the old one no longer works", as
   const key = await newDevice();
   await setTeacher(sql, EMAIL, "en helt anden lang sætning");
   expect(await isLoggedIn(sql, key)).toBe(false);
-  expect(await tryPassword(PASSWORD)).toBe(null);
+  expect(await tryPassword(PASSWORD)).toBe("wrong");
   await setTeacher(sql, EMAIL, PASSWORD);
   await newDevice();
 });
 
 test("someone who logs in with the old password just as it is changed isn't let in", async () => {
   for (let i = 0; i < 5; i++) {
-    const [key] = await Promise.all([
+    const [answer] = await Promise.all([
       tryPassword(PASSWORD),
       setTeacher(sql, EMAIL, `nummer ${i} af de nye koder`),
     ]);
-    if (key) expect(await isLoggedIn(sql, key)).toBe(false);
+    if (typeof answer !== "string") expect(await isLoggedIn(sql, answer.key)).toBe(false);
     await setTeacher(sql, EMAIL, PASSWORD);
   }
 });

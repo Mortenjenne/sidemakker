@@ -122,7 +122,7 @@ Ideas that weren't built:
 
 ## Ticket 22: log in with my own password
 
-If you have tried an earlier ticket, run `pnpm db:migrate`, `pnpm teacher` and `pnpm build` first. The line with `TEACHER_PASSWORD` in `.env` can go.
+If you have tried an earlier ticket, run `pnpm db:migrate`, `pnpm teacher` and `pnpm build` first. In `.env`, the line with `TEACHER_PASSWORD` can go. To log in from a phone on your own network, add `ALLOW_HTTP=yes`.
 
 1. Open http://localhost:3000/laerer. Type your email and a wrong password: the answer is friendly, and your email is still there. Then type the right one.
 2. Close the browser and open the page again. You are still logged in.

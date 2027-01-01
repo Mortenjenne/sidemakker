@@ -1,19 +1,22 @@
 import { callerOf } from "./caller";
 import { database, inTime } from "./database";
+import { LONGEST_EMAIL } from "./email";
 import { isLoggedIn, logIn, logOut, type Typed } from "./login";
 
 /** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
 const LONG = 400 * 24 * 60 * 60;
 
 /**
- * Over HTTPS the name begins with "__Host-". Then the browser only takes the cookie from this very
- * address, and not from another app on the same domain. Only your own computer is without HTTPS.
+ * The name begins with "__Host-", so the browser only takes the cookie from this very address, and
+ * not from another app on the same domain. That needs HTTPS. Without it the app must be told in its
+ * settings, so a mistake in the web server in front can't make the cookie less safe.
  */
 function cookieFor(headers: Headers) {
-  const isPlain = headers.get("x-forwarded-proto") === "http";
+  const isPlain = process.env.ALLOW_HTTP === "yes" && headers.get("x-forwarded-proto") === "http";
+  const rules = "HttpOnly; SameSite=Lax";
   return isPlain
-    ? { name: "sidemakker", rules: "Path=/; HttpOnly; SameSite=Lax" }
-    : { name: "__Host-sidemakker", rules: "Path=/; HttpOnly; SameSite=Lax; Secure" };
+    ? { name: "sidemakker", rules }
+    : { name: "__Host-sidemakker", rules: `${rules}; Secure` };
 }
 
 function keyIn(headers: Headers): string | null {
@@ -36,11 +39,12 @@ export async function letIn(
   headers: Headers,
   typed: Typed,
 ): Promise<{ cookie: string } | "wrong" | "busy"> {
-  const key = await logIn(database(), typed, callerOf(headers));
-  if (key === "busy") return "busy";
-  if (key === null) return "wrong";
+  const answer = await logIn(database(), typed, callerOf(headers));
+  if (typeof answer === "string") return answer;
+  // The device gets a new key, so nobody needs the one it had.
+  await forget(headers);
   const { name, rules } = cookieFor(headers);
-  return { cookie: `${name}=${key}; Max-Age=${LONG}; ${rules}` };
+  return { cookie: `${name}=${answer.key}; Max-Age=${LONG}; Path=/; ${rules}` };
 }
 
 /** Forgets this device. Its key can't be used again, not even by someone who has copied it. */
@@ -52,18 +56,17 @@ export async function forget(headers: Headers): Promise<void> {
 /** The cookie that takes the other one away. */
 export function noCookie(headers: Headers): string {
   const { name, rules } = cookieFor(headers);
-  return `${name}=; Max-Age=0; ${rules}`;
+  return `${name}=; Max-Age=0; Path=/; ${rules}`;
 }
 
 /** Where the email is kept after a wrong try, so that only the password has to be typed again. */
 export const TYPED_EMAIL = "sidemakker-typed";
 
-/** The cookie that keeps the email for five minutes, or takes it away again if it is empty. */
+/** The cookie that keeps the email for five minutes. An empty one takes it away again. */
 export function typedEmail(headers: Headers, email: string): string {
+  const value = encodeURIComponent(email.slice(0, LONGEST_EMAIL).toWellFormed());
   const age = email ? 300 : 0;
-  const { rules } = cookieFor(headers);
-  const value = encodeURIComponent(email.slice(0, 254).toWellFormed());
-  return `${TYPED_EMAIL}=${value}; Max-Age=${age}; ${rules.replace("Path=/;", "Path=/laerer;")}`;
+  return `${TYPED_EMAIL}=${value}; Max-Age=${age}; Path=/laerer; ${cookieFor(headers).rules}`;
 }
 
 /** Browsers always tell which site a form was sent from. Only our own may log anyone in or out. */

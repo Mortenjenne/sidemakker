@@ -41,7 +41,9 @@ async function ask() {
   };
   try {
     const email = await typed.question("Email: ", { signal: stop.signal });
-    const password = await askHidden("New password (it isn't shown): ");
+    const password = await askHidden(
+      "New password, for example five random words (it isn't shown): ",
+    );
     const account = check(email, password);
     if (password !== (await askHidden("The same once more: "))) {
       throw new Error("The passwords are not the same");

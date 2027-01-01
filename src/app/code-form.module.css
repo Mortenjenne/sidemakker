@@ -50,7 +50,7 @@
   top: 11px;
   left: 15px;
   color: var(--quiet);
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   font-weight: 550;
 }
 

@@ -1,6 +1,6 @@
 import { logFailure } from "../../../server/log";
 import { forget, isFromHere, noCookie } from "../../../server/teacher";
-import { teacherPage } from "../teacher-page";
+import { sendToTeacherPage } from "../teacher-page";
 
 /**
  * Logs this device out. It asks for no login, so pressing twice does no harm. If the database
@@ -9,5 +9,5 @@ import { teacherPage } from "../teacher-page";
 export async function POST(request: Request) {
   if (!isFromHere(request.headers)) return new Response(null, { status: 403 });
   await forget(request.headers).catch((error: unknown) => logFailure("Logging out", error));
-  return teacherPage(null, null, [noCookie(request.headers)]);
+  return sendToTeacherPage("", null, [noCookie(request.headers)]);
 }

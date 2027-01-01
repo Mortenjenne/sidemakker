@@ -30,23 +30,23 @@ async function command(password: string, email = "Laerer@example.com\n") {
 test("makes the account, gives it a new password, and never says what it is", async () => {
   const first = await command("den første lange sætning\n");
   expect(first).toMatchObject({ code: 0 });
-  const key = await logIn(
+  const device = await logIn(
     sql,
     { email: "laerer@example.com", password: "den første lange sætning" },
     "a",
   );
-  expect(key).toMatch(/^[\w-]{43}$/);
+  if (typeof device === "string") throw new Error(`The right password gave ${device}`);
 
   // From Windows, where a line ends in another way.
   const second = await command("den anden lange sætning\r\n", "laerer@example.com\r\n");
   expect(second).toMatchObject({ code: 0 });
-  expect(await isLoggedIn(sql, key!)).toBe(false);
+  expect(await isLoggedIn(sql, device.key)).toBe(false);
   expect(
     await logIn(sql, { email: "laerer@example.com", password: "den første lange sætning" }, "b"),
-  ).toBe(null);
+  ).toBe("wrong");
   expect(
     await logIn(sql, { email: "laerer@example.com", password: "den anden lange sætning" }, "c"),
-  ).toMatch(/^[\w-]{43}$/);
+  ).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
   expect(first.said + second.said).not.toContain("lange sætning");
 });
 
@@ -69,5 +69,5 @@ test("refuses a password that is too short, or that could never be typed on the 
   }
   expect(
     await logIn(sql, { email: "laerer@example.com", password: "den der virker i forvejen" }, "d"),
-  ).toMatch(/^[\w-]{43}$/);
+  ).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
 });

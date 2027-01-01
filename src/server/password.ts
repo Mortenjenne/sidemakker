@@ -15,13 +15,14 @@ const LENGTH = 32;
 /** A sentence of a few words is long enough, and can't be found by trying. */
 const SHORTEST = 20;
 /** Far more than anyone types, and short enough that reading it is no work. */
-export const LONGEST = 1_000;
+export const LONGEST_PASSWORD = 1_000;
 
 /** What is wrong with a new password, or null if it can be used. */
 export function problemWith(password: string): string | null {
   const { length } = password;
   if (length < SHORTEST) return `The password needs at least ${SHORTEST} characters`;
-  if (length > LONGEST) return `The password can have at most ${LONGEST} characters`;
+  if (length > LONGEST_PASSWORD)
+    return `The password can have at most ${LONGEST_PASSWORD} characters`;
   return /\p{Cc}/u.test(password) ? "The password must be one line of ordinary characters" : null;
 }
 

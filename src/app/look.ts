@@ -9,6 +9,7 @@ export const look = /* CSS */ `
   --ink: #101114;
   --button-over: #2b2d33;
   --button-down: #474a53;
+  --button-asleep: #e3e5e8;
 
   --page: #f4f5f6;
   --floor: #e9ebed;
@@ -30,7 +31,6 @@ export const look = /* CSS */ `
   --corner-large: 20px;
   --space-s: 8px;
   --space-m: 16px;
-  --space-l: 24px;
   --text-small: 0.8125rem;
   --text-note: 0.9375rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
