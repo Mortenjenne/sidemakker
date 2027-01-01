@@ -102,13 +102,17 @@ export type Question = {
 const isLetter = (word: string | undefined) => word !== undefined && /^\p{L}\p{M}*$/u.test(word);
 
 /** The words of a name, without the letter that tells two students apart. */
-export function withoutLetter(name: string): string[] {
+function withoutLetter(name: string): string[] {
   const words = name.split(" ");
   return words.length > 1 && isLetter(words.at(-1)) ? words.slice(0, -1) : words;
 }
 
 /** Two names are alike however they are written. */
-export const key = (name: string) => name.toLocaleLowerCase("da");
+const key = (name: string) => name.toLocaleLowerCase("da");
+
+/** True if `other` is the same name as `name` without the letter at the end, if it has one. */
+export const isSameWithoutLetter = (name: string, other: string) =>
+  key(withoutLetter(name).join(" ")) === key(other);
 
 function firstNameWithLetter(name: string): string {
   const [first = "", ...rest] = name.split(" ");

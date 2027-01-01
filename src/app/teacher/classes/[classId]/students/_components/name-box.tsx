@@ -4,6 +4,7 @@ import { findNames } from "../../../../../../names/names";
 import { whatIsWrong, type WrongName } from "../../../../../../names/one-name";
 import { teacherTexts } from "../../../../../../texts/teacher";
 import { useIsReady } from "../../../../_lib/use-is-ready";
+import { isStillIn } from "../_lib/focus";
 import styles from "./students.module.css";
 
 const texts = teacherTexts.students;
@@ -18,7 +19,8 @@ type Props = {
   submit: string;
   /** Gives what is wrong, or null when it is saved. */
   save: (name: string) => Promise<string | null>;
-  onSaved?: () => void;
+  /** `isStillHere` is false if the teacher has gone on to something else in the meantime. */
+  onSaved?: (isStillHere: boolean) => void;
   onCancel?: () => void;
 };
 
@@ -35,8 +37,9 @@ function useNameBox({ current = "", others, save, onSaved }: Props) {
     setProblem(null);
   }
 
-  function stop(found: Problem) {
+  function stop(found: Problem, isStillHere = true) {
     flushSync(() => setProblem(found));
+    if (!isStillHere) return;
     box.current?.focus();
     // What is wrong stands below the box, which can be at the very bottom of the screen.
     box.current?.form?.scrollIntoView({ block: "nearest" });
@@ -53,11 +56,12 @@ function useNameBox({ current = "", others, save, onSaved }: Props) {
     if (wrong) return stop(explain(wrong, name));
     setSaving(true);
     const refusal = name === current ? null : await save(name);
+    const isStillHere = isStillIn(box.current?.form);
     setSaving(false);
-    if (refusal !== null) return stop({ text: refusal });
+    if (refusal !== null) return stop({ text: refusal }, isStillHere);
     write("");
-    box.current?.focus();
-    onSaved?.();
+    if (isStillHere) box.current?.focus();
+    onSaved?.(isStillHere);
   }
 
   return { text, write, problem, isSaving, box, send };
@@ -82,7 +86,11 @@ export function NameBox(props: Props) {
     void send(text);
   }
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") onCancel?.();
+    if (event.key === "Escape") cancel();
+  }
+  /** What is on its way to the server can't be called back. */
+  function cancel() {
+    if (!isSaving) onCancel?.();
   }
 
   return (
@@ -104,14 +112,7 @@ export function NameBox(props: Props) {
           aria-describedby={problem ? `${id}-problem` : undefined}
           onChange={({ target }) => write(target.value)}
         />
-        <button className={styles.choice} disabled={!isReady} aria-disabled={isSaving}>
-          {submit}
-        </button>
-        {onCancel && (
-          <button type="button" className={styles.choice} onClick={onCancel}>
-            {texts.cancel}
-          </button>
-        )}
+        <Buttons submit={submit} isSaving={isSaving} onCancel={onCancel && cancel} />
       </div>
       {problem && (
         <p id={`${id}-problem`} role="alert">
@@ -123,16 +124,43 @@ export function NameBox(props: Props) {
   );
 }
 
+type ButtonsProps = { submit: string; isSaving: boolean; onCancel: (() => void) | undefined };
+
+function Buttons({ submit, isSaving, onCancel }: ButtonsProps) {
+  const isReady = useIsReady();
+  const look = "press workspace-action secondary";
+  return (
+    <>
+      <button className={look} disabled={!isReady} aria-disabled={isSaving}>
+        {submit}
+      </button>
+      {onCancel && (
+        <button type="button" className={look} aria-disabled={isSaving} onClick={onCancel}>
+          {texts.cancel}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** What can be done about a full name. */
 function Choices(props: { problem: Problem | null; onChoose: (name: string) => void }) {
   const { name, suggestion } = props.problem ?? {};
   if (name === undefined || suggestion === undefined) return null;
   return (
     <div className={styles.line}>
-      <button type="button" className={styles.choice} onClick={() => props.onChoose(suggestion)}>
+      <button
+        type="button"
+        className="press workspace-action secondary"
+        onClick={() => props.onChoose(suggestion)}
+      >
         {nameTexts.use(suggestion)}
       </button>
-      <button type="button" className={styles.choice} onClick={() => props.onChoose(name)}>
+      <button
+        type="button"
+        className="press workspace-action secondary"
+        onClick={() => props.onChoose(name)}
+      >
         {nameTexts.keep(name)}
       </button>
     </div>

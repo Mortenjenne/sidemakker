@@ -169,6 +169,9 @@ test("a class is full at 100 students", async () => {
   ]);
   expect(await addStudent(sql, me, { classId, name: "Alma" })).toBe("full");
   expect(await renameStudent(sql, me, { classId, studentId: id("Bo"), name: "Alma" })).toBe(true);
+  const removed = (await removeStudent(sql, me, { classId, studentId: id("Bo") }))!;
+  await addStudent(sql, me, { classId, name: "Clara" });
+  expect(await restoreStudent(sql, me, { classId, ...removed })).toBe("full");
 });
 
 test("students see the published plan until it is published again, and the teacher is told", async () => {
@@ -207,7 +210,46 @@ test("a page that was open before a change can't bring anyone back or leave anyo
   expect((await look(classId)).seats).toEqual(left);
 });
 
-test("a save at the same moment as a removal leaves nobody without a name in a seat", async () => {
+test("publishing waits for a student who is being added, and then says no", async () => {
+  const { classId, seats, code } = await newClass();
+  const before = await loadPublishedPlan(sql, code);
+  let publishing: Promise<string | null> | undefined;
+  await sql.begin(async (tx) => {
+    await tx`select from classes where id = ${classId} for no key update`;
+    await tx`insert into students (class_id, name) values (${classId}, 'Dagny')`;
+    publishing = publish(sql, me, plan(classId, seats.toReversed()));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+  expect(await publishing).toBe(null);
+  expect(await loadPublishedPlan(sql, code)).toEqual(before);
+});
+
+test("a student who comes back without a seat makes the published plan an old one", async () => {
+  const { classId, id, seats } = await newClass();
+  const removed = (await removeStudent(sql, me, { classId, studentId: id("Bo") }))!;
+  const taken = without(seats, id("Bo")).toSorted(
+    (a, b) => Number(a === null) - Number(b === null),
+  );
+  expect(await publish(sql, me, plan(classId, taken))).not.toBe(null);
+  expect((await loadRoster(sql, me, classId))?.published).toBe("newest");
+  expect(await restoreStudent(sql, me, { classId, ...removed })).toBe(true);
+  expect((await look(classId)).seats).toEqual(taken);
+  expect((await loadRoster(sql, me, classId))?.published).toBe("old");
+});
+
+test("undo never gives anyone a second partner", async () => {
+  const { classId, id } = await withRules();
+  const removed = (await removeStudent(sql, me, { classId, studentId: id("Bo") }))!;
+  await sql`insert into rules (class_id, one, other, kind) values (
+    ${classId}, least(${id("Clara")}::uuid, ${id("Emma K")}::uuid),
+    greatest(${id("Clara")}::uuid, ${id("Emma K")}::uuid), 'together')`;
+  expect(await restoreStudent(sql, me, { classId, ...removed })).toBe(true);
+  const { together, apart } = (await look(classId)).rules;
+  expect(pairs(together)).toEqual(pairs([[id("Clara"), id("Emma K")]]));
+  expect(apart).toHaveLength(2);
+});
+
+test("a plan that was saved while someone was removed opens with an empty chair", async () => {
   const { classId, id, seats } = await newClass();
   // As if the save had counted the students just before.
   await removeStudent(sql, me, { classId, studentId: id("Bo") });

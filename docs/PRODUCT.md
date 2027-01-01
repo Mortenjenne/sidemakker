@@ -100,7 +100,7 @@ Decided in ticket 26, on 2027-01-01:
 Chosen by Claude while building, for the user to judge:
 
 - **The undo is there for 10 seconds,** and is gone when the page is left.
-- **The undo moves nobody.** If the seat is taken by then, the student waits for another.
+- **The undo moves nobody.** If the seat is taken by then, the student waits for another. If someone else has the name by then, that name must be changed first, and the undo waits for a minute.
 - **When "Emma" is in the class, "Emma S" can't be added before Emma has a letter too.**
 - **A plan that leaves someone out can't be published.** The page never offered it, and now the server refuses it too, because a window that was opened earlier may not know of a new student.
 

@@ -5,6 +5,7 @@ import { expect, test, type Page } from "./test";
 const rows = (page: Page) => page.getByRole("list", { name: "Elever" }).getByRole("listitem");
 const newName = (page: Page) => page.getByLabel("Tilføj en elev");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const messages = (page: Page) => page.getByRole("region", { name: /Beskeder/ });
 const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 const tab = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();
 /** Who sits where, table by table. */
@@ -170,6 +171,92 @@ test("the same class in two windows: an old window is told, and changes nothing"
   await expect(rows(page)).toHaveCount(23);
 });
 
+test("an old window can't publish without a student who is new, and is told why", async ({
+  page,
+  context,
+}) => {
+  const { address } = await seatedClass(page);
+  const oldPlan = await context.newPage();
+  await oldPlan.goto(address);
+  await newName(page).fill("Dagny");
+  await button(page, "Tilføj").click();
+  await expect(rows(page)).toHaveCount(24);
+  await button(oldPlan, "Udgiv").click();
+  await expect(oldPlan.getByText("Planen blev ikke udgivet. Er klassen ændret")).toBeVisible();
+});
+
+test("two who must sit together still do after both are removed and brought back", async ({
+  page,
+}) => {
+  await seatedClass(page, "Eksempel");
+  for (const name of ["Yusuf", "Åse"]) await button(page, `Fjern ${name}`).click();
+  // The first one comes back to a class where the other one still is missing.
+  for (const name of ["Yusuf", "Åse"]) {
+    const message = messages(page)
+      .getByRole("listitem")
+      .filter({ hasText: `${name} er fjernet.` });
+    await message.getByRole("button", { name: "Fortryd" }).click();
+    await expect(page.getByText(`${name} er tilbage.`)).toBeVisible();
+  }
+  await tab(page, "Plan");
+  await page.waitForLoadState();
+  // By chance they would hardly sit together every time.
+  for (let i = 0; i < 4; i++) {
+    await button(page, "Bland igen").click();
+    const tables = await page
+      .locator(".desk")
+      .evaluateAll((desks) =>
+        desks.map((desk) => [...desk.querySelectorAll(".name b")].map((name) => name.textContent)),
+      );
+    expect(tables.map((names) => names.toSorted().join(" + "))).toContain("Yusuf + Åse");
+  }
+});
+
+test("an undo never takes the keyboard from what is being written", async ({ page }) => {
+  await seatedClass(page);
+  await button(page, "Fjern Noah").click();
+  await button(page, "Fortryd").click();
+  const isBack = page.getByText("Noah er tilbage.");
+  await expect(isBack).toBeVisible();
+  await newName(page).click();
+  await page.mouse.move(0, 0);
+  await expect(isBack).toHaveCount(0, { timeout: 10_000 });
+  await expect(newName(page)).toBeFocused();
+
+  // Neither does an answer that comes late.
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => (release = resolve));
+  await page.route("/teacher/api/remove-student", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await button(page, "Fjern Noah").click();
+  await newName(page).click();
+  release();
+  await expect(rows(page)).toHaveCount(22);
+  await expect(newName(page)).toBeFocused();
+});
+
+test("an undo waits until the name is free again", async ({ page }) => {
+  const { before } = await seatedClass(page);
+  await button(page, "Fjern Noah").click();
+  await expect(rows(page)).toHaveCount(22);
+  await newName(page).fill("Noah");
+  await page.keyboard.press("Enter");
+  await expect(rows(page)).toHaveCount(23);
+  await button(page, "Fortryd").click();
+  await expect(page.getByText("En anden hedder Noah nu")).toBeVisible();
+  await button(page, "Ret Noah").click();
+  await page.getByLabel("Nyt navn til Noah").fill("Nohr");
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Ret Nohr")).toBeVisible();
+  await button(page, "Prøv igen").click();
+  await expect(rows(page)).toHaveCount(24);
+  await tab(page, "Plan");
+  await expect(page.getByText("1 elev venter på en plads.")).toBeVisible();
+  expect(await seats(page)).toEqual(before);
+});
+
 test("without an answer the page doesn't pretend, and what was written is kept", async ({
   page,
 }) => {
@@ -180,7 +267,7 @@ test("without an answer the page doesn't pretend, and what was written is kept",
   await expect(problem(page)).toContainText("Der kom intet svar");
   await expect(newName(page)).toHaveValue("Dagny");
   await button(page, "Fjern Noah").click();
-  await expect(page.getByText("Der kom intet svar").last()).toBeVisible();
+  await expect(messages(page).getByText("Der kom intet svar")).toBeVisible();
   await expect(rows(page)).toHaveCount(23);
   await page.unroute("/teacher/api/*-student");
   await button(page, "Fjern Noah").click();
@@ -188,7 +275,7 @@ test("without an answer the page doesn't pretend, and what was written is kept",
   // The undo can be tried again too.
   await page.route("/teacher/api/restore-student", (route) => route.abort());
   await button(page, "Fortryd").click();
-  await expect(page.getByText("Der kom intet svar").last()).toBeVisible();
+  await expect(messages(page).getByText("Noah er måske ikke tilbage")).toBeVisible();
   await page.unroute("/teacher/api/restore-student");
   await button(page, "Prøv igen").click();
   await expect(rows(page)).toHaveCount(23);

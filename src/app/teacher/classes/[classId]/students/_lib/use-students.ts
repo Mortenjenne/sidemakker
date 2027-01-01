@@ -11,16 +11,24 @@ import {
   RESTORE_STUDENT,
 } from "../../../../_lib/addresses";
 import { askServer } from "../../../../_lib/ask-server";
+import { withRulesOf } from "./removed";
 
 const texts = teacherTexts.students;
 
 /** Long enough to read the message and reach the button, also with the keyboard. */
 const TIME_TO_UNDO = 10_000;
 
-/** The list on the screen can be older than the class, so the server has the last word on a name. */
+/** And long enough to change another name first. */
+const TIME_TO_CORRECT = 60_000;
+
+/**
+ * Null is the server's no. The list on the screen can be older than the class, so the server has the
+ * last word on a name.
+ */
 type Refusal = "alike" | "full" | "no answer" | null;
 const whyNot = (refusal: Refusal) => {
   if (refusal === "no answer") return texts.noAnswer;
+  if (refusal === "alike") return texts.taken;
   return refusal === "full" ? teacherTexts.newClass.tooMany(MOST_STUDENTS) : texts.changed;
 };
 
@@ -59,25 +67,50 @@ export function useStudents(classId: number, atFirst: Student[]) {
   return { students, hasChanged, add, rename, remove };
 }
 
+/**
+ * A message with a button that brings a student back. The button goes away when it is pressed. If it
+ * goes with the keyboard in it, Sonner takes the keyboard back to where it was before when the next
+ * message goes, which can be in the middle of what is being written then. So it is let go of first.
+ */
+function offer(
+  show: typeof toast.error,
+  text: string,
+  label: string,
+  duration: number,
+  bringBack: () => void,
+) {
+  const onClick = () => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    bringBack();
+  };
+  show(text, { duration, action: { label, onClick } });
+}
+
 /** Removes a student, and offers to undo it for a while. */
 function useRemoval(classId: number, change: (work: Change) => void) {
   const leaving = useRef(new Set<string>());
+  /** Everyone who has been removed here. They stay on it, because of the rules they share. */
+  const gone = useRef(new Map<string, Removed>());
 
   async function undo(removed: Removed) {
     const { student } = removed;
     const answer = await askServer<true | "alike" | "full">(RESTORE_STUDENT, {
       classId,
-      ...removed,
+      ...withRulesOf(gone.current.values(), removed),
     });
     if (answer === true) {
       change((before) => [...before.filter(({ id }) => id !== student.id), student]);
       toast.success(texts.isBack(student.name));
-    } else if (answer === "no answer") {
-      toast.error(texts.undoFailed(student.name), {
-        duration: TIME_TO_UNDO,
-        action: { label: texts.tryAgain, onClick: () => void undo(removed) },
-      });
-    } else toast.error(whyNot(answer));
+      return;
+    }
+    if (answer === null) return void toast.error(whyNot(answer));
+    // Only this page knows the seat and the rules, so they must not be lost.
+    const why = {
+      "no answer": texts.undoFailed(student.name),
+      alike: texts.undoTaken(student.name),
+      full: whyNot("full"),
+    };
+    offer(toast.error, why[answer], texts.tryAgain, TIME_TO_CORRECT, () => void undo(removed));
   }
 
   /** True when the student is gone. */
@@ -91,11 +124,10 @@ function useRemoval(classId: number, change: (work: Change) => void) {
       toast.error(whyNot(removed));
       return false;
     }
+    gone.current.set(studentId, removed);
     change((before) => before.filter(({ id }) => id !== studentId));
-    toast(texts.removed(removed.student.name), {
-      duration: TIME_TO_UNDO,
-      action: { label: texts.undo, onClick: () => void undo(removed) },
-    });
+    const text = texts.removed(removed.student.name);
+    offer(toast, text, texts.undo, TIME_TO_UNDO, () => void undo(removed));
     return true;
   }
 

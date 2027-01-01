@@ -2,6 +2,7 @@ import type { ISql, Sql } from "postgres";
 import { MOST_STUDENTS } from "../names/names";
 import { whatIsWrong } from "../names/one-name";
 import type { StudentId } from "../seating/pairs";
+import { lockClass } from "./classes";
 import type { TeacherId } from "./login";
 import type { Student } from "./planner";
 
@@ -9,6 +10,9 @@ type InClass = { classId: number };
 export type NewStudent = InClass & { name: string };
 export type StudentInClass = InClass & { studentId: StudentId };
 export type NewName = StudentInClass & { name: string };
+
+/** What undoing a removal needs. */
+export type Returning = InClass & Removed;
 
 /** Everything that goes when a student is removed. The page keeps it for as long as there is an undo. */
 export type Removed = {
@@ -22,9 +26,7 @@ export type Removed = {
 
 /** Everyone in a class that this teacher owns, or null. Until the work is done, no other change gets in. */
 async function lockStudents(sql: ISql, teacherId: TeacherId, classId: number) {
-  const [owned] = await sql`
-    select from classes where id = ${classId} and teacher_id = ${teacherId} for no key update`;
-  if (!owned) return null;
+  if (!(await lockClass(sql, teacherId, classId))) return null;
   return sql<Student[]>`select id, name from students where class_id = ${classId}`;
 }
 
@@ -94,8 +96,9 @@ export function removeStudent(
     await tx`delete from students where id = ${studentId}`;
     await tx`
       update drafts
-      set seats = array_replace(seats, ${studentId}::uuid, null), saved_at = clock_timestamp()
+      set seats = array_replace(seats, ${studentId}::uuid, null)
       where class_id = ${classId}`;
+    await planHasChanged(tx, classId);
     const mates = (wanted: string) =>
       rules.filter(({ kind }) => kind === wanted).map(({ mate }) => mate);
     return {
@@ -109,12 +112,12 @@ export function removeStudent(
 
 /**
  * Undoes a removal. Everyone else stays where they are, so a seat that is taken by now is not given
- * back. Neither are rules about someone who has left. Saying it twice changes nothing more.
+ * back. Neither are rules about someone who has left, or who has another partner now. Saying it twice changes nothing more.
  */
 export function restoreStudent(
   sql: Sql,
   teacherId: TeacherId,
-  { classId, student, place, apart, together }: InClass & Removed,
+  { classId, student, place, apart, together }: Returning,
 ): Promise<true | "alike" | "full" | null> {
   return sql.begin(async (tx) => {
     const students = await lockStudents(tx, teacherId, classId);
@@ -134,12 +137,16 @@ export function restoreStudent(
       select ${classId}, least(students.id, ${student.id}), greatest(students.id, ${student.id}), kind
       from unnest(${mates}::uuid[], ${kinds}::text[]) as old (mate, kind)
       join students on students.id = mate and class_id = ${classId}
-      where mate <> ${student.id}
+      where mate <> ${student.id} and (kind = 'apart' or not exists (
+        select from rules
+        where class_id = ${classId} and rules.kind = 'together' and mate in (one, other)
+      ))
       on conflict do nothing`;
     await tx`
-      update drafts set seats[${place}::int] = ${student.id}, saved_at = clock_timestamp()
+      update drafts set seats[${place}::int] = ${student.id}
       where class_id = ${classId} and ${place}::int between 1 and cardinality(seats)
         and seats[${place}::int] is null and array_position(seats, ${student.id}::uuid) is null`;
+    await planHasChanged(tx, classId);
     return true;
   });
 }

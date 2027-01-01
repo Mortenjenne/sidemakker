@@ -1,4 +1,4 @@
-import { key, questionsAbout, withoutLetter, type Question } from "./names";
+import { isSameWithoutLetter, questionsAbout, type Question } from "./names";
 
 /** Why a student can't have a name yet. */
 export type WrongName =
@@ -19,9 +19,8 @@ export function whatIsWrong(
   const questions = questionsAbout([name, ...others], new Set([...kept, ...others]));
   const own = questions.find(({ place }) => place === 0);
   if (own) return own;
-  const plain = key(withoutLetter(name).join(" "));
   const other = questions.find(
-    (question) => question.kind === "alike" && key(question.name) === plain,
+    (question) => question.kind === "alike" && isSameWithoutLetter(name, question.name),
   );
   return other ? { kind: "other alike", name: other.name } : null;
 }

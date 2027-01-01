@@ -63,6 +63,17 @@
   background: transparent;
   color: var(--quiet);
   cursor: pointer;
+  transition: transform var(--motion-quick) var(--ease-out);
+}
+
+.icon:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon:active {
+    transform: none;
+  }
 }
 
 .nameBox {
@@ -91,6 +102,11 @@
   margin-block-start: var(--space-xs);
 }
 
+.line button {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
 .line input {
   flex: 1 1 7rem;
   min-inline-size: 0;
@@ -103,24 +119,8 @@
   font: inherit;
 }
 
-.choice {
-  min-block-size: var(--target-size);
-  max-inline-size: 100%;
-  padding-inline: var(--space-control);
-  border: 1px solid var(--line-control);
-  border-radius: var(--corner-control);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-note);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
 @media (hover: hover) {
-  .icon:hover,
-  .choice:hover {
+  .icon:hover {
     background: var(--surface-hover);
     color: var(--ink);
   }

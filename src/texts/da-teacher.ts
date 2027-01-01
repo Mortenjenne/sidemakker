@@ -56,7 +56,10 @@ export const daTeacher = {
     undo: "Fortryd",
     isBack: (name: string) => `${name} er tilbage.`,
     undoFailed: (name: string) => `Der kom intet svar. ${name} er måske ikke tilbage.`,
+    undoTaken: (name: string) =>
+      `En anden hedder ${name} nu, eller mangler et bogstav. Ret det navn, og prøv igen.`,
     tryAgain: "Prøv igen",
+    taken: "Navnet er allerede i klassen. Genindlæs siden, og giv hver et bogstav.",
     oneAtATime: "Skriv ét navn ad gangen.",
     otherAlike: (name: string) => `${name} skal også have et bogstav. Ret det navn først.`,
     changed: "Det blev ikke gemt. Klassen er ændret, eller du er logget ud. Genindlæs siden.",
@@ -86,7 +89,8 @@ export const daTeacher = {
   published: "Udgivet",
   publishAgain: "Udgiv igen",
   publishing: "Udgiver …",
-  notPublished: "Planen blev ikke udgivet",
+  notPublished:
+    "Planen blev ikke udgivet. Er klassen ændret i et andet vindue, så genindlæs siden.",
   maybePublished: "Måske blev den ikke udgivet",
   notifications: "Beskeder",
   publishSuccess: "Planen er udgivet",

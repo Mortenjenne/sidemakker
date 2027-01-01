@@ -1,5 +1,6 @@
 import type { Sql } from "postgres";
 import { newClassCode } from "./class-code";
+import { lockClass } from "./classes";
 import type { TeacherId } from "./login";
 import { saveDraft, type NewPlan } from "./planner";
 
@@ -14,6 +15,7 @@ export async function publish(
   plan: NewPlan,
 ): Promise<string | null> {
   return sql.begin(async (tx) => {
+    if (!(await lockClass(tx, teacherId, plan.classId))) return null;
     const [leftOut] = await tx`
       select from students where class_id = ${plan.classId} and id <> all(array_remove(${plan.seats}::uuid[], null))
       limit 1`;

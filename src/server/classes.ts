@@ -18,13 +18,26 @@ export function classSummaries(sql: ISql, teacherId: TeacherId) {
   )`;
 }
 
+/**
+ * True if the teacher owns the class. Until the work is done, its students can't be changed by anyone
+ * else, and it can't be published.
+ */
+export async function lockClass(sql: ISql, teacherId: TeacherId, classId: number) {
+  const owned = await sql`
+    select from classes where id = ${classId} and teacher_id = ${teacherId} for no key update`;
+  return owned.length === 1;
+}
+
+/** If what the students can see is how the class is now. Null if they can't see anything. */
+export type Published = "newest" | "old" | null;
+
 /** The students in a class, and if the others can see them as they are now. */
 export async function loadRoster(sql: ISql, teacherId: TeacherId, classId: number) {
   const [roster] = await sql<
     {
       classes: ClassSummary[];
       students: { id: string; name: string }[];
-      published: "newest" | "old" | null;
+      published: Published;
     }[]
   >`
     select ${classSummaries(sql, teacherId)} as classes,

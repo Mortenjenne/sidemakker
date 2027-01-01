@@ -88,7 +88,8 @@ test("nothing is done with what makes no sense", async () => {
     [remove, { ...gone, classId: "1" }] as const,
     [restore, { ...back, place: 0 }] as const,
     [restore, { ...back, place: 1.5 }] as const,
-    [restore, { ...back, together: Array(101).fill(mate) }] as const,
+    [restore, { ...back, apart: Array(101).fill(mate) }] as const,
+    [restore, { ...back, together: [mate, studentId] }] as const,
   ];
   for (const [send, input] of odd) {
     expect((await send(ask(input))).status, JSON.stringify(input)).toBe(400);

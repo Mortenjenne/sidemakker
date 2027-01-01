@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { Published } from "../../../../../../server/classes";
 import type { Student } from "../../../../../../server/planner";
 import { teacherTexts } from "../../../../../../texts/teacher";
 import { DeskIcon } from "../../../../_components/desk-icon";
 import { Notifications } from "../../../../_components/notifications";
 import { useIsReady } from "../../../../_lib/use-is-ready";
+import { isStillIn } from "../_lib/focus";
 import { useStudents } from "../_lib/use-students";
 import { NameBox } from "./name-box";
 import styles from "./students.module.css";
@@ -16,8 +18,7 @@ const texts = teacherTexts.students;
 type Props = {
   classId: number;
   students: Student[];
-  /** If what the students can see is how the class is now. Null if they can't see anything. */
-  published: "newest" | "old" | null;
+  published: Published;
 };
 
 export function Students({ classId, students: atFirst, published }: Props) {
@@ -27,9 +28,10 @@ export function Students({ classId, students: atFirst, published }: Props) {
   const namesBut = (id?: string) =>
     students.filter((student) => student.id !== id).map(({ name }) => name);
 
-  async function removeAndMoveOn(id: string) {
-    // The button is gone afterwards. From the title, the undo is the next stop for the keyboard.
-    if (await remove(id)) title.current?.focus({ preventScroll: true });
+  async function removeAndMoveOn(id: string, button: Element) {
+    const isGone = await remove(id);
+    // The button goes too. From the title, the undo is the next stop for the keyboard.
+    if (isGone && isStillIn(button)) title.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -40,7 +42,8 @@ export function Students({ classId, students: atFirst, published }: Props) {
         </h2>
         <span>{students.length}</span>
       </div>
-      <Notifications />
+      {/* Spread out, so each undo can be reached when several are removed. */}
+      <Notifications expand />
       <p role="status" className={styles.outdated}>
         {isOutdated && texts.outdated}
       </p>
@@ -54,7 +57,7 @@ export function Students({ classId, students: atFirst, published }: Props) {
               name={name}
               others={namesBut(id)}
               rename={(newName) => rename(id, newName)}
-              remove={() => void removeAndMoveOn(id)}
+              remove={(button) => void removeAndMoveOn(id, button)}
             />
           ))}
         </ul>
@@ -69,7 +72,7 @@ type RowProps = {
   name: string;
   others: string[];
   rename: (name: string) => Promise<string | null>;
-  remove: () => void;
+  remove: (button: Element) => void;
 };
 
 /** A student, whose name can be changed where it stands. */
@@ -78,9 +81,9 @@ function Row({ name, others, rename, remove }: RowProps) {
   const isReady = useIsReady();
   const opener = useRef<HTMLButtonElement>(null);
 
-  function close() {
+  function close(isStillHere = true) {
     flushSync(() => setOpen(false));
-    opener.current?.focus();
+    if (isStillHere) opener.current?.focus();
   }
 
   if (isOpen) {
@@ -93,7 +96,7 @@ function Row({ name, others, rename, remove }: RowProps) {
           submit={texts.save}
           save={rename}
           onSaved={close}
-          onCancel={close}
+          onCancel={() => close()}
         />
       </li>
     );
@@ -118,7 +121,7 @@ function Row({ name, others, rename, remove }: RowProps) {
         disabled={!isReady}
         aria-label={texts.remove(name)}
         title={texts.remove(name)}
-        onClick={remove}
+        onClick={({ currentTarget }) => remove(currentTarget)}
       >
         <DeskIcon name="remove" />
       </button>
