@@ -9,3 +9,6 @@ pnpm-lock.yaml
 .claude/agents
 .claude/skills/emil-design-eng
 .claude/skills/apple-design
+.claude/skills/implement
+.claude/skills/tdd
+.claude/skills/two-axis-review
