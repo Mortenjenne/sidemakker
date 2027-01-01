@@ -16,11 +16,11 @@ beforeAll(async () => {
 afterAll(() => sql.end());
 
 /** From a new address each time unless one is given. */
-const tryPassword = (password: string, from = `caller-${caller++}`) =>
+const tryToLogIn = (password: string, from = `caller-${caller++}`) =>
   logIn(sql, { email: EMAIL, password }, from);
 
 async function newDevice(): Promise<string> {
-  const answer = await tryPassword(PASSWORD);
+  const answer = await tryToLogIn(PASSWORD);
   if (typeof answer === "string") throw new Error(`The right password gave ${answer}`);
   return answer.key;
 }
@@ -33,7 +33,7 @@ test("the right password gives the device a key that is recognised afterwards", 
 test("every other password is refused, also one that is far too long", async () => {
   const wrong = ["", "forkert", PASSWORD.toUpperCase(), `${PASSWORD} `, "x".repeat(1_000_000)];
   for (const password of wrong) {
-    expect(await tryPassword(password), password.slice(0, 40)).toBe("wrong");
+    expect(await tryToLogIn(password), password.slice(0, 40)).toBe("wrong");
   }
 });
 
@@ -132,26 +132,26 @@ test("a copy of the database holds neither the password nor a key that opens any
 });
 
 test("of many passwords at once only two are checked, and the rest are turned away at once", async () => {
-  const answers = await Promise.all(Array.from({ length: 50 }, () => tryPassword("forkert")));
+  const answers = await Promise.all(Array.from({ length: 50 }, () => tryToLogIn("forkert")));
   expect(answers.filter((answer) => answer === "wrong")).toHaveLength(2);
   expect(answers.filter((answer) => answer === "busy")).toHaveLength(48);
   await newDevice();
 });
 
 test("one address can't take both places, so the teacher still gets in from another", async () => {
-  const guesses = Array.from({ length: 20 }, () => tryPassword("forkert", "one-student"));
-  const teacher = tryPassword(PASSWORD, "the-teacher");
+  const guesses = Array.from({ length: 20 }, () => tryToLogIn("forkert", "one-student"));
+  const teacher = tryToLogIn(PASSWORD, "the-teacher");
   expect(await teacher).toEqual({ key: expect.stringMatching(/^[\w-]{43}$/) });
   await Promise.all(guesses);
 });
 
 test("who guesses is slowed down, but the teacher at the same address gets in", async () => {
-  for (let i = 0; i < 10; i++) await tryPassword("forkert", "school");
+  for (let i = 0; i < 10; i++) await tryToLogIn("forkert", "school");
   const start = performance.now();
-  const wrong = tryPassword("forkert", "school").then(() => performance.now() - start);
+  const wrong = tryToLogIn("forkert", "school").then(() => performance.now() - start);
   // The wrong one has been looked at by now, and waits for its answer.
   await new Promise((resolve) => setTimeout(resolve, 1_500));
-  expect(await tryPassword(PASSWORD, "school")).toEqual({
+  expect(await tryToLogIn(PASSWORD, "school")).toEqual({
     key: expect.stringMatching(/^[\w-]{43}$/),
   });
   expect(await wrong).toBeGreaterThan(2_900);
@@ -161,7 +161,7 @@ test("a new password logs every device out, and the old one no longer works", as
   const key = await newDevice();
   await setTeacher(sql, EMAIL, "en helt anden lang sætning");
   expect(await isLoggedIn(sql, key)).toBe(false);
-  expect(await tryPassword(PASSWORD)).toBe("wrong");
+  expect(await tryToLogIn(PASSWORD)).toBe("wrong");
   await setTeacher(sql, EMAIL, PASSWORD);
   await newDevice();
 });
@@ -169,7 +169,7 @@ test("a new password logs every device out, and the old one no longer works", as
 test("someone who logs in with the old password just as it is changed isn't let in", async () => {
   for (let i = 0; i < 5; i++) {
     const [answer] = await Promise.all([
-      tryPassword(PASSWORD),
+      tryToLogIn(PASSWORD),
       setTeacher(sql, EMAIL, `nummer ${i} af de nye koder`),
     ]);
     if (typeof answer !== "string") expect(await isLoggedIn(sql, answer.key)).toBe(false);
