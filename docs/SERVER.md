@@ -6,11 +6,12 @@
 
 1. The gate builds the app, tries it in a browser, and rehearses everything below in containers.
 2. When main has passed, GitHub keeps that same build as an image named after its commit.
-3. GitHub's key asks the server for one thing: `deploy` and the commit. The key can do nothing else.
+3. GitHub's key asks the server for one thing: `deploy` and the commit. Besides that, the key can only ask for `measure`.
 4. The server works on by itself from here, so a lost connection can't stop it halfway. It makes a backup, brings the database up to date and starts the new version.
 5. It checks that the new version answers, that it is the right one, that a wrong code and the login behave as they should, and that the app can't reach the server itself or the internet. On its closed network there is only its database, and the web server if that runs in a container.
 6. If any of it fails, the version before comes back by itself. If the server itself was cut off halfway, the next run puts the good version back first. The run on GitHub turns red, and GitHub sends a mail about it.
 7. A script measures the answer time, errors and page size, and shows them next to the numbers from before.
+8. Afterwards, and every night, the server measures itself with `measure`, and GitHub keeps one issue about the pages that are too slow. Only numbers are sent back.
 
 There is a break of a few seconds while the versions change.
 
@@ -23,6 +24,7 @@ There is a break of a few seconds while the versions change.
 | `check.sh`       | Asks the running app if it is well                                               |
 | `backup.sh`      | Writes a locked copy of the database, and removes the oldest ones                |
 | `open-backup.sh` | Opens a backup, for `pg_restore`                                                 |
+| `measure.sh`     | Measures the pages from beside the app, and writes only numbers                  |
 | `key-command.sh` | The only thing that GitHub's key can start                                       |
 | `rehearsal.sh`   | Plays through all of it in containers, also what must go wrong. Not for a server |
 
@@ -109,6 +111,13 @@ A new email is always a new account, and never closes the old one. If someone ha
 
 If `PHONE_PASSWORD` is lost or changed, every phone must be connected again in the same way.
 
+**When the server starts to measure itself (once)**
+
+Do this before the change is merged, or the first measurements fail. Nothing else is affected.
+
+1. Publish a class with made-up names, and write its page in `settings` as `MEASURE_PLAN=/plan/` and the code.
+2. Copy `measure.sh` and the new `key-command.sh` to the folder `server/` on the server. They belong to the administrator and can be run by everyone, like the others.
+
 **Then**
 
 - Send out a version that is broken on purpose, and see the old one come back.
@@ -128,6 +137,7 @@ Go through all of this guide once more, also what can wait while the classes are
 | No code is right                | The server's clock may be wrong. `timedatectl` shows it. The command under "The teachers' accounts" says how far apart it is from the phone's                                                                                                                     |
 | Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher Before ticket 23, no codes are asked for.                                 |
 | The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                                                                                                     |
+| The run called Speed is red     | It couldn't be measured. The reason is in `measure.log` in the folder for the logs. If a new version went live in the middle of it, run it again                                                                                                                  |
 | Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                                                                                                  |
 
 A change to the database must also work with the version before it, because that is the one that comes back. So first add, and remove only in a later version.
