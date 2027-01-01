@@ -1,6 +1,7 @@
 import type { ISql, Sql } from "postgres";
 import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
+import type { TeacherId } from "./login";
 
 export type Student = { id: StudentId; name: string };
 export type Seats = (StudentId | null)[];
@@ -18,13 +19,35 @@ export type PlannerData = {
   published: { code: string; isNewest: boolean } | null;
 };
 
+type People = {
+  classId: number;
+  students: Student[];
+  apart: [string, string][];
+  together: [string, string][];
+};
+
 const danish = new Intl.Collator("da");
 
-/** Always the same three queries, sent at the same time, however large the class is. */
-export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerData | null> {
+/** The number of a class that this teacher owns, for use in a query. Null means their first one. */
+const ownClass = (sql: Sql, teacherId: TeacherId, classId: number | null) => sql`(
+  select id from classes
+  where teacher_id = ${teacherId} and id = coalesce(${classId}::int, id)
+  order by id limit 1
+)`;
+
+/**
+ * Null if the teacher has no such class, also when it is somebody else's. Always the same three
+ * queries, sent at the same time, however large the class is.
+ */
+export async function loadPlanner(
+  sql: Sql,
+  teacherId: TeacherId,
+  classId: number | null,
+): Promise<PlannerData | null> {
+  const chosen = ownClass(sql, teacherId, classId);
   const [[people], [room], [draft]] = await Promise.all([
-    sql<{ students: Student[]; apart: [string, string][]; together: [string, string][] }[]>`
-      select
+    sql<People[]>`
+      select id as "classId",
         coalesce((
           select jsonb_agg(jsonb_build_object('id', id, 'name', name))
           from students where class_id = classes.id
@@ -37,21 +60,21 @@ export async function loadPlanner(sql: Sql, classId: number): Promise<PlannerDat
           select jsonb_agg(jsonb_build_array(one, other))
           from rules where class_id = classes.id and kind = 'together'
         ), '[]') as together
-      from classes where id = ${classId}`,
+      from classes where id = ${chosen}`,
     sql<{ width: number; depth: number; tables: Spot[] }[]>`
       select width, depth, tables
-      from rooms where id = (select room_id from classes where id = ${classId})`,
+      from rooms where id = (select room_id from classes where id = ${chosen})`,
     sql<{ seats: Seats; code: string | null; isNewest: boolean }[]>`
       select seats, code, published_at >= saved_at as "isNewest"
       from drafts left join published using (class_id)
-      where class_id = ${classId}`,
+      where class_id = ${chosen}`,
   ]);
   if (!people || !room) return null;
 
-  const { students, apart, together } = people;
+  const { classId: opened, students, apart, together } = people;
   const { width, depth, tables } = room;
   return {
-    classId,
+    classId: opened,
     students: students.toSorted((a, b) => danish.compare(a.name, b.name)),
     rules: { apart, together },
     room: { width, depth },
@@ -69,16 +92,20 @@ export type NewPlan = {
 };
 
 /**
- * Saves the whole plan in one go, or nothing at all. Says no to a plan with someone from another
- * class, the same student twice or another number of seats than the room has, and to one that
- * arrives after a newer one from the same page.
+ * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
+ * and to a plan with someone from another class, the same student twice or another number of seats
+ * than the room has. And to one that arrives after a newer one from the same page.
  */
-export async function saveDraft(sql: ISql, { classId, seats, turn }: NewPlan): Promise<boolean> {
+export async function saveDraft(
+  sql: ISql,
+  teacherId: TeacherId,
+  { classId, seats, turn }: NewPlan,
+): Promise<boolean> {
   const saved = await sql`
     insert into drafts (class_id, seats, page, number)
     select classes.id, ${seats}::uuid[], ${turn.page}::uuid, ${turn.number}
     from classes join rooms on rooms.id = classes.room_id
-    where classes.id = ${classId}
+    where classes.id = ${classId} and classes.teacher_id = ${teacherId}
       and jsonb_array_length(rooms.tables) * 2 = ${seats.length}
       and (
         select count(*) from students

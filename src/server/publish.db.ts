@@ -4,6 +4,8 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { isFree } from "../room/placing";
 import { isClassCode } from "./class-code";
+import type { TeacherId } from "./login";
+import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
 import { publish } from "./publish";
 import { loadPublishedPlan } from "./published-plan";
@@ -11,6 +13,7 @@ import { loadPublishedPlan } from "./published-plan";
 let sql: postgres.Sql;
 let student: postgres.Sql;
 let queries = 0;
+let me: TeacherId;
 
 beforeAll(async () => {
   const url = await freshDatabase("sidemakker_publish_test");
@@ -18,6 +21,7 @@ beforeAll(async () => {
   sql = postgres(url, quiet);
   const asStudent = url.replace("//postgres@", "//sidemakker_student@");
   student = postgres(asStudent, { ...quiet, debug: () => void queries++ });
+  me = await newTeacher(sql, "laerer@example.com");
 });
 afterAll(() => Promise.all([sql.end(), student.end()]));
 
@@ -28,11 +32,11 @@ const inOrder = (classId: number, seats: Seats) => ({
   seats,
   turn: { page, number: ++number },
 });
-const publishFor = (classId: number, seats: Seats) => publish(sql, inOrder(classId, seats));
-const saveFor = (classId: number, seats: Seats) => saveDraft(sql, inOrder(classId, seats));
+const publishFor = (classId: number, seats: Seats) => publish(sql, me, inOrder(classId, seats));
+const saveFor = (classId: number, seats: Seats) => saveDraft(sql, me, inOrder(classId, seats));
 
 async function seatsFor(classId: number): Promise<Seats> {
-  const { students, tables } = (await loadPlanner(sql, classId))!;
+  const { students, tables } = (await loadPlanner(sql, me, classId))!;
   return Array.from({ length: tables.length * 2 }, (_, i) => students[i]?.id ?? null);
 }
 
@@ -48,7 +52,7 @@ test("the student page gets names, tables, seats and the room, and nothing else"
   for (const table of plan.tables) {
     expect(Object.keys(table).toSorted()).toEqual(["names", "x", "y"]);
   }
-  const { students } = (await loadPlanner(sql, 2))!;
+  const { students } = (await loadPlanner(sql, me, 2))!;
   const names = new Map(students.map(({ id, name }) => [id, name]));
   expect(plan.tables.flatMap((table) => table.names)).toEqual(
     seats.map((id) => (id ? names.get(id) : null)),
@@ -59,15 +63,15 @@ test("a newer draft stays hidden until it is published, and the code stays the s
   const seats = await seatsFor(1);
   const code = (await publishFor(1, seats))!;
   const before = await loadPublishedPlan(student, code);
-  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
+  expect((await loadPlanner(sql, me, 1))?.published).toEqual({ code, isNewest: true });
   // Saving the same plan once more doesn't make it a newer one.
   await saveFor(1, seats);
-  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: true });
+  expect((await loadPlanner(sql, me, 1))?.published).toEqual({ code, isNewest: true });
 
   const turned = seats.toReversed();
   await saveFor(1, turned);
   expect(await loadPublishedPlan(student, code)).toEqual(before);
-  expect((await loadPlanner(sql, 1))?.published).toEqual({ code, isNewest: false });
+  expect((await loadPlanner(sql, me, 1))?.published).toEqual({ code, isNewest: false });
 
   expect(await publishFor(1, turned)).toBe(code);
   expect(await loadPublishedPlan(student, code)).not.toEqual(before);
@@ -78,7 +82,7 @@ test("publishing that was held up on the way doesn't replace a newer plan", asyn
   const late = inOrder(1, seats);
   const code = (await publishFor(1, seats.toReversed()))!;
   const newest = await loadPublishedPlan(student, code);
-  expect(await publish(sql, late)).toBe(null);
+  expect(await publish(sql, me, late)).toBe(null);
   expect(await loadPublishedPlan(student, code)).toEqual(newest);
 });
 
@@ -86,6 +90,16 @@ test("a plan that can't be right is not published, and the old one stays", async
   const code = (await publishFor(1, await seatsFor(1)))!;
   const before = await loadPublishedPlan(student, code);
   expect(await publishFor(1, await seatsFor(2))).toBe(null);
+  expect(await loadPublishedPlan(student, code)).toEqual(before);
+});
+
+test("a colleague can't publish my class, and the students still see my plan", async () => {
+  const colleague = await newTeacher(sql, "kollega@example.com");
+  const seats = await seatsFor(1);
+  const code = (await publishFor(1, seats))!;
+  const before = await loadPublishedPlan(student, code);
+  const other = { ...inOrder(1, seats.toReversed()), turn: { page: randomUUID(), number: 1 } };
+  expect(await publish(sql, colleague, other)).toBe(null);
   expect(await loadPublishedPlan(student, code)).toEqual(before);
 });
 
@@ -102,7 +116,7 @@ test("only the known fields of a table are copied, whatever else a room may hold
 test("if the copy can't be made, the draft isn't changed either", async () => {
   await sql`alter table published add constraint never check (class_id <> 4)`;
   await expect(publishFor(4, await seatsFor(4))).rejects.toThrow("never");
-  expect((await loadPlanner(sql, 4))?.seats).toEqual([]);
+  expect((await loadPlanner(sql, me, 4))?.seats).toEqual([]);
   await sql`alter table published drop constraint never`;
 });
 
@@ -182,7 +196,7 @@ test("a name can't hide letters or turn the text around", async () => {
 });
 
 test("no table in the made-up room overlaps another or goes through a wall", async () => {
-  const { room, tables } = (await loadPlanner(sql, 1))!;
+  const { room, tables } = (await loadPlanner(sql, me, 1))!;
   const placed = tables.map((spot) => ({ ...spot, angle: 0 }));
   placed.forEach((table, i) => {
     expect(isFree(table, placed.toSpliced(i, 1), room)).toBe(true);

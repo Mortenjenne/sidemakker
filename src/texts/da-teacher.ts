@@ -2,6 +2,10 @@
 export const daTeacher = {
   title: "Hvem sidder hvor?",
   logOut: "Log ud",
+  noClasses: {
+    title: "Du har ingen klasser endnu",
+    text: "Når du får din første klasse, åbner den her.",
+  },
   seat: "Giv alle en plads",
   again: "Bland igen",
   waiting: (students: number) => `${students} elever venter på en plads.`,

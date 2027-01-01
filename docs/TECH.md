@@ -28,7 +28,7 @@ What Next.js asks of us:
 - **Only what a screen needs is sent to the browser**, because anything handed to an interactive part of the page can be read there.
 - **The student page is sent as plain HTML** from a route of its own, so phones still get no JavaScript. Tested in ticket 6, see below.
 
-**Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics and a component library. One teacher and a few classes need none of them.
+**Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics and a component library. A few teachers and their classes need none of them.
 
 ## How it fits together
 
@@ -78,9 +78,9 @@ Before launch: check that there is a data processing agreement with the hosting 
 
 ### The login: agreed on 2026-12-31
 
-The password is built (ticket 22). The code from a phone is the next ticket.
+The password is built (ticket 22). The code from a phone is ticket 23.
 
-- **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for one teacher.
+- **A small library for the codes, and no login framework.** `otpauth` makes and checks the six digits, and `uqr` draws the QR code, which the class codes need as well. Better Auth can do all of it, but brings accounts, sign-up and 17 packages, for a few teachers that the user knows. Look at it again if teachers should be able to sign up by themselves.
 - **The password** is stored with Argon2id, which Node has built in. Node's guide has no warning about it, so no package is needed. It uses 46 MiB of memory and goes through it twice, which is twice the work that OWASP asks for as the least. Each stored password remembers what it was made with, so this can be raised.
 - **A device has a random key** in a cookie that scripts can't read and that only the app's own address gets. The database keeps a SHA-256 fingerprint of it. That is enough here, because the key is random and far too long to guess. A device is forgotten when it logs out, when the password is changed and after 30 days without use.
 - **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try it is kept for five minutes in a cookie that scripts can't read, so it isn't typed again. It is never put in the address, because addresses end up in logs.
@@ -90,11 +90,11 @@ The password is built (ticket 22). The code from a phone is the next ticket.
 - **A request to the teacher's addresses can be 20 KB at most.** Next.js keeps a copy of each before our own checks. Its own limit is 10 MB, and the security review used that to fill the memory and stop the app.
 - **The time a device was last used has no index,** although it is searched when someone logs in. There are only ever a few devices.
 - **A test finds every address by itself** and asks it without a login, with an old key and with a made-up one. It also fails if someone adds a server action, because those can be called through any page.
-- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once. A new phone or a new password makes the app forget all devices.
+- **The code is asked for on a new device,** and that device is then remembered. A code can only be used once. A new phone or a new password makes the app forget all of that teacher's devices.
 - **Wrong codes close the door for a while.** The limit for class codes never makes a right answer wait, and six digits are too few for that. After 5 wrong codes in 15 minutes, new codes are refused without being looked at, also right ones. They are counted for the account, in the database. Only someone who has just given the right password can try a code, and devices that are remembered aren't affected.
 - **Two passwords are checked at a time,** and only one from each address, because Argon2id uses a lot of memory on purpose. The rest are turned away before the work starts, and a password can have at most 1,000 characters. **Known weakness:** a student who guesses without a break on the school's network can keep the teacher from logging in there for as long as it lasts, because the whole school shares one address. Nobody gets in that way, and devices that are logged in aren't affected. Mobile data is the way around it.
 - **The key behind the codes is stored locked,** with a password that is only in the server's settings. A copy of the database is then not enough to make codes.
-- **The account is made by a command on the server,** `scripts/teacher.mjs`, never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
+- **Accounts are made by a command on the server,** `scripts/teacher.mjs`, never on a page. The same command helps when the phone is lost, so there are no rescue codes to lose.
 
 ## Speed
 
@@ -180,6 +180,7 @@ Learned while building, from ticket 5 on:
 - **The teacher's texts are in a file of their own,** `src/texts/da-teacher.ts`. Otherwise the scripts of the start page would tell a curious student that there are rules.
 - Codes have 8 characters from 28 letters and digits, which gives 378 billion.
 
+- **Every class and device belongs to a teacher,** and every query for a class asks for the teacher in the same query. Somebody else's class looks exactly like one that doesn't exist. A class without an owner is shown to nobody, so a mistake hides something instead of showing it to the wrong teacher. A test asks every address for a class as a teacher who doesn't own it.
 - **The login is checked twice.** `src/proxy.ts` stands at the door, and each page and address checks it as well, so forgetting the door for a new address can't open it. Each check is one small query through an index.
 - **Names in the code are English.** Danish is for the texts, and for the addresses people see, such as `/laerer?klasse=2`.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again. Without that, passwords could have ended up in an image.

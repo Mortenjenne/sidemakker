@@ -81,7 +81,7 @@ Only the user can do this. Claude can help on the user's own computer, one step 
 
 **The first time a version goes live,** GitHub makes the image private, so the server can't fetch it and the run turns red. Make the image public under the package's settings on GitHub, and run the job again. There are no passwords in it: the rehearsal looks for settings in every image.
 
-**The teacher's account**
+**The teachers' accounts**
 
 There is no page for making it. When the first version is live, run this on the server. It asks for your email and for a password of at least 20 characters, such as five random words. Don't use a sentence that others know. The password isn't shown while you type:
 
@@ -89,7 +89,11 @@ There is no page for making it. When the first version is live, run this on the 
 docker exec -it sidemakker node scripts/teacher.mjs
 ```
 
-The same command sets a new email and password when the old one is forgotten or someone else has seen it. Every device then has to log in again.
+Run it once for each teacher. The first account gets the made-up classes, and each teacher only sees their own. With an email that has an account already, the same command sets a new password, for example when the old one is forgotten or someone else has seen it. That teacher's devices then have to log in again. The command tells which of the two it did, so a misspelled email is noticed.
+
+If an account was made while an older version was back, run the command once more with the same email before you make another account. Otherwise it has no classes.
+
+A new email is always a new account, and never closes the old one. If someone has seen a password, set a new one with the same email. Check the email of the very first account well, because it gets the classes and there is no command yet for moving them.
 
 **When the login replaces the shared password (once)**
 
@@ -109,12 +113,12 @@ Go through all of this guide once more, also what can wait while the classes are
 
 ## If something is wrong
 
-| What                            | Do this                                                                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                    |
-| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teacher's account" |
-| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back                                                                                        |
-| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                        |
-| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                     |
+| What                            | Do this                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The run on GitHub is red        | Read its last lines. The version before is already back, unless they say otherwise. The reason is in the newest log on the server                                                       |
+| The teacher can't log in        | If it says that many passwords are being tried, use mobile data or wait. Otherwise set a new password with the command under "The teachers' accounts"                                   |
+| Go back to an older version     | `./deploy.sh` with its commit. The database is not taken back. **Once there are two accounts, never go back to before ticket 45:** the older version shows every class to every teacher |
+| The database must be taken back | Restore a backup into an empty database, and change the name in the two files                                                                                                           |
+| Nothing answers after a restart | `sudo ./network.sh`, and then `docker start` with the app's name                                                                                                                        |
 
 A change to the database must also work with the version before it, because that is the one that comes back. So first add, and remove only in a later version.

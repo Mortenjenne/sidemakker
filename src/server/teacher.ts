@@ -1,7 +1,7 @@
 import { callerOf } from "./caller";
 import { database, inTime } from "./database";
 import { LONGEST_EMAIL } from "./email";
-import { isLoggedIn, logIn, logOut, type Typed } from "./login";
+import { findTeacher, logIn, logOut, type TeacherId, type Typed } from "./login";
 import { logFailure } from "./log";
 
 /** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
@@ -27,12 +27,13 @@ function keyIn(headers: Headers): string | null {
 }
 
 /**
- * For everything that reads or changes a class. The door isn't enough, because one day someone
- * forgets it for a new address. Fails if the database doesn't answer, and then nobody gets in.
+ * The teacher who asks, or null. For everything that reads or changes a class, which also has to ask
+ * for that teacher's own. The door isn't enough, because one day someone forgets it for a new
+ * address. Fails if the database doesn't answer, and then nobody gets in.
  */
-export async function isTeacher(headers: Headers): Promise<boolean> {
+export async function teacherFrom(headers: Headers): Promise<TeacherId | null> {
   const key = keyIn(headers);
-  return key !== null && inTime(isLoggedIn(database(), key));
+  return key === null ? null : inTime(findTeacher(database(), key));
 }
 
 /** Gives the cookie for this device, or says why not. */

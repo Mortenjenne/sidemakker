@@ -2,16 +2,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { POST as save } from "./gem/route";
 import { POST as publishPlan } from "./udgiv/route";
 
-const { saveDraft, publish, isTeacher } = vi.hoisted(() => ({
-  isTeacher: vi.fn(async () => true),
-  saveDraft: vi.fn(async () => true),
-  publish: vi.fn(async (): Promise<string | null> => "ABCD2345"),
+const { saveDraft, publish, teacherFrom } = vi.hoisted(() => ({
+  teacherFrom: vi.fn(async (): Promise<number | null> => 7),
+  saveDraft: vi.fn(async (..._asked: unknown[]) => true),
+  publish: vi.fn(async (..._asked: unknown[]): Promise<string | null> => "ABCD2345"),
 }));
 vi.mock("../../server/database", () => ({
   database: () => null,
   inTime: <T>(asked: Promise<T>) => asked,
 }));
-vi.mock("../../server/teacher", () => ({ isTeacher }));
+vi.mock("../../server/teacher", () => ({ teacherFrom }));
 vi.mock("../../server/planner", () => ({ saveDraft }));
 vi.mock("../../server/publish", () => ({ publish }));
 
@@ -30,7 +30,7 @@ function ask(input: unknown) {
 beforeEach(() => void vi.clearAllMocks());
 
 test("nothing is saved or published for someone who isn't logged in", async () => {
-  isTeacher.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+  teacherFrom.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
   expect((await save(ask(plan))).status).toBe(401);
   expect((await publishPlan(ask(plan))).status).toBe(401);
   expect(saveDraft).not.toHaveBeenCalled();
@@ -42,8 +42,9 @@ test("for the teacher they do as they are told, but only with a plan that makes 
   expect(await (await publishPlan(ask(plan))).json()).toBe("ABCD2345");
   expect((await save(ask({ ...plan, seats: ["Alma"] }))).status).toBe(400);
   expect((await publishPlan(ask(null))).status).toBe(400);
-  expect(saveDraft).toHaveBeenCalledTimes(1);
-  expect(publish).toHaveBeenCalledTimes(1);
+  // And only for the teacher who is logged in, whatever the plan says.
+  expect(saveDraft.mock.calls).toEqual([[null, 7, plan]]);
+  expect(publish.mock.calls).toEqual([[null, 7, plan]]);
 });
 
 test("a refused plan is a no, and an error means that nobody knows", async () => {
