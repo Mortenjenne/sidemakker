@@ -60,8 +60,14 @@ test("the keyboard can switch class and open a bookmarkable list of students", a
     await active.press("Enter");
     await expect(page).toHaveURL(second);
   }
-  await page.goto("/laerer");
+  await page.goto("/teacher");
   await expect(page).toHaveURL(second);
+  // Bookmarks from when the addresses were in Danish.
+  const number = first.split("/").at(-1);
+  await page.goto(`/laerer?klasse=${number}`);
+  await expect(page).toHaveURL(first);
+  await page.goto(`/laerer?klasse=${number}&fane=elever`);
+  await expect(page).toHaveURL(`${first}/students`);
 });
 
 test("switching class during a save asks before leaving and Back can reopen the saved plan", async ({
@@ -75,11 +81,11 @@ test("switching class during a save asks before leaving and Back can reopen the 
   const wait = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("/laerer/gem", async (route) => {
+  await page.route("/teacher/api/save-plan", async (route) => {
     await wait;
     await route.continue();
   });
-  const requested = page.waitForRequest("/laerer/gem");
+  const requested = page.waitForRequest("/teacher/api/save-plan");
   await page.getByRole("button", { name: "Giv alle en plads" }).click();
   await requested;
   const classes = page.getByRole("navigation", { name: "Klasser" });
@@ -100,11 +106,11 @@ test("switching class during a save asks before leaving and Back can reopen the 
   const waitForPublish = new Promise<void>((resolve) => {
     finishPublishing = resolve;
   });
-  await page.route("/laerer/udgiv", async (route) => {
+  await page.route("/teacher/api/publish-plan", async (route) => {
     await waitForPublish;
     await route.continue();
   });
-  const publishing = page.waitForRequest("/laerer/udgiv");
+  const publishing = page.waitForRequest("/teacher/api/publish-plan");
   await page.getByRole("button", { name: "Udgiv", exact: true }).click();
   await publishing;
   if (hasTouch) await page.getByRole("button", { name: "Klasser", exact: true }).tap();

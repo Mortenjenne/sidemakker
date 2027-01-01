@@ -6,6 +6,11 @@ const studentBox = (page: Page) => page.getByLabel("Elevernes fornavne");
 const save = (page: Page) => page.getByRole("button", { name: "Gem klassen" });
 const tags = (page: Page) => page.getByRole("list", { name: "Elever" }).getByRole("listitem");
 const problem = (page: Page) => page.getByRole("main").getByRole("alert");
+/** The page of the new class, with its scripts, so its buttons work. */
+async function classIsOpen(page: Page) {
+  await expect(page).toHaveURL(/\/teacher\/classes\/\d+$/);
+  await page.waitForLoadState();
+}
 /** Each test has a class of its own, because a name can only be used once. */
 const freeName = () => `Bøg ${randomUUID().slice(0, 8)}`;
 
@@ -21,7 +26,7 @@ test("24 pasted names become a class in the sidebar, and one press seats everyon
   hasTouch,
 }) => {
   const name = freeName();
-  await page.goto("/laerer");
+  await page.goto("/teacher");
   const classes = page.getByRole("button", { name: "Klasser", exact: true });
   if (hasTouch) await classes.tap();
   await page.getByRole("link", { name: "Ny klasse" }).click();
@@ -31,7 +36,7 @@ test("24 pasted names become a class in the sidebar, and one press seats everyon
   await expect(page.getByText("24 elever")).toBeVisible();
   await save(page).click();
 
-  await expect(page).toHaveURL(/\/laerer\?klasse=\d+$/);
+  await classIsOpen(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   if (hasTouch) await classes.tap();
   const link = page.getByRole("navigation", { name: "Klasser" }).getByRole("link", { name });
@@ -42,7 +47,7 @@ test("24 pasted names become a class in the sidebar, and one press seats everyon
 });
 
 test("two students with the same name are pointed out, and nothing is lost", async ({ page }) => {
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   const name = freeName();
   await nameBox(page).fill(name);
   await studentBox(page).fill("Emma\nBo\nEmma");
@@ -64,7 +69,7 @@ test("two students with the same name are pointed out, and nothing is lost", asy
 });
 
 test("what looks like a full name is asked about before it is stored", async ({ page }) => {
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   let sent = 0;
   page.on("request", (request) => void (request.method() === "POST" && sent++));
   await nameBox(page).fill(freeName());
@@ -83,20 +88,20 @@ test("what looks like a full name is asked about before it is stored", async ({ 
 });
 
 test("a save that fails keeps everything, and trying again works", async ({ page }) => {
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   const name = freeName();
   await nameBox(page).fill(name);
   await studentBox(page).fill("Alma, Bo");
-  await page.route("/laerer/ny/gem", (route) => route.abort());
+  await page.route("/teacher/api/create-class", (route) => route.abort());
   await save(page).click();
   await expect(problem(page)).toContainText("Der kom intet svar");
   await expect(nameBox(page)).toHaveValue(name);
   await expect(studentBox(page)).toHaveValue("Alma, Bo");
-  await page.unroute("/laerer/ny/gem");
+  await page.unroute("/teacher/api/create-class");
   await save(page).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   await nameBox(page).fill(name);
   await studentBox(page).fill("Clara");
   await save(page).click();
@@ -108,7 +113,7 @@ test("a save that fails keeps everything, and trying again works", async ({ page
 test("a class needs a name and a student, and can have more students than seats", async ({
   page,
 }) => {
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   await save(page).click();
   await expect(problem(page)).toHaveText("Giv klassen et navn.");
   await expect(nameBox(page)).toBeFocused();
@@ -119,6 +124,7 @@ test("a class needs a name and a student, and can have more students than seats"
 
   await studentBox(page).fill([...NAMES, "Liv", "Otto"].join("\t"));
   await save(page).click();
+  await classIsOpen(page);
   await page.getByRole("button", { name: "Giv alle en plads" }).click();
   await expect(problem(page)).toContainText("2 elever mangler en plads");
 });
@@ -128,7 +134,7 @@ test("the names are never in an address, and the browser asks before they are lo
 }) => {
   const addresses: string[] = [];
   page.on("request", (request) => void addresses.push(request.url()));
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   const asks = () =>
     page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
   expect(await asks()).toBe(false);
@@ -141,7 +147,7 @@ test("the names are never in an address, and the browser asks before they are lo
 });
 
 test("a long list fits on the screen without scrolling sideways", async ({ page }) => {
-  await page.goto("/laerer/ny");
+  await page.goto("/teacher/classes/new");
   await studentBox(page).fill([...NAMES, "W".repeat(60), `${"Alma".repeat(9)} Berg`].join("\n"));
   await expect(page.getByText("Navnet er for langt.")).toBeVisible();
   const extra = await page.evaluate(
@@ -160,7 +166,7 @@ test("nothing can be written before the page is ready, because it would be lost"
     await ready;
     await route.continue();
   });
-  await page.goto("/laerer/ny", { waitUntil: "commit" });
+  await page.goto("/teacher/classes/new", { waitUntil: "commit" });
   await expect(nameBox(page)).not.toBeEditable();
   await expect(studentBox(page)).not.toBeEditable();
   await expect(save(page)).toBeDisabled();

@@ -1,5 +1,5 @@
 import { texts } from "../texts";
-import { Room } from "./room";
+import { Room } from "./_components/room";
 
 export default function NotFound() {
   return (

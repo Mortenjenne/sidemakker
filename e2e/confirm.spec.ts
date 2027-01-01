@@ -24,11 +24,11 @@ function wrongCode(): string {
 
 test("a new device needs a code once, and then only the password", async ({ page, hasTouch }) => {
   const email = teacherFor("ny-enhed");
-  await page.goto("/laerer?fane=elever");
+  await page.goto("/teacher");
   await givePassword(page, email);
   await expect(page.getByRole("heading", { name: "Er det dig?" })).toBeVisible();
   await expect(codeBox(page)).toBeFocused();
-  expect((await page.goto("/laerer"))?.status()).toBe(401);
+  expect((await page.goto("/teacher"))?.status()).toBe(401);
 
   const press = () => (hasTouch ? confirm(page).tap() : confirm(page).click());
   await press();
@@ -38,7 +38,7 @@ test("a new device needs a code once, and then only the password", async ({ page
   await expect(message(page)).toContainText("Koden passer ikke");
   await expect(codeBox(page)).toHaveAccessibleDescription(/passer ikke/);
   await expect(codeBox(page)).toHaveValue("");
-  expect((await page.request.get("/laerer")).status()).toBe(401);
+  expect((await page.request.get("/teacher")).status()).toBe(401);
 
   // With the space that a phone shows in the middle.
   await codeBox(page).fill(phoneCode().replace(/^.../, "$& "));
@@ -56,7 +56,7 @@ test("a code that has been used is refused on the next device", async ({ page, b
   const code = phoneCode();
   const second = await (await browser.newContext({ storageState: undefined })).newPage();
   for (const device of [page, second]) {
-    await device.goto("/laerer");
+    await device.goto("/teacher");
     await givePassword(device, email);
     await codeBox(device).fill(code);
     await device.keyboard.press("Enter");
@@ -70,7 +70,7 @@ test("after five wrong codes the right one is refused too, and there is a way ba
   page,
 }) => {
   const email = teacherFor("mange-koder");
-  await page.goto("/laerer?klasse=2");
+  await page.goto("/teacher/classes/2");
   await givePassword(page, email);
   for (let i = 0; i < 5; i++) {
     const answer = page.waitForResponse((response) => response.url().endsWith("/login/code"));
@@ -85,7 +85,7 @@ test("after five wrong codes the right one is refused too, and there is a way ba
 
   await page.getByRole("button", { name: "Start forfra" }).click();
   await expect(page.getByLabel("Adgangskode")).toBeVisible();
-  await expect(page).toHaveURL("/laerer?klasse=2");
+  await expect(page).toHaveURL("/teacher/classes/2");
 });
 
 test.describe("before the JavaScript has arrived", () => {
@@ -93,7 +93,7 @@ test.describe("before the JavaScript has arrived", () => {
 
   test("the code works with the keyboard alone, and nothing scrolls sideways", async ({ page }) => {
     const email = teacherFor("uden-script");
-    await page.goto("/laerer");
+    await page.goto("/teacher");
     await givePassword(page, email);
     await expect(codeBox(page)).toBeFocused();
     await page.keyboard.type(phoneCode());

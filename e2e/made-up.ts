@@ -22,7 +22,7 @@ export async function makeClassForTeacher(email: string, name: string): Promise<
 
 /** A copy of one of the made-up classes, so tests that run at the same time don't share a plan. */
 export function classOfItsOwn(like: string, name = "Copy"): Promise<string> {
-  return inDatabase(async (sql) => `/laerer?klasse=${await copyClass(sql, like, name)}`);
+  return inDatabase(async (sql) => `/teacher/classes/${await copyClass(sql, like, name)}`);
 }
 
 async function copyClass(sql: Sql, like: string, name = "Copy"): Promise<number> {

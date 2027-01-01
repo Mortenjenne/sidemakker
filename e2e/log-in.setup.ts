@@ -34,7 +34,7 @@ test("teachers get accounts from the command, and all confirm the same two devic
 async function confirmForAll(page: Page, later: number) {
   const logOut = page.getByRole("button", { name: "Log ud" });
   for (const email of [COLLEAGUE, TEACHER_WITH_CLASS, EMAIL]) {
-    await page.goto("/laerer");
+    await page.goto("/teacher");
     await givePassword(page, email);
     await codeBox(page).fill(phoneCode(later));
     await page.keyboard.press("Enter");

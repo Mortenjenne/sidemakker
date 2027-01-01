@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { texts } from "../texts";
-import { look } from "./look";
-import { roomStyles } from "./room-styles";
+import { look } from "./_styles/look";
+import { roomStyles } from "./_styles/room-styles";
 
 export const metadata: Metadata = {
   title: texts.name,

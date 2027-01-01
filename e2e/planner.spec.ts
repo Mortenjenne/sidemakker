@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test";
 import { classOfItsOwn } from "./made-up";
 
 const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
-const saving = "/laerer/gem";
+const saving = "/teacher/api/save-plan";
 const seated = (page: Page) => page.locator(".desk .name b");
 const waiting = (page: Page) => page.getByRole("listitem");
 
@@ -327,8 +327,8 @@ test("the browser asks before closing only while something isn't saved", async (
 });
 
 test("a class that doesn't exist gives the ordinary page for a wrong address", async ({ page }) => {
-  for (const klasse of ["999999", "abc", "1&klasse=2", "99999999999999999999"]) {
-    const response = await page.goto(`/laerer?klasse=${klasse}`);
+  for (const klasse of ["999999", "abc", "1&x=2", "99999999999999999999"]) {
+    const response = await page.goto(`/teacher/classes/${klasse}`);
     expect(response?.status()).toBe(404);
   }
 });

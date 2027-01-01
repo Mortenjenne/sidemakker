@@ -110,7 +110,7 @@ email=laerer@example.com
 phone=MADEUPMADEUPMADEUPMADEUPMADEUPMA
 send() {
   curl --silent --output /dev/null --max-time 10 --cookie "$work/cookies" --cookie-jar "$work/cookies" \
-    --header "Origin: http://$RANGE.10:3000" "${@:2}" "http://$RANGE.10:3000/laerer/$1"
+    --header "Origin: http://$RANGE.10:3000" "${@:2}" "http://$RANGE.10:3000/teacher/$1"
 }
 log_in() { send login/check --data-urlencode "email=$email" --data-urlencode "password=$1"; }
 confirm() {
@@ -118,7 +118,7 @@ confirm() {
     'import("otpauth").then(({ TOTP }) => console.log(TOTP.generate({ secret: process.argv[1] })))' "$phone")"
 }
 # The page sends a teacher with classes on to one of them, so this follows along to the class itself.
-teacher() { curl --silent --location --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/laerer"; }
+teacher() { curl --silent --location --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/teacher"; }
 must_fail set_password <<<"$email"$'\n'"for kort"
 set_password <<<"$email"$'\n'"den første made-up sætning"$'\n'"$phone"
 log_in "den første made-up sætning"
