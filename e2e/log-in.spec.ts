@@ -1,0 +1,165 @@
+import { classOfItsOwn } from "./made-up";
+import { EMAIL, PASSWORD } from "./teacher";
+import { expect, test, type Page } from "./test";
+
+// The app checks two passwords at a time and turns the rest away. One test at a time in each of the
+// two sizes stays within that.
+test.describe.configure({ mode: "default" });
+// Everyone here starts as a stranger.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const email = (page: Page) => page.getByLabel("E-mail");
+const box = (page: Page) => page.getByLabel("Adgangskode");
+const button = (page: Page) => page.getByRole("button", { name: "Log ind" });
+const logOut = (page: Page) => page.getByRole("button", { name: "Log ud" });
+const message = (page: Page) => page.getByRole("main").getByRole("alert");
+const planner = (page: Page) => page.getByRole("heading", { name: "Hvem sidder hvor?" });
+
+async function logIn(page: Page, address = "/laerer") {
+  await page.goto(address);
+  await email(page).fill(EMAIL);
+  await box(page).fill(PASSWORD);
+  await button(page).click();
+  await expect(planner(page)).toBeVisible();
+}
+
+test("a wrong password gets a friendly answer, and the right one opens the class I asked for", async ({
+  page,
+  hasTouch,
+}) => {
+  const address = await classOfItsOwn("Ulige antal");
+  const response = await page.goto(address);
+  expect(response?.status()).toBe(401);
+  await expect(email(page)).toBeFocused();
+  await email(page).fill(EMAIL);
+  await box(page).fill("ikke den rigtige adgangskode");
+  await (hasTouch ? button(page).tap() : button(page).click());
+  await expect(message(page)).toHaveText("E-mail og adgangskode passer ikke sammen. Prøv igen.");
+  // The email is still there, so only the password has to be typed again. It isn't in the address.
+  await expect(email(page)).toHaveValue(EMAIL);
+  expect(page.url()).not.toContain("example");
+  await expect(box(page)).toBeFocused();
+  await expect(box(page)).toHaveAccessibleDescription(/passer ikke/);
+  await expect(box(page)).toHaveValue("");
+
+  await button(page).click();
+  await expect(message(page)).toHaveText("Skriv både din e-mail og din adgangskode.");
+
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(planner(page)).toBeVisible();
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole("listitem")).toHaveCount(23);
+});
+
+test("the teacher is still logged in after the browser has been closed", async ({
+  page,
+  browser,
+}) => {
+  await logIn(page);
+  // Only cookies with a date are kept when a browser closes.
+  const { cookies } = await page.context().storageState();
+  const kept = cookies.filter(({ expires }) => expires > Date.now() / 1_000 + 30 * 24 * 60 * 60);
+  expect(kept).toHaveLength(1);
+  expect(kept[0]).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  await page.context().close();
+
+  const reopened = await browser.newContext({ storageState: { cookies: kept, origins: [] } });
+  const again = await reopened.newPage();
+  await again.goto("/laerer");
+  await expect(planner(again)).toBeVisible();
+  await reopened.close();
+});
+
+test("after logging out the old cookie is refused, and going back shows no names", async ({
+  page,
+}) => {
+  await logIn(page);
+  await expect(page.getByText("Alma")).toBeVisible();
+  const before = await page.context().cookies();
+  await logOut(page).click();
+  await expect(box(page)).toBeVisible();
+  expect(await page.context().cookies()).toEqual([]);
+
+  await page.goBack();
+  await expect(box(page)).toBeVisible();
+  await expect(page.getByText("Alma")).toHaveCount(0);
+
+  await page.context().addCookies(before);
+  const response = await page.goto("/laerer");
+  expect(response?.status()).toBe(401);
+  await expect(page.getByText("Alma")).toHaveCount(0);
+});
+
+test("logging out asks first while a plan isn't saved", async ({ page }) => {
+  await logIn(page, await classOfItsOwn("Eksempel"));
+  await page.route("/laerer/gem", (route) => route.abort());
+  await page.getByRole("button", { name: "Giv alle en plads" }).click();
+  await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
+  const asked = page.waitForEvent("dialog");
+  const pressed = logOut(page).click();
+  const dialog = await asked;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await pressed;
+  await expect(planner(page)).toBeVisible();
+
+  await page.unroute("/laerer/gem");
+  await page.getByRole("button", { name: "Gem igen" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Gemt.");
+});
+
+test("a page on another site can't log anyone in, or log the teacher out", async ({
+  page,
+  baseURL,
+}) => {
+  await logIn(page);
+  // The same computer under another name is another site to the browser.
+  const other = baseURL!.replace("localhost", "127.0.0.1");
+  for (const address of ["/laerer/login/check", "/laerer/logout"]) {
+    const trap = await page.context().newPage();
+    await trap.route(`${other}/trap`, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<form method="post" action="${baseURL}${address}">
+          <input name="email" value="${EMAIL}"><input name="password" value="${PASSWORD}"><button>Vind</button></form>`,
+      }),
+    );
+    await trap.goto(`${other}/trap`);
+    const answer = trap.waitForResponse(baseURL + address);
+    await trap.getByRole("button", { name: "Vind" }).click();
+    expect((await answer).status()).toBe(403);
+  }
+  await page.goto("/laerer");
+  await expect(planner(page)).toBeVisible();
+});
+
+test.describe("before the JavaScript has arrived", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("logging in and out works just the same", async ({ page }) => {
+    await logIn(page);
+    await logOut(page).click();
+    await expect(box(page)).toBeVisible();
+  });
+});
+
+test("works with the keyboard alone, and nothing scrolls sideways", async ({ page }) => {
+  await page.goto("/laerer");
+  await page.keyboard.type(EMAIL);
+  await page.keyboard.press("Tab");
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press("Tab");
+  await expect(button(page)).toBeFocused();
+  await expect(button(page)).toHaveCSS("outline-style", "solid");
+  await expect(button(page)).toBeInViewport({ ratio: 1 });
+  const extra = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  expect(await extra()).toBe(0);
+  await page.keyboard.press("Enter");
+  await expect(planner(page)).toBeVisible();
+  await expect(logOut(page)).toBeInViewport({ ratio: 1 });
+  expect(await extra()).toBe(0);
+});

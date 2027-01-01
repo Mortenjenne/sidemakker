@@ -31,6 +31,18 @@ export const da = {
       text: "Det er ikke dig, der har gjort noget forkert. Prøv igen om lidt.",
     },
   },
+  /** Anyone can open this page, so it can't be together with the rest of the teacher's texts. */
+  login: {
+    title: "Velkommen tilbage",
+    email: "E-mail",
+    password: "Adgangskode",
+    hint: "Vi husker dig på denne enhed.",
+    enter: "Log ind",
+    empty: "Skriv både din e-mail og din adgangskode.",
+    wrong: "E-mail og adgangskode passer ikke sammen. Prøv igen.",
+    busy: "Der bliver prøvet mange adgangskoder lige nu. Vent lidt, og prøv igen.",
+    failed: "Vi kan ikke svare lige nu. Prøv igen om lidt.",
+  },
   notFound: {
     title: "Her er ingen plads",
     text: "Siden findes ikke. Måske er der en fejl i adressen.",

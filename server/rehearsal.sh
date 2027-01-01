@@ -41,7 +41,7 @@ db=$NAME-db:5432/sidemakker
 cat >"$work/app" <<APP
 DATABASE_URL=postgres://owner:${password}@${db}
 STUDENT_DATABASE_URL=postgres://sidemakker_student:${password}@${db}
-TEACHER_PASSWORD=$password
+ALLOW_HTTP=yes
 APP
 echo "DATABASE_URL=postgres://owner:${password}@${db}" >"$work/migrate"
 cat >"$SIDEMAKKER_SETTINGS" <<SETTINGS
@@ -100,6 +100,25 @@ for asked in "" "deploy" "deploy $A; id" "deploy ../../$A" "sh" "deploy $A$A"; d
 done
 SSH_ORIGINAL_COMMAND="deploy $A" server/key-command.sh
 [[ $(running) == *"$A"* ]] || fail "version A isn't live"
+
+step "The teacher gets an account from the command, and a new password logs every device out"
+set_password() { docker exec -i "$NAME" node scripts/teacher.mjs; }
+email=laerer@example.com
+log_in() {
+  curl --silent --output /dev/null --max-time 10 --cookie-jar "$work/cookies" --header "Origin: http://$RANGE.10:3000" \
+    --data-urlencode "email=$email" --data-urlencode "password=$1" "http://$RANGE.10:3000/laerer/login/check"
+}
+teacher() { curl --silent --output /dev/null --max-time 5 --cookie "$work/cookies" --write-out '%{http_code}' "http://$RANGE.10:3000/laerer"; }
+must_fail set_password <<<"$email"$'\n'"for kort"
+set_password <<<"$email"$'\n'"den første made-up sætning"
+log_in "den første made-up sætning"
+[ "$(teacher)" = 200 ] || fail "the teacher can't log in"
+set_password <<<"$email"$'\n'"den anden made-up sætning"
+[ "$(teacher)" = 401 ] || fail "an old device is still logged in"
+log_in "den første made-up sætning"
+[ "$(teacher)" = 401 ] || fail "the old password still works"
+log_in "den anden made-up sætning"
+[ "$(teacher)" = 200 ] || fail "the new password doesn't work"
 
 step "A version that doesn't answer is replaced by the one before"
 must_fail server/deploy.sh "$BROKEN"

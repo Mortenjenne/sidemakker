@@ -68,6 +68,8 @@ test("the rules are followed on the screen, and nobody gets the same neighbour t
 test("works with the keyboard alone, and the button stays where it is", async ({ page }) => {
   await page.goto(await classOfItsOwn("Eksempel"));
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Log ud" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(button(page)).toBeFocused();
   const before = await button(page).boundingBox();
   await page.keyboard.press("Enter");

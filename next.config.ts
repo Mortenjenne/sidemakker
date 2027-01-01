@@ -44,7 +44,12 @@ const config: NextConfig = {
   agentRules: false,
   // We have no pictures to shrink, and this part of Next.js would write class codes in the log.
   images: { unoptimized: true },
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Next.js keeps a copy of everything that is sent to the teacher's addresses, before any check of
+    // ours. With its own limit of 10 MB, anyone could fill the memory. A full plan is far below this.
+    proxyClientMaxBodySize: 20_000,
+  },
   headers: async () => [
     { source: "/:path*", headers },
     {

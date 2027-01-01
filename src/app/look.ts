@@ -9,6 +9,7 @@ export const look = /* CSS */ `
   --ink: #101114;
   --button-over: #2b2d33;
   --button-down: #474a53;
+  --button-asleep: #e3e5e8;
 
   --page: #f4f5f6;
   --floor: #e9ebed;
@@ -24,6 +25,14 @@ export const look = /* CSS */ `
   --lifted:
     inset 0 1px 0 #fff, 0 2px 0 var(--table-edge), 1px 4px 4px rgb(20 28 40 / 10%),
     6px 13px 22px -6px rgb(20 28 40 / 26%);
+  /* Corners, distances and small letters. Use these before you write a new number. */
+  --corner-small: 11px;
+  --corner: 14px;
+  --corner-large: 20px;
+  --space-s: 8px;
+  --space-m: 16px;
+  --text-small: 0.8125rem;
+  --text-note: 0.9375rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }
@@ -133,7 +142,7 @@ button {
   padding: 12px 26px;
   /* Seen only when the computer uses its own few colours. */
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--corner);
   background: var(--ink);
   color: #fff;
   font: inherit;
@@ -150,7 +159,7 @@ button {
   flex: none;
   min-height: 44px;
   padding: 8px 16px;
-  border-radius: 11px;
+  border-radius: var(--corner-small);
 }
 @media (hover: hover) and (pointer: fine) {
   .press:hover {

@@ -47,6 +47,7 @@ One teacher makes seating plans for their classes in seconds. The class watches 
 | `pnpm test:e2e`   | Clicks through the app in a browser, in phone and computer size | Now   |
 | `pnpm test:db`    | Tests against a real Postgres                                   | Now   |
 | `pnpm db:migrate` | Brings the database up to date                                  | Now   |
+| `pnpm teacher`    | Makes the teacher's account, or sets a new password             | Now   |
 
 ## Project structure
 

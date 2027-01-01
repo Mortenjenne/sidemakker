@@ -1,20 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { teacherEntry } from "./server/teacher";
+import { logFailure } from "./server/log";
+import { isTeacher } from "./server/teacher";
 
-/** Stands at the door of the teacher's page and asks for the password. */
+/** The login page, and what its form and the button for logging out send. */
+const OPEN = new Set(["/laerer/login", "/laerer/login/check", "/laerer/logout"]);
+
+/** Stands at the door of everything that is the teacher's, and shows the login page instead. */
 export async function proxy(request: NextRequest) {
-  const entry = await teacherEntry(request.headers);
-  if (entry === "yes") return NextResponse.next();
-  const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
-  if (entry === "busy")
-    return new NextResponse("Vent lidt, og prøv igen.", { status: 429, headers });
-  if (entry === "closed") {
-    return new NextResponse("Lærerens side er lukket.", { status: 503, headers });
-  }
-  return new NextResponse("Her skal du bruge lærerens adgangskode.", {
-    status: 401,
-    headers: { ...headers, "WWW-Authenticate": 'Basic realm="Sidemakker", charset="UTF-8"' },
+  const { pathname } = request.nextUrl;
+  if (OPEN.has(pathname)) return NextResponse.next();
+  const entry = await isTeacher(request.headers).catch((error: unknown) => {
+    logFailure("Checking the login", error);
+    return "failed" as const;
   });
+  if (entry === true) return NextResponse.next();
+
+  const status = entry === "failed" ? 503 : 401;
+  const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new NextResponse(null, { status, headers });
+  }
+  const login = request.nextUrl.clone();
+  login.pathname = "/laerer/login";
+  if (entry === "failed") login.searchParams.set("problem", "failed");
+  return NextResponse.rewrite(login, { status, headers });
 }
 
 export const config = { matcher: ["/laerer/:path*"] };

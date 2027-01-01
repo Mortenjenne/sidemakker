@@ -18,10 +18,11 @@ done
 start=$(curl --silent --max-time 5 "$url/" || true)
 [[ $start == *'name="code"'* ]] || bad "the start page has no box for a code"
 [ "$(status /plan/AAAAAAAA)" = 404 ] || bad "a wrong code doesn't give the page for a wrong code"
-[ "$(status /laerer)" = 401 ] || bad "the teacher's page doesn't ask for a password"
-# Everyone can read the example in the repository.
-example=kun-til-min-egen-computer
-[ "$(status /laerer --user "x:$example")" = 401 ] || bad "the teacher's password is the one from the example"
+[ "$(status /laerer)" = 401 ] || bad "the teacher's page doesn't ask for a login"
+login=$(curl --silent --max-time 5 "$url/laerer" || true)
+[[ $login == *'name="password"'* ]] || bad "the login page has no box for a password"
+made_up=$(printf 'A%.0s' {1..43})
+[ "$(status /laerer --cookie "sidemakker=$made_up; __Host-sidemakker=$made_up")" = 401 ] || bad "a made-up key opens the teacher's page"
 
 # From inside the container, to be sure that a break-in there leads nowhere.
 for target in $UNREACHABLE; do

@@ -1,53 +1,79 @@
-import { timingSafeEqual } from "node:crypto";
 import { callerOf } from "./caller";
-import { GuessLimit } from "./guess-limit";
+import { database, inTime } from "./database";
+import { LONGEST_EMAIL } from "./email";
+import { isLoggedIn, logIn, logOut, type Typed } from "./login";
+import { logFailure } from "./log";
 
-export type Entry = "yes" | "no" | "busy" | "closed";
-
-/** Nobody types their own password wrong ten times in ten minutes. */
-const limit = new GuessLimit({ free: 10, window: 600_000, penalty: 3_000, waiting: 20 });
+/** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
+const LONG = 400 * 24 * 60 * 60;
 
 /**
- * Wrong answers wait, but a right one never does, so this is what stops someone who tries many
- * passwords at once. A sentence of a few words is long enough.
+ * The name begins with "__Host-", so the browser only takes the cookie from this very address, and
+ * not from another app on the same domain. That needs HTTPS. Without it the app must be told in its
+ * settings, so a mistake in the web server in front can't make the cookie less safe.
  */
-const SHORTEST = 20;
-
-/** Takes as long however much of it is right, so the time tells no more than the length. */
-function isSame(sent: string, right: string): boolean {
-  const [a, b] = [Buffer.from(sent), Buffer.from(right)];
-  return a.length === b.length && timingSafeEqual(a, b);
+function cookieFor(headers: Headers) {
+  const isPlain = process.env.ALLOW_HTTP === "yes" && headers.get("x-forwarded-proto") === "http";
+  const rules = "HttpOnly; SameSite=Lax";
+  return isPlain
+    ? { name: "sidemakker", rules }
+    : { name: "__Host-sidemakker", rules: `${rules}; Secure` };
 }
 
-/** The password that the browser sends along. The name it asks for doesn't matter. */
-function passwordIn(headers: Headers): string | null {
-  const [, sent] = /^Basic ([\w+/=]+)$/i.exec(headers.get("authorization") ?? "") ?? [];
-  if (!sent) return null;
-  const text = Buffer.from(sent, "base64").toString("utf8");
-  const colon = text.indexOf(":");
-  return colon === -1 ? null : text.slice(colon + 1);
+function keyIn(headers: Headers): string | null {
+  const start = `${cookieFor(headers).name}=`;
+  const cookies = headers.get("cookie")?.split("; ") ?? [];
+  return cookies.find((cookie) => cookie.startsWith(start))?.slice(start.length) || null;
 }
 
 /**
- * Stands in for a real login until there is one. Without a password in the settings the teacher's
- * page is closed, so forgetting it can never leave the door open. The same goes for a short one.
- */
-export async function teacherEntry(headers: Headers): Promise<Entry> {
-  const right = process.env.TEACHER_PASSWORD;
-  if (!right || right.length < SHORTEST) return "closed";
-  const sent = passwordIn(headers);
-  // Asking to be let in without a password is how every visit begins, and is no guess.
-  if (sent === null) return "no";
-  const isRight = isSame(sent, right);
-  const answer = await limit.lookUp(callerOf(headers), async () => (isRight ? true : null));
-  if (answer === "busy") return "busy";
-  return answer ? "yes" : "no";
-}
-
-/**
- * For everything that reads or changes a class. A page's own door isn't enough, because what a
- * button on it does can be asked for through any address in the app.
+ * For everything that reads or changes a class. The door isn't enough, because one day someone
+ * forgets it for a new address. Fails if the database doesn't answer, and then nobody gets in.
  */
 export async function isTeacher(headers: Headers): Promise<boolean> {
-  return (await teacherEntry(headers)) === "yes";
+  const key = keyIn(headers);
+  return key !== null && inTime(isLoggedIn(database(), key));
+}
+
+/** Gives the cookie for this device, or says why not. */
+export async function letIn(
+  headers: Headers,
+  typed: Typed,
+): Promise<{ cookie: string } | "wrong" | "busy"> {
+  const answer = await logIn(database(), typed, callerOf(headers));
+  if (typeof answer === "string") return answer;
+  // The device gets a new key, so nobody needs the one it had. If this fails, that one is forgotten
+  // after 30 days, and the teacher still gets in.
+  await forget(headers).catch((error: unknown) => logFailure("Forgetting an old key", error));
+  const { name, rules } = cookieFor(headers);
+  return { cookie: `${name}=${answer.key}; Max-Age=${LONG}; Path=/; ${rules}` };
+}
+
+/** Forgets this device. Its key can't be used again, not even by someone who has copied it. */
+export async function forget(headers: Headers): Promise<void> {
+  const key = keyIn(headers);
+  if (key !== null) await inTime(logOut(database(), key));
+}
+
+/** The cookie that takes the other one away. */
+export function noCookie(headers: Headers): string {
+  const { name, rules } = cookieFor(headers);
+  return `${name}=; Max-Age=0; Path=/; ${rules}`;
+}
+
+/** Where the email is kept after a wrong try, so that only the password has to be typed again. */
+export const TYPED_EMAIL = "sidemakker-typed";
+
+/** The cookie that keeps the email for five minutes. An empty one takes it away again. */
+export function typedEmail(headers: Headers, email: string): string {
+  const value = encodeURIComponent(email.slice(0, LONGEST_EMAIL).toWellFormed());
+  const age = email ? 300 : 0;
+  return `${TYPED_EMAIL}=${value}; Max-Age=${age}; Path=/laerer; ${cookieFor(headers).rules}`;
+}
+
+/** Browsers always tell which site a form was sent from. Only our own may log anyone in or out. */
+export function isFromHere(headers: Headers): boolean {
+  const origin = headers.get("origin");
+  const host = headers.get("x-forwarded-host") ?? headers.get("host");
+  return origin !== null && URL.canParse(origin) && new URL(origin).host === host;
 }

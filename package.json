@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.7"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
@@ -13,6 +13,7 @@
     "build": "next build && node scripts/pack.mjs",
     "start": "node --env-file-if-exists=.env .next/standalone/server.js",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "teacher": "node --env-file-if-exists=.env scripts/teacher.mjs",
     "format": "prettier --write .",
     "check": "pnpm check:format && pnpm check:lint && pnpm check:types && pnpm test && pnpm check:private && pnpm check:release",
     "check:format": "prettier --check .",
