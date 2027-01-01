@@ -26,7 +26,9 @@ export const designTokens = /* CSS */ `
   --navigation-selected: #dee8f1;
   --surface-hover: #e8edf0;
 
-  --font-ui: system-ui, sans-serif;
+  /* By name, because plain system-ui is so wide on Linux that long names leave their tables. */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    Roboto, sans-serif;
   --font-code: ui-monospace, "SF Mono", Consolas, monospace;
   --text-small: 0.8125rem;
   --text-note: 0.9375rem;
