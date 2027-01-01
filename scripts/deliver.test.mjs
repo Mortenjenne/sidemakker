@@ -78,10 +78,42 @@ test("stopped right after the merge, it only does what is left", async (t) => {
   assert.equal(git("branch", "--show-current"), "main");
 });
 
-test("a pull request from a stranger's copy with the same branch name is never touched", async (t) => {
-  const { send, hub, reviewed } = built(t);
-  hub.fromOthers = [{ number: 666, state: "OPEN", isCrossRepository: true, labels: [] }];
+test("the fix for a red night gets through, and says what it is", async (t) => {
+  const { send, hub } = built(t);
+  hub.redNight = true;
+  await assert.rejects(send(), /Fix 99 first/);
+  hub.issue.labels = [{ name: "red-night" }];
   await send();
-  assert.equal(hub.pulls[0].state, "MERGED");
+  assert.deepEqual(hub.pulls[0].labels, [{ name: "fixes-red-night" }]);
+  assert.equal(hub.merged.length, 1);
+});
+
+test("a better text replaces the old one, and is what main gets", async (t) => {
+  const { send, hub, git } = built(t);
+  hub.gate = "failure";
+  await assert.rejects(send(), /The gate is red/);
+  hub.gate = "success";
+  await send({ title: "Find my seat", text: "Better words." });
+  assert.equal(hub.pulls.length, 1);
+  assert.equal(hub.pulls[0].body, "Part of #26\n\nBetter words.");
+  assert.equal(git("log", "-1", "--format=%s", "origin/main"), "Find my seat (#1)");
+});
+
+test("when the gate has run twice for a commit, the newest answer counts", async (t) => {
+  const { send, hub } = built(t);
+  hub.gate = ["success", "failure"];
+  await assert.rejects(send(), /The gate is red/);
+  hub.gate = ["failure", "success"];
+  await send();
+  assert.equal(hub.merged.length, 1);
+});
+
+test("work that was added while it waited is neither merged nor lost", async (t) => {
+  const { send, hub, git, commit, reviewed, said } = built(t);
+  let later;
+  hub.whileWaiting = () => (later ??= commit("later"));
+  await send();
   assert.deepEqual(hub.merged, [reviewed]);
+  assert.equal(git("rev-parse", "ticket-26"), later);
+  assert.match(said.join("\n"), /still here.*isn't on main/);
 });

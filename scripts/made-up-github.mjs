@@ -62,7 +62,6 @@ export function madeUpProject(t) {
     gate: "success",
     gateFrom: 15368,
     pulls: [],
-    fromOthers: [],
     merged: [],
     email: NOBODY,
     whileWaiting: () => {},
@@ -76,47 +75,67 @@ export function madeUpProject(t) {
       return JSON.stringify(hub.redNight ? [{ number: 99 }] : []);
     if (what === "issue") return JSON.stringify(hub.issue);
     if (what === "api" && does.endsWith("/blocked_by")) return JSON.stringify(hub.blockers);
-    if (what === "api") {
-      hub.whileWaiting();
-      const run = { app: { id: hub.gateFrom }, status: "completed", conclusion: hub.gate };
-      return JSON.stringify({ check_runs: [{ ...run, html_url: "the gate" }] });
-    }
-    if (does === "list") {
+    if (what === "api" && does.includes("/pulls?head={owner}:")) {
       const newest = hub.pulls.at(-1);
-      if (newest?.state === "OPEN")
-        newest.headRefOid = git("rev-parse", `origin/${option("--head")}`);
-      return JSON.stringify([...hub.fromOthers, ...(newest ? [newest] : [])]);
+      const branch = decodeURIComponent(/owner}:([^&]+)/.exec(does)[1]);
+      if (newest?.state === "open") newest.head.sha = git("rev-parse", `origin/${branch}`);
+      return JSON.stringify(newest ? [newest] : []);
     }
+    if (what === "api" && does.includes("/check-runs?")) {
+      hub.whileWaiting();
+      const run = { app: { id: hub.gateFrom }, status: "completed", html_url: "the gate" };
+      const runs = [hub.gate].flat().map((conclusion, id) => ({ ...run, id, conclusion }));
+      return JSON.stringify({ check_runs: runs });
+    }
+    if (what === "pr") return changePull(does, option, args.includes("--label"));
+    throw new Error(`Nobody made up an answer to: gh ${args.join(" ")}`);
+  };
+  const changePull = (does, option, hasLabel) => {
     if (does === "create") {
-      const ours = { state: "OPEN", isDraft: false, isCrossRepository: false, baseRefName: "main" };
-      const [title, body] = [option("--title"), option("--body")];
       hub.pulls.push({
-        ...ours,
         number: hub.pulls.length + 1,
-        url: "the pull",
-        labels: [],
-        title,
-        body,
+        html_url: "the pull",
+        state: "open",
+        merged_at: null,
+        draft: false,
+        head: {},
+        base: { ref: "main" },
+        labels: hasLabel ? [{ name: option("--label") }] : [],
+        title: option("--title"),
+        body: option("--body"),
       });
       return "the pull";
+    }
+    if (does === "edit") {
+      Object.assign(hub.pulls.at(-1), { title: option("--title"), body: option("--body") });
+      return "";
     }
     if (does === "merge") {
       const head = option("--match-head-commit");
       git("fetch", "--quiet", "origin");
       const tree = git("rev-parse", `${head}^{tree}`);
       const author = ["-c", `user.email=${hub.email}`];
-      const made = git(...author, "commit-tree", tree, "-p", "origin/main", "-m", "Merged");
+      const made = git(
+        ...author,
+        "commit-tree",
+        tree,
+        "-p",
+        "origin/main",
+        "-m",
+        option("--subject"),
+      );
       git("push", "--quiet", "origin", `${made}:main`);
-      Object.assign(hub.pulls.at(-1), { state: "MERGED", headRefOid: head });
+      Object.assign(hub.pulls.at(-1), { state: "closed", merged_at: "now", head: { sha: head } });
       hub.merged.push(head);
       return "";
     }
-    throw new Error(`Nobody made up an answer to: gh ${args.join(" ")}`);
+    throw new Error(`Nobody made up an answer to: gh pr ${does}`);
   };
   const tools = {
     git,
     gh,
     say: (text) => said.push(text),
+    privateWords: ["hemmelig skole"],
     sleep: async () => {},
     cardsNow: () => hub.cards ?? [],
     move: (ticket, column) => moved.push(`${ticket} ${column}`),

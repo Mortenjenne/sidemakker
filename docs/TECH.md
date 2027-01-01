@@ -117,7 +117,7 @@ Measured on the real server on 2026-12-31, from the server itself, in three roun
 | Start page   | 7 ms                       | 113 to 247 ms          |
 | Student page | 8 ms                       | 194 to 344 ms          |
 
-The student page is 16 KB. Its goal of 0.2 seconds is only just met in the best round, so it is **not met yet**. It is measured again in January before anything is changed.
+The student page is 16 KB. Its goal of 0.2 seconds is only just met in the best round, so it is **not met yet**. The next part says what was done about it.
 
 Tried in containers on the development computer on 2027-01-01, to see what sets the limit. 30 at once, 95% within, in two rounds:
 
@@ -129,11 +129,11 @@ Tried in containers on the development computer on 2027-01-01, to see what sets 
 
 So the processor sets the limit, not the database, and one app can't use more than about one core. A version that has just started is also slower at first: 160 ms in the student page's first round and 50 ms in its third.
 
-**Made faster on 2027-01-01, for ticket 61.** Measured on the server that day, the start page, the login page and the student page were all too slow: up to 927 ms for the login page. The time went to three things, and each was tried alone before it was kept:
+**Made faster on 2027-01-01, for ticket 61.** Measured on the server that day, all four pages missed the goal in both measurements of at least one run. The login page was the worst, with 429 to 1868 ms. The time went to three things, changed and measured one after the other:
 
 - **Next.js packed every answer with gzip,** on the one processor the app has. That is switched off, and the web server in front does it instead. The measurement from the server asks the app directly, so the web server's own packing is not part of those numbers.
 - **The login page was made by Next.js's page system,** which takes three times as long, though the page needs no script. It is a route with finished HTML now, like the student page.
-- **The same plan was drawn again for every student.** A finished student page is now used again for up to a minute, but only for exactly the same plan. The database is still asked every time, so an old or deleted plan is never shown.
+- **The same plan was drawn again for every student.** A finished student page is now used again for up to a minute, but only for exactly the same plan. The database is still asked every time, so an old or deleted plan is never shown. Names can stay in memory for up to a minute after a class is deleted, but nobody can open them. Without this, a student page takes 4.5 to 5.1 ms of the processor's time, and with it 2.7 to 3.3 ms.
 
 Tried in containers with half a core, a little less than the server seems to give, 30 at once, 95% within, in three rounds:
 
@@ -144,7 +144,7 @@ Tried in containers with half a core, a little less than the server seems to giv
 | Login page   | 1128, 832, 1118 ms | 152, 246, 151 ms |
 | Student page | 435, 353, 341 ms   | 140, 55, 64 ms   |
 
-The server itself has the last word. Other apps share its processor, so single rounds can still be slow.
+The login page still missed the goal in one round. The health check wasn't changed itself, so part of the difference is chance, or gzip. The server has the last word. Other apps share its processor, so single rounds can still be slow.
 
 The show is the biggest risk. The prototype ran at about 30 frames per second on the development computer, so it must be tried on the real classroom computer early.
 

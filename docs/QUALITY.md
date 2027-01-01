@@ -94,7 +94,7 @@ A pull request says "Part of #5", not "Closes #5", because GitHub would otherwis
 **Two commands do the steps around the gate,** so none is forgotten. The idea is from TakT's `gh workon` and `gh deliver`. They use the user's own `gh` login, so they don't work in the cloud.
 
 - `pnpm workon 26` starts a ticket: a branch called `ticket-26` from the newest main, and the card in In progress. It says why if the ticket can't start: a red night, unsaved work, two others in progress, three waiting to be tried, or a ticket it waits for.
-- `pnpm deliver --reviewed COMMIT --text FILE` takes the finished branch to main. It opens the pull request, brings in main if it has moved, waits for the gate, merges exactly the commit that passed, and moves the card to Measure. `COMMIT` is the last one the reviewers saw, and nothing but main may have come after it. `FILE` is the text, after the template. If it stops, it says why, and the same command goes on from there.
+- `pnpm deliver --reviewed COMMIT --text FILE` takes the finished branch to main. It opens the pull request, brings in main if it has moved, waits for the gate, merges exactly the commit that passed, and moves the card to Measure. `COMMIT` is the last one the reviewers saw, and nothing but main may have come after it. `FILE` is the text, after the template. If it stops, it says why, and the same command goes on from there, with a new text if you give one. The fix for a red night gets its label by itself. When the user asks for two tickets on one branch, write both numbers and a `--title`.
 
 The commands can't see whether a review was good. Whoever runs `deliver` answers for that.
 

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { deliver } from "./deliver.mjs";
 import { builtTicket } from "./made-up-github.mjs";
@@ -40,12 +42,18 @@ test("when main changed the same lines, a person has to look", async (t) => {
   assert.deepEqual(hub.pulls, []);
 });
 
-test("a text that would close the ticket is refused, and so is no text", async (t) => {
+test("a text that closes the ticket or tells something private is refused, and so is no text", async (t) => {
   const { send, hub } = built(t);
   for (const word of ["Closes #26", "fixed: #26", "Resolves Mortenjenne/sidemakker#26"])
     await assert.rejects(send({ text: word }), /Write "Part of"/, word);
   await assert.rejects(send({ title: "Fix #26" }), /Write "Part of"/);
   await assert.rejects(send({ text: " " }), /Write the text/);
+  for (const secret of ["Til Hemmelig Skole", `ssh ${[203, 0, 113, 7].join(".")}`])
+    await assert.rejects(send({ text: secret }), ({ message }) => {
+      assert.match(message, /Everyone can read it/);
+      assert.doesNotMatch(message, /hemmelig|203/i);
+      return true;
+    });
   assert.deepEqual(hub.pulls, []);
 });
 
@@ -54,12 +62,15 @@ test("it stops on main, with unsaved work, and for a pull request that isn't rea
   hub.gate = "failure";
   await assert.rejects(send(), /The gate is red/);
   hub.gate = "success";
-  for (const change of [{ isDraft: true }, { baseRefName: "other" }]) {
+  for (const change of [{ draft: true }, { base: { ref: "other" } }]) {
     const normal = { ...hub.pulls[0] };
     Object.assign(hub.pulls[0], change);
     await assert.rejects(send(), /draft|isn't for main/);
     Object.assign(hub.pulls[0], normal);
   }
+  writeFileSync(join(git("rev-parse", "--show-toplevel"), "unsaved"), "");
+  await assert.rejects(send(), /unsaved work/);
+  git("clean", "--quiet", "--force");
   git("switch", "--quiet", "main");
   await assert.rejects(send(), /Go to the ticket's branch/);
   assert.deepEqual(hub.merged, []);

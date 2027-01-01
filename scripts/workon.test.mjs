@@ -50,7 +50,7 @@ test("it says why a ticket can't start, and changes nothing", (t) => {
   const reasons = [
     [{ redNight: true }, /Fix 99 first/],
     [{ issue: { ...hub.issue, state: "CLOSED" } }, /is closed/],
-    [{ cards: [card(1, "In progress"), card(2, "In progress")] }, /In progress already: 1, 2/],
+    [{ cards: [card(1, "In progress"), card(2, "In progress")] }, /In progress already: 1 and 2/],
     [{ cards: [card(1, "Measure"), card(2, "Measure"), card(3, "Measure")] }, /1, 2, 3/],
     [{ blockers: [{ number: 25, state: "open" }], cards: [card(25, "Ready")] }, /waits for 25/],
   ];

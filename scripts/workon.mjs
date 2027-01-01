@@ -1,7 +1,7 @@
 // Starts a ticket, or goes on with it: pnpm workon 26
 // Makes its branch from the newest main and moves its card. Needs the user's own `gh` login.
 import { pathToFileURL } from "node:url";
-import { MOST_IN_PROGRESS, moveCard, readCards } from "./card.mjs";
+import { moveCard, readCards, stopIfTooMany } from "./card.mjs";
 import { commandsIn, runAsCommand, stop, stopOnRedNight, stopOnUnsavedWork } from "./route.mjs";
 
 /** Agreed in docs/QUALITY.md: no new ticket starts while this many wait for the user to try them. */
@@ -22,12 +22,8 @@ export function workon(ticket, { git, gh, cardsNow, move, say }) {
   const cards = cardsNow();
   const isStarted = cards.some((card) => card.ticket === number && card.status === "In progress");
   if (!isStarted) {
-    const others = (column) =>
-      cards.filter(({ ticket: other, status }) => status === column && other !== number);
-    const busy = others("In progress");
-    if (busy.length >= MOST_IN_PROGRESS)
-      stop(`Finish something first. In progress already: ${names(busy)}.`);
-    const waiting = others("Measure");
+    stopIfTooMany(cards, ticket);
+    const waiting = cards.filter((card) => card.status === "Measure" && card.ticket !== number);
     if (waiting.length >= MOST_WAITING)
       stop(`Try one of these first, and close it if it is good: ${names(waiting)}.`);
 

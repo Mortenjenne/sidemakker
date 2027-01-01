@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { measurePage, measureRounds, slowest, table } from "./measure.mjs";
+import { gzipSync } from "node:zlib";
+import { isPacked, measurePage, measureRounds, slowest, table } from "./measure.mjs";
 
 /** A small server for one test. It is closed also when a check fails, or the run would never end. */
 async function serve(t, answer) {
@@ -87,4 +88,13 @@ test("gives the numbers for every page in each of three rounds", async (t) => {
     for (const { errors } of rounds) assert.equal(errors, 0);
   }
   assert.equal(numbers["Student page"][0].bytes, 14);
+});
+
+test("it is seen whether the web server in front packs what it sends", async (t) => {
+  const packed = await serve(t, (_, response) =>
+    response.writeHead(200, { "Content-Encoding": "gzip" }).end(gzipSync("x")),
+  );
+  const plain = await serve(t, (_, response) => response.end("x"));
+  assert.equal(await isPacked(packed), true);
+  assert.equal(await isPacked(plain), false);
 });

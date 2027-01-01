@@ -1,6 +1,6 @@
 // Takes a finished branch through the pull request and the gate to main, and moves its card:
 //   pnpm deliver --reviewed COMMIT --text FILE
-//   pnpm deliver 61 63 --title "..." --reviewed COMMIT --text FILE     for a branch with two tickets
+//   pnpm deliver 61 63 --title "..." --reviewed COMMIT --text FILE     when the user wants two on one
 // COMMIT is the last one the reviewers saw. FILE is the text of the pull request, after the template.
 // If it stops, fix what it says and run it again: it goes on from there. Needs the user's own `gh`.
 import { readFileSync } from "node:fs";
@@ -8,6 +8,7 @@ import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { moveCard } from "./card.mjs";
+import { findPrivate, readPrivateWords } from "./check-private.mjs";
 import { commandsIn, runAsCommand, stop, stopOnRedNight, stopOnUnsavedWork } from "./route.mjs";
 
 const SECONDS_BETWEEN = 15;
@@ -20,10 +21,14 @@ const ACTIONS = 15368;
 /** Words that would close the ticket at the merge, before it has been tried. */
 const CLOSES =
   /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:[\w./-]*#|https?:\/\/\S*\/issues\/)\d/i;
-/** "Part of" instead, so the ticket stays open until the user has tried it. */
-function stopIfItCloses({ title, body }) {
+/** Stops at words that don't belong in public, or that would close the ticket. */
+function checkWords({ title, body }, privateWords) {
+  // "Part of" instead, so the ticket stays open until the user has tried it.
   if ([title, body].some((words) => CLOSES.test(words)))
     stop('Write "Part of", or GitHub closes the ticket before it is tried.');
+  const found = findPrivate(`${title}\n${body}`, privateWords);
+  // The word itself is not repeated, because this can end up in a log.
+  if (found.length > 0) stop(`The title or the text has ${found[0].what}. Everyone can read it.`);
 }
 
 /** True if main is all that came after the review, and git could bring it in without any help. */
@@ -53,23 +58,38 @@ async function waitForGate(gh, commit, sleep, say) {
     const { check_runs: runs } = JSON.parse(
       gh("api", `repos/{owner}/{repo}/commits/${commit}/check-runs?check_name=gate&filter=latest`),
     );
-    const own = runs.filter(({ app }) => app.id === ACTIONS);
-    if (own.length > 0 && own.every(({ status }) => status === "completed")) {
-      if (own.every(({ conclusion }) => conclusion === "success")) return;
-      stop(`The gate is red: ${own[0].html_url}`);
+    // A new label starts the gate again for the same commit, and then only the newest run counts.
+    const [newest] = runs.filter(({ app }) => app.id === ACTIONS).toSorted((x, y) => y.id - x.id);
+    if (newest?.status === "completed") {
+      if (newest.conclusion === "success") return;
+      stop(`The gate is red: ${newest.html_url}`);
     }
     await sleep(SECONDS_BETWEEN * 1_000);
   }
   stop("The gate didn't answer in time. Run this again to go on waiting.");
 }
 
-const FIELDS =
-  "number,state,headRefOid,title,body,isDraft,isCrossRepository,baseRefName,labels,url";
-
-/** The branch's newest pull request, or undefined. Anyone can have a branch of that name in a copy. */
+/**
+ * The branch's newest pull request, or undefined. Asked for with our own name in front, because
+ * anyone can have a branch with the same name in their copy.
+ */
 function pullRequestOf(gh, branch) {
-  const list = ["--head", branch, "--state", "all", "--limit", "100", "--json", FIELDS];
-  return JSON.parse(gh("pr", "list", ...list)).find((request) => !request.isCrossRepository);
+  const query = `head={owner}:${encodeURIComponent(branch)}&state=all&per_page=1`;
+  const [found] = JSON.parse(gh("api", `repos/{owner}/{repo}/pulls?${query}`));
+  return (
+    found && {
+      number: found.number,
+      url: found.html_url,
+      isOpen: found.state === "open",
+      isMerged: found.merged_at !== null,
+      isDraft: found.draft,
+      head: found.head.sha,
+      base: found.base.ref,
+      labels: found.labels.map(({ name }) => name),
+      title: found.title,
+      body: found.body ?? "",
+    }
+  );
 }
 
 function readyText(text, tickets) {
@@ -79,10 +99,11 @@ function readyText(text, tickets) {
   return [...parts.map((ticket) => `Part of #${ticket}`), text.trim()].join("\n\n");
 }
 
-function checkPullRequest({ isDraft, baseRefName, title, body }) {
-  if (baseRefName !== "main") stop("The pull request isn't for main.");
-  if (isDraft) stop("The pull request is a draft.");
-  stopIfItCloses({ title, body });
+function checkPullRequest(request, privateWords) {
+  if (!request?.isOpen) stop("The pull request is gone. Run this again to open a new one.");
+  if (request.base !== "main") stop("The pull request isn't for main.");
+  if (request.isDraft) stop("The pull request is a draft.");
+  checkWords(request, privateWords);
 }
 
 /** The branch, its tickets and where it is, or the reason why it can't be delivered. */
@@ -109,67 +130,83 @@ function reviewCheck(git, reviewed) {
 }
 
 /** The title and the text of a new pull request. */
-function writeRequest(gh, tickets, { title, text }) {
+function newWords(issues, tickets, { title, text }) {
   const body = readyText(text, tickets);
   if (!title && tickets.length > 1) stop("A branch with more than one ticket needs --title.");
-  const ready = {
-    title: title || JSON.parse(gh("issue", "view", tickets[0], "--json", "title")).title,
-    body,
+  return { title: title || issues[0].title, body };
+}
+
+/** What is written now replaces what the open pull request says. It becomes the text on main. */
+function betterWords(request, tickets, { title, text }) {
+  return {
+    title: title || request.title,
+    body: readyText(text ?? request.body, tickets),
   };
-  stopIfItCloses(ready);
-  return ready;
 }
 
-function stopIfRed(gh, request) {
-  if (!request?.labels.some(({ name }) => name === "fixes-red-night")) stopOnRedNight(gh);
-}
+const RED_FIX = "fixes-red-night";
 
-const isOpen = (request) => request?.state === "OPEN";
+/** Opens the pull request, or gives the open one the newest words. */
+function writeRequest(gh, open, branch, { title, body, isRedFix }) {
+  const words = ["--title", title, "--body", body];
+  if (!open) {
+    const label = isRedFix ? ["--label", RED_FIX] : [];
+    return gh("pr", "create", "--base", "main", "--head", branch, ...words, ...label);
+  }
+  if (title !== open.title || body !== open.body) gh("pr", "edit", String(open.number), ...words);
+  return open.url;
+}
 
 export async function deliver({ tickets: written = [], reviewed, ...words }, tools) {
-  const { git, gh, say, sleep } = tools;
+  const { git, gh, say, sleep, privateWords } = tools;
   const { branch, tickets } = readBranch(git, written);
   git("fetch", "--prune", "origin");
   const before = pullRequestOf(gh, branch);
-  if (before?.state === "MERGED" && before.headRefOid === headOf(git))
+  if (before?.isMerged && before.head === headOf(git))
     return finish(before, { branch, tickets }, tools);
 
   const stopIfNotReviewed = reviewCheck(git, reviewed);
   stopIfNotReviewed();
-  stopIfRed(gh, isOpen(before) ? before : undefined);
-  if (isOpen(before)) checkPullRequest(before);
-  const fresh = isOpen(before) ? null : writeRequest(gh, tickets, words);
+  const open = before?.isOpen ? before : undefined;
+  const issues = tickets.map((ticket) =>
+    JSON.parse(gh("issue", "view", ticket, "--json", "title,labels")),
+  );
+  const isRedFix = issues.some(({ labels }) => labels.some(({ name }) => name === "red-night"));
+  if (!isRedFix && !open?.labels.includes(RED_FIX)) stopOnRedNight(gh);
+  const ready = open ? betterWords(open, tickets, words) : newWords(issues, tickets, words);
+  checkWords(ready, privateWords);
+  if (open) checkPullRequest({ ...open, ...ready }, privateWords);
 
   for (let round = 0; round < MOST_ROUNDS; round++) {
     bringInMain(git);
     stopIfNotReviewed();
     const commit = headOf(git);
     git("push", "--set-upstream", "origin", branch);
-    if (fresh && round === 0) {
-      const { title, body } = fresh;
-      say(gh("pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body));
-    }
+    if (round === 0) say(writeRequest(gh, open, branch, { ...ready, isRedFix }));
     await waitForGate(gh, commit, sleep, say);
 
     git("fetch", "origin");
-    if (hasNewest(git, commit)) {
-      merge(gh, branch, commit);
-      return finish(pullRequestOf(gh, branch), { branch, tickets }, tools);
-    }
+    if (hasNewest(git, commit))
+      return finish(merge(branch, commit, tools), { branch, tickets }, tools);
     say("Main has moved, so the gate has to run again.");
   }
   stop("Main keeps moving. Try again in a while.");
 }
 
-function merge(gh, branch, commit) {
-  // Asked again, because an old green gate doesn't know about a new red night.
+/** Gives the pull request as it is after the merge. */
+function merge(branch, commit, { gh, privateWords }) {
   const request = pullRequestOf(gh, branch);
-  checkPullRequest(request);
-  stopIfRed(gh, request);
-  // GitHub refuses if the branch has changed since, or if main has moved.
-  gh("pr", "merge", String(request.number), "--squash", "--match-head-commit", commit);
-  if (pullRequestOf(gh, branch).state !== "MERGED")
-    stop(`GitHub hasn't merged it yet: ${request.url}`);
+  checkPullRequest(request, privateWords);
+  // Asked again, because an old green gate doesn't know about a new red night.
+  if (!request.labels.includes(RED_FIX)) stopOnRedNight(gh);
+  const { number, title, body } = request;
+  // The words are the ones just checked. GitHub could otherwise take them from the commits. It
+  // refuses if the branch has changed since, or if main has moved.
+  const words = ["--subject", `${title} (#${number})`, "--body", body];
+  gh("pr", "merge", String(number), "--squash", "--match-head-commit", commit, ...words);
+  const after = pullRequestOf(gh, branch);
+  if (!after?.isMerged) stop(`GitHub hasn't merged it yet: ${request.url}`);
+  return after;
 }
 
 const headOf = (git) => git("rev-parse", "HEAD");
@@ -187,12 +224,14 @@ function bringInMain(git) {
 }
 
 /** After the merge. Everything here can be done twice. */
-function finish({ url }, { branch, tickets }, { git, move, say }) {
+function finish({ url, head }, { branch, tickets }, { git, move, say }) {
   say(`Merged: ${url}`);
   for (const ticket of tickets) move(ticket, "Measure");
   git("fetch", "--prune", "origin");
   const email = git("log", "-1", "--format=%ae", "origin/main");
   try {
+    // Someone may have gone on working while we waited.
+    if (git("rev-parse", `refs/heads/${branch}`) !== head) stop("It has work that isn't on main.");
     git("switch", "main");
     git("merge", "--ff-only", "origin/main");
     // Its work is on main as one commit, so git can't see that it is merged. GitHub has said so.
@@ -216,6 +255,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
       },
     });
     const text = values.text && readFileSync(values.text, "utf8");
-    const tools = { ...commandsIn(process.cwd()), move: moveCard, sleep: setTimeout };
+    const tools = {
+      ...commandsIn(process.cwd()),
+      move: moveCard,
+      sleep: setTimeout,
+      privateWords: readPrivateWords(),
+    };
     await deliver({ ...values, text, tickets: positionals }, tools);
   });
