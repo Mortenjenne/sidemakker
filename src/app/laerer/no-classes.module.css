@@ -11,6 +11,11 @@
   font-size: clamp(1.75rem, 1.25rem + 1.25vw, 2.5rem);
 }
 
+.empty a {
+  justify-self: start;
+  margin-block-start: var(--space-s);
+}
+
 .empty p {
   color: var(--quiet);
 }

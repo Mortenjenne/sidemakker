@@ -52,6 +52,22 @@
       }
     },
     {
+      "files": ["src/names/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!./*", "!vitest"],
+                "message": "The rules for names know nothing about screens, seating or the database."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/room/**"],
       "rules": {
         "no-restricted-imports": [

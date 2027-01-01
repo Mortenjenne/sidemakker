@@ -3,13 +3,13 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { loadClasses, loadRoster } from "../../server/classes";
 import { database, inTime } from "../../server/database";
-import { logFailure } from "../../server/log";
 import { loadPlanner } from "../../server/planner";
 import type { TeacherId } from "../../server/login";
 import { teacherFrom } from "../../server/teacher";
 import { seatDrawingStyles } from "../seat-drawing-styles";
 import { ClassDesk } from "./class-desk";
 import { NoClasses } from "./no-classes";
+import { openingFailed } from "./opening-failed";
 import { Planner } from "./planner";
 import { Students } from "./students";
 import { classAddress, isClassNumber, LAST_CLASS, SIDEBAR, STUDENTS_TAB } from "./teacher-page";
@@ -61,9 +61,4 @@ async function openRoster(teacherId: TeacherId, classId: number, folded: boolean
       <Students students={roster.students} />
     </ClassDesk>
   );
-}
-
-function openingFailed(error: unknown): never {
-  logFailure("Opening a class", error);
-  throw new Error("The class could not be opened");
 }

@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { readJson } from "./read-json";
 
 const Id = v.pipe(v.string(), v.uuid());
 const Plan = v.object({
@@ -11,19 +12,5 @@ const Plan = v.object({
 });
 export type SentPlan = v.InferOutput<typeof Plan>;
 
-/** The largest plan is far below this. */
-const MOST_BYTES = 20_000;
-
-/**
- * The plan in a request, or null if it isn't one. Anyone can send the server anything, so it is
- * checked here and once more by the database. A browser never sends JSON from another website
- * without asking first, and we never say yes to that.
- */
-export async function readPlan(request: Request): Promise<SentPlan | null> {
-  if (request.headers.get("content-type") !== "application/json") return null;
-  const size = Number(request.headers.get("content-length") ?? Infinity);
-  if (!(size <= MOST_BYTES)) return null;
-  const input: unknown = await request.json().catch(() => null);
-  const plan = v.safeParse(Plan, input, { abortEarly: true });
-  return plan.success ? plan.output : null;
-}
+/** The plan in a request, or null if it isn't one. */
+export const readPlan = (request: Request): Promise<SentPlan | null> => readJson(request, Plan);

@@ -1,4 +1,4 @@
-import type { ISql } from "postgres";
+import type { ISql, Sql } from "postgres";
 import type { TeacherId } from "./login";
 
 export type ClassSummary = { id: number; name: string };
@@ -35,4 +35,33 @@ export async function loadRoster(sql: ISql, teacherId: TeacherId, classId: numbe
     from classes where id = ${classId} and teacher_id = ${teacherId}`;
   if (!roster) return null;
   return { classes: roster.classes, students: roster.students.toSorted(byStudentName) };
+}
+
+export type NewClass = { name: string; students: string[] };
+
+/**
+ * Makes the class with everyone in it, or nothing at all, and gives its number. "taken" if the teacher
+ * has a class with that name. That is also the answer when they try again after a first try that
+ * worked without them being told.
+ */
+export function createClass(
+  sql: Sql,
+  teacherId: TeacherId,
+  { name, students }: NewClass,
+): Promise<number | "taken"> {
+  return sql.begin(async (one) => {
+    // One at a time for each teacher, or two tries at once would both find the name free.
+    await one`select from teacher where id = ${teacherId} for no key update`;
+    const [made] = await one<{ id: number }[]>`
+      insert into classes (name, room_id, teacher_id)
+      select ${name}, (select min(id) from rooms), ${teacherId}::int
+      where not exists (
+        select from classes where teacher_id = ${teacherId} and lower(name) = lower(${name})
+      )
+      returning id`;
+    if (!made) return "taken";
+    await one`
+      insert into students (class_id, name) select ${made.id}::int, unnest(${students}::text[])`;
+    return made.id;
+  });
 }

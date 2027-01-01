@@ -168,3 +168,14 @@ Not checked: a real phone and its camera, Safari, Firefox, a real screen reader,
 Ideas that weren't built:
 
 - A list of the devices that are known, with a button to forget one of them.
+
+## Ticket 25: create a class by pasting names
+
+Use made-up names only. Run `pnpm build` first.
+
+1. Press "Ny klasse" in the sidebar, give the class a name, and paste a list from a spreadsheet and one from a mail. Take the time until everyone has a seat.
+2. Write two who are called Emma, and try to save. Each needs a letter, and "Ret Emma" goes to the right one.
+3. Write "Alma Berg" and "Anne Sofie". Use the suggestion for the first, and say that the second is a first name.
+4. Turn the network off and save. Everything stays, and it works when the network is back.
+
+Not checked: a real spreadsheet or mail program, a real phone, Safari, Firefox and a real screen reader.

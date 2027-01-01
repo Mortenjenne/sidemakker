@@ -81,6 +81,8 @@ test("works with the keyboard alone, and the button stays where it is", async ({
       await page.keyboard.press("Tab");
       await expect(link).toBeFocused();
     }
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Ny klasse" })).toBeFocused();
   }
   for (const name of ["Plan", "Elever"]) {
     await page.keyboard.press("Tab");

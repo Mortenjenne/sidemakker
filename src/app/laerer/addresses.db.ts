@@ -28,6 +28,9 @@ const OPEN = [
   "plan/[code]/route.tsx",
 ];
 
+/** What makes something new, and isn't about a class that somebody has. They have a test of their own. */
+const FOR_NEW = ["laerer/ny/gem/route.ts", "laerer/ny/page.tsx"];
+
 const src = join(import.meta.dirname, "../..");
 // Windows writes paths with another slash.
 const filesIn = (folder: string) =>
@@ -132,7 +135,7 @@ const everything = () => sql`
     (select jsonb_agg(d order by class_id) from drafts d) as drafts,
     (select jsonb_agg(p order by class_id) from published p) as published`;
 
-test.each(addresses.filter((file) => !OPEN.includes(file)))(
+test.each(addresses.filter((file) => ![...OPEN, ...FOR_NEW].includes(file)))(
   "%s gives a colleague nothing from my class, and changes nothing in it",
   async (file) => {
     // The colleague asks before the owner, so an address that deletes can't hide a mistake.
@@ -148,6 +151,28 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
     }
   },
 );
+
+test("a colleague who makes a class gets it as their own, and mine stay as they were", async () => {
+  const mine = () => sql`
+    select classes.*, (select jsonb_agg(s order by id) from students s where class_id = classes.id)
+    from classes where teacher_id = (select id from teacher where email = ${EMAIL}) order by id`;
+  const before = await mine();
+  const { POST: makeClass } = await import("./ny/gem/route");
+  const body = JSON.stringify({ name: "Eksempel", students: ["Alma"], teacherId: 1, classId: 1 });
+  const headers = headersWith(colleague);
+  headers.set("content-type", "application/json");
+  headers.set("content-length", String(body.length));
+  const answer = await makeClass(
+    new Request("https://app.test/", { method: "POST", headers, body }),
+  );
+  expect(answer.status).toBe(200);
+  const made: unknown = await answer.json();
+  expect([...(await mine())]).toEqual([...before]);
+  const [theirs] = await sql`
+    select email from classes join teacher on teacher.id = teacher_id
+    where classes.id = ${made as number}`;
+  expect(theirs).toEqual({ email: COLLEAGUE });
+});
 
 type Send = (request: Request) => Promise<Response>;
 

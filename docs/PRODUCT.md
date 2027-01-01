@@ -69,6 +69,21 @@ Recommended by Claude, and approved with the plan the same day:
 - **Rules are on a tab of their own,** so they are never on the screen together with the plan when the class can see it.
 - **On a phone** the sidebar is closed and opens over the page.
 
+### Making a class
+
+Decided in ticket 25, on 2027-01-01:
+
+- **The teacher pastes a list of first names.** Lines, commas, semicolons and tabs separate them. Numbers in front and mail addresses are left out.
+- **A name of several words is questioned,** because it may be a full name. The app suggests the first name with a letter, and the teacher decides.
+- **Two alike need a letter each.** "Emma" and "Emma K" in the same class isn't enough, and capital letters make no difference.
+- **The class is placed in the room that exists.** Choosing a room comes with the real drawings.
+- **The page asks for made-up names only,** until everything under "Before real names" in the plan is done.
+
+Chosen by Claude while building, for the user to judge:
+
+- **A teacher can't have two classes with the same name.** So trying again after a lost answer never makes the class twice.
+- **A class has at most 100 students.** A longer list was pasted by mistake.
+
 ### What follows from this
 
 - The student view is read-only and must never reveal the teacher's private information, such as who should or should not sit together. That data must not be sent to the student's browser at all.

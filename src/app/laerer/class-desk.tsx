@@ -23,10 +23,14 @@ type Props = {
   active?: ClassSummary;
   tab?: typeof STUDENTS_TAB;
   folded: boolean;
+  /** True on the page where a class is made. */
+  isNew?: boolean;
   children: ReactNode;
 };
 
-export function ClassDesk({ classes, active, tab, folded, children }: Props) {
+export function ClassDesk({ classes, active, tab, folded, isNew = false, children }: Props) {
+  const list = { classes, activeId: active?.id, isNew };
+  const hasClasses = classes.length > 0;
   const [blocked, setBlocked] = useState(false);
   const [tried, setTried] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -50,13 +54,13 @@ export function ClassDesk({ classes, active, tab, folded, children }: Props) {
     <div className={styles.desk} onClick={keepUnsavedPlan}>
       <TopBar
         controls={
-          active && (
+          hasClasses && (
             <ClassControls folded={closed} fold={fold} open={() => drawer.current?.showModal()} />
           )
         }
       />
       <div className={styles.workspace}>
-        {active && <ClassSidebar classes={classes} activeId={active.id} folded={closed} />}
+        {hasClasses && <ClassSidebar {...list} folded={closed} />}
         <div className={styles.content}>
           {active && <ClassTabs active={active} tab={tab} />}
           {blocked && tried && (
@@ -69,7 +73,7 @@ export function ClassDesk({ classes, active, tab, folded, children }: Props) {
           </BlockClassNavigation.Provider>
         </div>
       </div>
-      {active && <ClassDrawer drawer={drawer} classes={classes} activeId={active.id} />}
+      {hasClasses && <ClassDrawer {...list} drawer={drawer} />}
     </div>
   );
 }

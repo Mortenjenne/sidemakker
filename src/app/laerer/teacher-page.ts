@@ -20,6 +20,8 @@ export const isClassNumber = (text: unknown): text is string =>
 export const LAST_CLASS = "last-class";
 export const SIDEBAR = "class-sidebar";
 export const STUDENTS_TAB = "elever";
+/** Where a new class is made. */
+export const NEW_CLASS = "/laerer/ny";
 
 export function classAddress(id: number, tab?: typeof STUDENTS_TAB) {
   return `/laerer?klasse=${id}${tab ? "&fane=" + tab : ""}`;
