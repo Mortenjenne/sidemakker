@@ -12,6 +12,7 @@ export function Notifications(props: Props) {
       className={styles.toasts}
       containerAriaLabel={teacherTexts.notifications}
       position="bottom-right"
+      richColors
       {...props}
     />
   );

@@ -1,12 +1,29 @@
-.toasts:global([data-sonner-toaster]) {
+/* Light red when something went wrong, light green when it went well. */
+.toasts:global([data-sonner-toaster][data-sonner-theme]) {
   --normal-bg: var(--paper);
   --normal-border: var(--line-control);
   --normal-text: var(--ink);
-  --border-radius: var(--corner-control);
+  --error-bg: var(--wrong-paper);
+  --error-border: var(--wrong-line);
+  --error-text: var(--wrong);
+  --success-bg: var(--well-paper);
+  --success-border: var(--well-line);
+  --success-text: var(--well);
+  --border-radius: var(--corner);
   font-family: var(--font-geist-sans), var(--font-ui);
 }
 
-.toasts:global([data-sonner-toaster]) :global([data-button]) {
+.toasts:global([data-sonner-toaster])
+  :global([data-sonner-toast][data-styled="true"] [data-button]) {
   min-block-size: var(--target-size);
-  padding-inline: var(--space-control);
+  padding-inline: var(--space-m);
+  border-radius: var(--corner-button);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.toasts:global([data-sonner-toaster])
+  :global([data-sonner-toast][data-type="error"][data-styled="true"] [data-button]) {
+  background: var(--wrong);
+  color: var(--wall);
 }
