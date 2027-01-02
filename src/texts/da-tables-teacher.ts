@@ -4,6 +4,18 @@ const list = new Intl.ListFormat("da-DK");
 export const daTables = {
   open: "Ret bordene",
   done: "Færdig",
+  add: "Nyt bord",
+  remove: "Fjern",
+  removed: "Bordet er fjernet.",
+  removeWhich: (table: number) => `Fjern bord ${table}?`,
+  affected: (classes: { name: string; count: number }[]) =>
+    `Mister deres plads: ${list.format(classes.map(({ name, count }) => `${count} i ${name}`))}.`,
+  cancel: "Annuller",
+  full: "Der er ikke plads til et nyt bord.",
+  last: "Det sidste bord kan ikke fjernes.",
+  occupied: "Bordet er taget i brug i et andet vindue og kan ikke fortrydes.",
+  reloadRoom: "Genindlæs siden for at se de nuværende borde og pladser.",
+  reload: "Genindlæs siden",
   forAll: "Gælder alle dine klasser i rummet.",
   how: "Træk et bord, eller tryk på det, og flyt eller drej det med knapperne. Tæt på et andet bord klikker det på plads, også når det er drejet. Hver rude er 1\u00a0m.",
   steer: "Brug piletasterne til at gå mellem bordene. Når et bord er valgt, flytter de bordet.",

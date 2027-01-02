@@ -35,7 +35,7 @@ export function glide(change: () => void, pace = EVERYONE) {
   });
 }
 
-const tables = () => [...document.querySelectorAll<HTMLElement>("[data-table]")];
+const tables = () => [...document.querySelectorAll<HTMLElement>("[data-table-key]")];
 
 /** Where a table is on the screen right now, and how it is turned. */
 const stanceOf = (table: HTMLElement) => ({
@@ -47,14 +47,14 @@ const stanceOf = (table: HTMLElement) => ({
 export function glideTables(change: () => void) {
   // An arrow that is held down would make the table blink with every step.
   if (isCalm()) return flushSync(change);
-  const before = new Map(tables().map((table) => [table.dataset["table"], stanceOf(table)]));
+  const before = new Map(tables().map((table) => [table.dataset["tableKey"], stanceOf(table)]));
   flushSync(change);
 
   const moved = tables();
   for (const table of moved) for (const movement of table.getAnimations()) movement.cancel();
   const after = moved.map(stanceOf);
   moved.forEach((table, i) => {
-    const from = before.get(table.dataset["table"]);
+    const from = before.get(table.dataset["tableKey"]);
     const to = after[i]!;
     if (!from) return;
     const turn = shortestTurn(from.angle, to.angle);

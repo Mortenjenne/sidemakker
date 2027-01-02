@@ -10,7 +10,7 @@ import { Students } from "./_components/students";
 export default async function StudentsPage({
   params,
 }: PageProps<"/teacher/classes/[classId]/students">) {
-  const { teacherId, folded } = await visit();
+  const { teacherId, who, folded } = await visit();
   const classId = await classIdIn(params);
   const roster = await inTime(loadRoster(database(), teacherId, classId)).catch(openingFailed);
   if (!roster) notFound();
@@ -20,6 +20,7 @@ export default async function StudentsPage({
       classes={classes}
       active={activeClass(classes, classId)}
       tab="students"
+      who={who}
       folded={folded}
     >
       <Students key={classId} classId={classId} students={students} published={published} />

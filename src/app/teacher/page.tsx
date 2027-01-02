@@ -10,13 +10,13 @@ import { visit } from "./_lib/visit";
 
 /** Leads on to the class that was open last, or to making the first one. */
 export default async function TeacherPage() {
-  const { teacherId, folded } = await visit();
+  const { teacherId, who, folded } = await visit();
   const classes = await inTime(loadClasses(database(), teacherId)).catch(openingFailed);
   const last = Number((await cookies()).get(LAST_CLASS)?.value);
   const first = classes.find(({ id }) => id === last) ?? classes[0];
   if (first) redirect(classAddress(first.id));
   return (
-    <ClassDesk classes={classes} folded={folded}>
+    <ClassDesk classes={classes} who={who} folded={folded}>
       <NoClasses />
     </ClassDesk>
   );

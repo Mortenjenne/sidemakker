@@ -1,12 +1,19 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { FOOTPRINT, type Room, type Standing } from "../../room/room";
+import {
+  FOOTPRINT,
+  tableKey,
+  tableNumber,
+  type Room,
+  type Standing,
+  type Table,
+} from "../../room/room";
 import { texts } from "../../texts";
 import { nameShares } from "../_lib/name-share";
 import { readableWidth, smallestTable, tableGrowth } from "../_lib/readable-width";
 import { textWidth, widthOnTwoLines } from "../_lib/text-width";
 
 type Name = string | null;
-type Seated = Standing & { names: readonly [Name, Name] };
+type Seated = Table & { names: readonly [Name, Name] };
 
 type Props = {
   room: Room;
@@ -15,12 +22,14 @@ type Props = {
   seat?: (place: number, name: Name) => ReactNode;
   /** The part that scrolls sideways when the tables stand close. */
   scroller?: Ref<HTMLDivElement>;
+  /** What else the teacher sees in the room, and the students don't. */
+  children?: ReactNode;
 };
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
 /** The room from above, with the names on the tables. The board is at the top. */
-export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props) {
+export function SeatDrawing({ room, tables, seat = plainSeat, scroller, children }: Props) {
   const readable = readableWidth(room, tables);
   const grow = tableGrowth(room, tables);
   const shares = nameShares(tables, grow);
@@ -38,18 +47,19 @@ export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props)
         <Walls room={room} grow={grow} smallest={smallestTable(tables, grow)}>
           {tables.map(({ names, ...standing }, i) => (
             <div
-              key={i}
+              key={tableKey(standing, i + 1)}
               className={tableClass(standing)}
               role="group"
-              aria-label={texts.plan.table(i + 1)}
+              aria-label={texts.plan.table(tableNumber(standing, i + 1))}
               style={placeIn(room, standing, shares[i])}
             >
               <div className="top">{names.map((name, side) => seat(i * 2 + side, name))}</div>
               <span className="number" aria-hidden>
-                {i + 1}
+                {tableNumber(standing, i + 1)}
               </span>
             </div>
           ))}
+          {children}
         </Walls>
       </div>
     </div>

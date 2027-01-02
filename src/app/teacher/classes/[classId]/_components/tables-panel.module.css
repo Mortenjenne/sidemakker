@@ -1,81 +1,265 @@
 .how {
   color: var(--quiet);
   font-size: var(--text-small);
-  line-height: 1.25rem;
+  line-height: 1.45;
 }
 
-/* On a phone: the arrows under the left thumb, and "Færdig" under the right one, with "Drej" above. */
 .bar {
+  position: sticky;
+  inset-block-end: max(var(--space-s), env(safe-area-inset-bottom));
+  z-index: 2;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-xs) var(--space-control);
-  align-items: center;
+  gap: var(--space-control);
+  padding: var(--space-control);
+  border: 1px solid var(--line);
+  border-radius: var(--corner-large);
+  background: color-mix(in srgb, var(--wall) 90%, var(--paper));
+  box-shadow:
+    inset 0 1px var(--wall),
+    0 2px 6px rgb(23 27 32 / 5%),
+    0 12px 26px -16px rgb(23 27 32 / 28%);
 }
 
-.name {
+@supports (backdrop-filter: blur(1px)) {
+  .bar {
+    background: color-mix(in srgb, var(--wall) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
+}
+
+.selection {
+  display: flex;
+  gap: var(--space-control);
+  align-items: center;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-xs);
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--corner-small);
+  background: var(--sidebar);
+  color: var(--quiet);
+}
+
+.selection[data-selected="true"] .icon {
+  background: var(--navigation-selected);
+  color: var(--navigation);
+}
+
+.identity {
+  flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-small);
+  line-height: 1.2;
+}
+
+.title {
+  display: flex;
+  gap: var(--space-s);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.identity strong {
+  font-size: var(--text-body);
   font-weight: var(--weight-strong);
-  line-height: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.names,
+.status {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.names {
+  margin-block-start: 2px;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.edits,
+.movement {
+  display: grid;
+  gap: var(--space-s);
+}
+
+.edits {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.movement {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .arrows {
-  display: flex;
-  gap: var(--space-xs);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--target-size), 1fr));
+  gap: var(--space-s);
 }
 
-.bar .turn {
-  grid-area: 1 / 2;
-  min-block-size: var(--target-size);
+.bar :global(.press.workspace-action) {
+  inline-size: 100%;
+  display: inline-flex;
+  justify-content: center;
+  gap: var(--space-s);
+  padding-inline: var(--space-s);
+}
+
+.edits .remove:global(.press.workspace-action.secondary):not([aria-disabled="true"]) {
+  color: var(--wrong);
 }
 
 .bar .arrows button {
-  inline-size: var(--target-large);
-  min-block-size: var(--target-large);
   padding: 0;
-  /* Held down, and never a scroll or a mark of text. */
   touch-action: none;
   -webkit-touch-callout: none;
 }
 
-.bar button[aria-disabled="true"]:is(:global(.press.workspace-action.secondary), :hover) {
+.bar button[aria-disabled="true"]:is(:global(.press.workspace-action), :hover) {
   background: var(--sidebar);
-  color: var(--line-field);
+  color: var(--quiet);
+  box-shadow: none;
+  opacity: 0.58;
+  transform: none;
   cursor: default;
 }
 
-.bar .done {
+.bar .turn:global(.press.workspace-action) {
+  padding-inline: var(--space-control);
+}
+
+.bar .done:global(.press.workspace-action) {
   min-block-size: var(--target-large);
 }
 
-@container teacher-content (width < 23rem) {
-  .bar .arrows button {
-    inline-size: var(--target-size);
+/* The message that the tables weren't saved, with its button below. */
+.bar > [role="alert"] {
+  display: grid;
+  gap: var(--space-s);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.bar > [role="alert"] button {
+  inline-size: 100%;
+}
+
+@container teacher-content (width < 22rem) {
+  .arrows {
+    gap: var(--space-xs);
   }
 
-  .bar .done {
-    padding-inline: var(--space-s);
+  .turn svg {
+    display: none;
   }
 }
 
 @container teacher-content (min-width: 48rem) {
   .bar {
-    grid-template-columns: minmax(0, 1fr);
+    position: static;
+    order: -1;
+    gap: var(--space-m);
+    padding: var(--space-m);
+  }
+
+  /* With space for two lines of names, or the buttons would move between two presses. */
+  .selection {
+    min-block-size: 3.75rem;
+    padding-inline: 0;
+  }
+
+  .movement {
+    grid-template-columns: minmax(0, 3fr) minmax(var(--target-size), 1fr);
+    column-gap: var(--space-m);
+  }
+
+  .arrows {
+    grid-template-columns: repeat(3, minmax(var(--target-size), 1fr));
+  }
+
+  .arrows [data-direction="up"] {
+    grid-area: 1 / 2;
+  }
+
+  .arrows [data-direction="left"] {
+    grid-area: 2 / 1;
+  }
+
+  .arrows [data-direction="down"] {
+    grid-area: 2 / 2;
+  }
+
+  .arrows [data-direction="right"] {
+    grid-area: 2 / 3;
+  }
+
+  .bar .turn:global(.press.workspace-action) {
+    flex-direction: column;
+    font-size: var(--text-small);
+    padding-inline: 0;
+  }
+
+  .how {
+    padding-inline: var(--space-m);
+  }
+}
+
+/* On a small computer the panel is too narrow for "Drej" beside the arrows. */
+@container teacher-content (48rem <= width < 80rem) {
+  .bar {
+    padding: var(--space-control);
+  }
+
+  .selection {
     gap: var(--space-s);
   }
 
-  .arrows button {
-    flex: 1;
+  .identity strong {
+    font-size: var(--text-note);
   }
 
-  .bar .turn {
-    grid-area: auto;
+  .edits :global(.press.workspace-action) {
+    gap: var(--space-xs);
+    padding-inline: var(--space-xs);
+    font-size: var(--text-small);
   }
 
-  .bar .done {
-    margin-block-start: var(--space-s);
+  .movement {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar .turn:global(.press.workspace-action) {
+    flex-direction: row;
+  }
+
+  .how {
+    padding-inline: var(--space-control);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bar {
+    background: var(--paper);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .bar {
+    border-color: var(--ink);
+  }
+
+  .bar button[aria-disabled="true"]:is(:global(.press.workspace-action), :hover) {
+    opacity: 1;
   }
 }

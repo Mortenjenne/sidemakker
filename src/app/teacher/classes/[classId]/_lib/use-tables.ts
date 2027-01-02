@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { isSameRoom, moveTable } from "../../../../../room/moving";
-import type { Standing } from "../../../../../room/room";
+import type { Standing, Table } from "../../../../../room/room";
 import type { PlannerData } from "../../../../../server/planner";
-import type { MovedTable, TableMove } from "../../../../../server/room";
+import type { EditedTables, MovedTable, TableMove } from "../../../../../server/room";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { MOVE_TABLE } from "../../../_lib/addresses";
 import { askServer } from "../../../_lib/ask-server";
@@ -20,43 +20,75 @@ type How = {
 };
 
 /** How the tables stand, for every class in the room. A move shows at once, and is then saved. */
-export function useTables({ classId, room, tables: atFirst }: PlannerData) {
-  const [spots, setSpots] = useState(atFirst);
-  /** The same, for an arrow that is held down: it is quicker than the picture. */
-  const newest = useRef(spots);
-  /** The last move, until it is taken back. Null when the last change was to the plan. */
-  const [last, setLast] = useState<{ table: number; from: Standing | null } | null>(null);
+export function useTables(data: PlannerData) {
+  const { classId, room } = data;
+  const picture = useRoomPicture(data);
+  const { now, show, tableVersion } = picture;
+  const editing = useRef(false);
+  const undo = useTableUndo(move);
   const { saving, save, saveWaiting } = useMoves(showAsSaved);
 
-  function show(next: Standing[], also = () => {}) {
+  /** As the server has them. Another window may have moved some. */
+  function showAsSaved({ isMoved, tables, stale }: MovedTable) {
+    if (stale) return picture.markStale();
+    if (!isMoved) {
+      undo.forgetUndo();
+      tellChanged();
+    }
+    if (!isSameRoom(tables, now())) show(tables);
+  }
+
+  /** Turns the table too if `to` has an angle. False if the spot isn't free. Then nothing happens. */
+  function move(table: number, to: Standing, { isMore = false, also }: How = {}): boolean {
+    if (picture.isStale || editing.current) return false;
+    const from = now()[table - 1];
+    const next = moveTable(now(), table, to, room);
+    if (!from || !next) return false;
+    show(next, also);
+    undo.rememberMove(table, wayBack(from, to), isMore);
+    save({ classId, table, to, tableVersion });
+    return true;
+  }
+
+  function applyEdit(answer: Extract<EditedTables, { status: "changed" }>, also: () => void) {
+    show(answer.tables, () => {
+      picture.setTableVersion(answer.tableVersion);
+      undo.rememberAddition(answer.chosen);
+      also();
+    });
+  }
+
+  return { ...picture, ...undo, move, editing, applyEdit, saving, saveWaiting };
+}
+
+function useRoomPicture({ tables, tableVersion: atFirst }: PlannerData) {
+  const [spots, setSpots] = useState(tables);
+  const [tableVersion, setTableVersion] = useState(atFirst);
+  const [isStale, setStale] = useState(false);
+  // An arrow that is held down is quicker than the picture.
+  const newest = useRef(spots);
+  function show(next: Table[], also = () => {}) {
     newest.current = next;
     glideTables(() => {
       also();
       setSpots(next);
     });
   }
+  return {
+    spots,
+    now: () => newest.current,
+    show,
+    tableVersion,
+    setTableVersion,
+    isStale,
+    markStale: () => setStale(true),
+  };
+}
 
-  /** As the server has them. Another window may have moved some. */
-  function showAsSaved({ isMoved, tables }: MovedTable) {
-    if (!isMoved) {
-      setLast(null);
-      tellChanged();
-    }
-    if (!isSameRoom(tables, newest.current)) show(tables);
-  }
-
-  /** Turns the table too if `to` has an angle. False if the spot isn't free. Then nothing happens. */
-  function move(table: number, to: Standing, { isMore = false, also }: How = {}): boolean {
-    const from = newest.current[table - 1];
-    const next = moveTable(newest.current, table, to, room);
-    if (!from || !next) return false;
-    show(next, also);
-    const back = { table, from: wayBack(from, to) };
-    setLast((before) => (isMore && before?.table === table && before.from ? before : back));
-    save({ classId, table, to });
-    return true;
-  }
-
+/** Only the last change can be taken back, and it may have been a move or an addition. */
+function useTableUndo(move: (table: number, to: Standing) => boolean) {
+  const [last, setLast] = useState<{ table: number; from: Standing | null } | null>(null);
+  const [added, setAdded] = useState<number | null>(null);
   function undo(): boolean {
     if (!last?.from) return false;
     const isBack = move(last.table, last.from);
@@ -67,17 +99,26 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
   }
 
   return {
-    spots,
-    now: () => newest.current,
-    move,
     undo,
-    canUndo: Boolean(last?.from),
+    added,
+    canUndo: Boolean(last?.from) || added !== null,
     /** True if the last change was to a table, also when that has been taken back. */
-    isLast: last !== null,
+    isLast: last !== null || added !== null,
     /** The plan was changed, so that is what can be taken back now. */
-    forgetUndo: () => setLast(null),
-    saving,
-    saveWaiting,
+    forgetUndo: () => {
+      setLast(null);
+      setAdded(null);
+    },
+    rememberMove: (table: number, from: Standing, isMore: boolean) => {
+      setAdded(null);
+      setLast((before) =>
+        isMore && before?.table === table && before.from ? before : { table, from },
+      );
+    },
+    rememberAddition: (table: number | null) => {
+      setLast(null);
+      setAdded(table);
+    },
   };
 }
 

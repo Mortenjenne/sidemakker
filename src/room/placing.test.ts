@@ -42,3 +42,14 @@ test("a table dropped outside comes back inside", () => {
 test("gives up when there is no room at all", () => {
   expect(nearestFree(at(50, 50), [], { width: 90, depth: 90 })).toBe(null);
 });
+import { spotForNewTable } from "./placing";
+
+test("a new table uses the closest half-centimetre position, even in a gap exactly one table wide", () => {
+  const narrow = { width: 361, depth: 105 };
+  const others = [
+    { x: 60, y: 52.5, angle: 0 },
+    { x: 300, y: 52.5, angle: 0 },
+  ];
+  expect(spotForNewTable(narrow, others)).toEqual({ x: 180, y: 52.5 });
+  expect(spotForNewTable(narrow, others.with(1, { x: 299.5, y: 52.5, angle: 0 }))).toBeNull();
+});

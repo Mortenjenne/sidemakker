@@ -7,6 +7,7 @@ export const Id = v.pipe(v.string(), v.uuid());
 
 /** Longer numbers than this don't fit in the database. */
 export const Whole = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(999_999_999));
+export const TableVersion = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(999_999_999));
 
 /** A name as it is read from a list. What is longer than one unit counts once, as in the database. */
 export const StudentName = v.pipe(

@@ -12,6 +12,7 @@ const Restored = v.object({
   classId: Whole,
   student: v.object({ id: Id, name: StudentName }),
   place: v.nullable(Whole),
+  tableKey: v.exactOptional(v.union([Id, v.pipe(v.string(), v.regex(/^[1-9]\d{0,2}$/))])),
   // Missing from a page that was opened before there were locks. Only that page knows the rest.
   isLocked: v.optional(v.boolean(), false),
   apart: Mates,

@@ -44,9 +44,15 @@
   color: var(--ink);
 }
 
+.opener:active,
+.menu button:active {
+  background: var(--button-quiet-down);
+  color: var(--ink);
+}
+
 @media (hover: hover) {
-  .opener:hover,
-  .menu button:hover {
+  .opener:not(:active):hover,
+  .menu button:not(:active):hover {
     background: var(--surface-hover);
     color: var(--ink);
   }

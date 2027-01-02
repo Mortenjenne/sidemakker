@@ -1,10 +1,12 @@
 import type { ISql, Sql } from "postgres";
 import { MOST_STUDENTS } from "../names/names";
 import { whatIsWrong } from "../names/one-name";
+import { tableKey } from "../room/room";
 import type { StudentId } from "../seating/pairs";
 import { lockClass } from "./classes";
 import type { TeacherId } from "./login";
 import type { Student } from "./planner";
+import { lockRoom } from "./room";
 
 type InClass = { classId: number };
 export type NewStudent = InClass & { name: string };
@@ -19,6 +21,8 @@ export type Removed = {
   student: Student;
   /** Which seat in the plan, counted from 1. Null without one. */
   place: number | null;
+  /** The table the seat belongs to. Older pages only know its position. */
+  tableKey?: string;
   /** Whether they kept that seat when the rest were randomized. */
   isLocked: boolean;
   /** The others in the rules. */
@@ -91,6 +95,7 @@ export function removeStudent(
     const students = await lockStudents(tx, teacherId, classId);
     const student = students?.find(({ id }) => id === studentId);
     if (!student) return null;
+    const room = await lockRoom(tx, teacherId, classId);
     // A plan that is being saved right now is saved first, so this is where they sit in the newest one.
     const [draft] = await tx<{ place: number | null; isLocked: boolean }[]>`
       select array_position(seats, ${studentId}::uuid) as place,
@@ -108,9 +113,13 @@ export function removeStudent(
     await planHasChanged(tx, classId);
     const mates = (wanted: string) =>
       rules.filter(({ kind }) => kind === wanted).map(({ mate }) => mate);
+    const place = draft?.place ?? null;
+    const position = place === null ? 0 : Math.ceil(place / 2);
+    const table = room?.tables[position - 1];
     return {
       student,
-      place: draft?.place ?? null,
+      place,
+      ...(table && { tableKey: tableKey(table, position) }),
       isLocked: draft?.isLocked ?? false,
       apart: mates("apart"),
       together: mates("together"),
@@ -126,7 +135,7 @@ export function removeStudent(
 export function restoreStudent(
   sql: Sql,
   teacherId: TeacherId,
-  { classId, student, place, isLocked, apart, together }: Returning,
+  { classId, student, place, tableKey: key, isLocked, apart, together }: Returning,
 ): Promise<true | "alike" | "full" | null> {
   return sql.begin(async (tx) => {
     const students = await lockStudents(tx, teacherId, classId);
@@ -134,6 +143,7 @@ export function restoreStudent(
     if (students.some(({ id }) => id === student.id)) return true;
     if (isAlike(student.name, students)) return "alike";
     if (students.length >= MOST_STUDENTS) return "full";
+    const room = await lockRoom(tx, teacherId, classId);
     const [added] = await tx`
       insert into students (id, class_id, name) values (${student.id}, ${classId}, ${student.name})
       on conflict (id) do nothing returning id`;
@@ -151,11 +161,20 @@ export function restoreStudent(
         where class_id = ${classId} and rules.kind = 'together' and mate in (one, other)
       ))
       on conflict do nothing`;
+    const position = room?.tables.findIndex((table, i) => tableKey(table, i + 1) === key) ?? -1;
+    const seat =
+      place === null || !room
+        ? null
+        : key === undefined && room.tableVersion === 0
+          ? place
+          : position < 0
+            ? null
+            : position * 2 + (place % 2 === 0 ? 2 : 1);
     await tx`
-      update drafts set seats[${place}::int] = ${student.id},
+      update drafts set seats[${seat}::int] = ${student.id},
         locked = case when ${isLocked} then array_append(locked, ${student.id}::uuid) else locked end
-      where class_id = ${classId} and ${place}::int between 1 and cardinality(seats)
-        and seats[${place}::int] is null and array_position(seats, ${student.id}::uuid) is null`;
+      where class_id = ${classId} and ${seat}::int between 1 and cardinality(seats)
+        and seats[${seat}::int] is null and array_position(seats, ${student.id}::uuid) is null`;
     await planHasChanged(tx, classId);
     return true;
   });

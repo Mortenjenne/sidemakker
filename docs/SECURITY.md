@@ -57,7 +57,7 @@ Why it is our own: [ADR-0005](adr/0005-login-without-a-framework.md). What the t
 - **Between the password and the code** there is a third key, which is worth nothing but a try at the code. It lasts for ten minutes.
 - A login that never had a code opens nothing.
 - **The cookie is the safest kind unless `ALLOW_HTTP` is set,** which is only for your own computer.
-- **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try, it is kept for five minutes in a cookie that scripts can't read. It is never put in the address, because addresses end up in logs.
+- **The email is only there to log in with,** and for mail about a forgotten password one day. The teacher's own pages show the part before the @, and the rest is never sent to them, because the class can see the bar on the big screen. After a wrong try, it is kept for five minutes in a cookie that scripts can't read. It is never put in the address, because addresses end up in logs.
 
 **Codes from the phone**
 

@@ -1,12 +1,19 @@
 import { type CSSProperties, useState } from "react";
 import { linesTo, tablesBeside } from "../../../../../room/moving";
-import type { Room, Spot, Standing } from "../../../../../room/room";
+import {
+  tableKey,
+  tableNumber,
+  type Room,
+  type Spot,
+  type Standing,
+} from "../../../../../room/room";
 import { texts } from "../../../../../texts";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { tableClass, NameOnTable, placeIn, Walls } from "../../../../_components/seat-drawing";
 import { nameShares } from "../../../../_lib/name-share";
 import { mark } from "../_lib/mark";
 import type { TableMode } from "../_lib/use-table-mode";
+import { Metres } from "./metres";
 import type { TableWithNames } from "./plan-drawing";
 import { RoomFigure } from "./room-figure";
 import styles from "./tables-drawing.module.css";
@@ -16,11 +23,12 @@ type Props = {
   tables: readonly TableWithNames[];
   mode: TableMode;
   onUndo: (() => void) | null;
+  canMove: boolean;
 };
 
 /** The room, where the teacher moves the tables. They have their true size, and nobody is moved. */
-export function TablesDrawing({ room, tables, mode, onUndo }: Props) {
-  const { chosen, lifted, press } = mode;
+export function TablesDrawing({ room, tables, mode, onUndo, canMove }: Props) {
+  const { lifted } = mode;
   const [visited, setVisited] = useState(1);
   const shares = nameShares(tables, 1);
   const landing = lifted?.landing && { ...tables[lifted.table - 1]!, ...lifted.landing };
@@ -43,30 +51,60 @@ export function TablesDrawing({ room, tables, mode, onUndo }: Props) {
           )}
           {landing && <Lines {...{ room, tables }} table={lifted.table} at={landing} />}
           <Together room={room} tables={together(tables, mode)} />
-          {tables.map(({ names, ...standing }, i) => {
-            const table = i + 1;
-            return (
-              <button
-                key={table}
-                type="button"
-                className={`${tableClass(standing)} ${styles.table}`}
-                style={placeIn(room, standing, shares[i])}
-                data-table={table}
-                data-steer
-                data-lifted={mark(lifted?.table === table)}
-                aria-label={labelOf(table, names)}
-                aria-pressed={table === chosen}
-                tabIndex={table === visited ? 0 : -1}
-                onFocus={() => setVisited(table)}
-                onClick={() => press(table)}
-              >
-                <Top table={table} names={names} />
-              </button>
-            );
-          })}
+          {tables.map((table, i) => (
+            <TableButton
+              key={tableKey(table, i + 1)}
+              {...{ room, table, mode, canMove }}
+              position={i + 1}
+              share={shares[i]}
+              isStop={i + 1 === Math.min(visited, tables.length)}
+              onFocus={() => setVisited(i + 1)}
+            />
+          ))}
+          <Metres room={room} />
         </Walls>
       </div>
     </RoomFigure>
+  );
+}
+
+type ButtonProps = Pick<Props, "room" | "mode" | "canMove"> & {
+  table: TableWithNames;
+  position: number;
+  share?: number;
+  isStop: boolean;
+  onFocus: () => void;
+};
+
+function TableButton({
+  table,
+  room,
+  mode,
+  position,
+  share,
+  isStop,
+  canMove,
+  onFocus,
+}: ButtonProps) {
+  const number = tableNumber(table, position);
+  return (
+    <button
+      type="button"
+      className={`${tableClass(table)} ${styles.table}`}
+      style={placeIn(room, table, share)}
+      data-table={canMove ? position : undefined}
+      data-table-key={tableKey(table, position)}
+      data-steer
+      data-lifted={mark(mode.lifted?.table === position)}
+      aria-label={labelOf(number, table.names)}
+      aria-pressed={position === mode.chosen}
+      aria-disabled={!canMove}
+      tabIndex={isStop ? 0 : -1}
+      onFocus={onFocus}
+      onClick={() => canMove && mode.press(position)}
+    >
+      <Top table={number} names={table.names} />
+    </button>
   );
 }
 

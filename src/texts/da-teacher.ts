@@ -14,6 +14,7 @@ export const daTeacher = {
   foldClasses: "Fold klasselisten sammen",
   noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
+  loggedInAs: "Logget ind som",
   classMenu: (name: string) => `Mere om ${name}`,
   deletion: {
     start: "Slet klassen",
@@ -186,7 +187,8 @@ export const daTeacher = {
   },
   missing: (missing: number, seats: number, students: number) =>
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
-    `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
+    `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet. ` +
+    `Du kan tilføje et bord under »Ret bordene«.`,
   breaksRules: "Planen følger ikke alle reglerne.",
   cannotFollow: "Reglerne kan ikke alle følges",
   impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",

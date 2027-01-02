@@ -20,6 +20,7 @@ export type LoginProblem = "wrong" | "busy" | "phone";
 type Answer = LetIn | LoginProblem;
 /** A number of its own kind, so it can't be mixed up with the number of a class. */
 export type TeacherId = number & { readonly kind: "teacher" };
+export type Login = { teacherId: TeacherId; email: string };
 
 /**
  * Gives a known device a key of its own if both are right, and a new one a key for typing the code.
@@ -105,9 +106,9 @@ async function forgetOld(sql: Sql): Promise<void> {
  * Whose device this is, or null if it isn't logged in. One query, which also notes once a day that
  * the device is still in use. A login that was never confirmed with a code counts for nothing.
  */
-export async function findTeacher(sql: Sql, key: string): Promise<TeacherId | null> {
+export async function findLogin(sql: Sql, key: string): Promise<Login | null> {
   const fingerprint = fingerprintOf(key);
-  const [device] = await sql<{ teacherId: TeacherId | null }[]>`
+  const [login] = await sql<Login[]>`
     with noted as (
       update devices set used_at = now()
       where fingerprint = ${fingerprint}
@@ -116,11 +117,15 @@ export async function findTeacher(sql: Sql, key: string): Promise<TeacherId | nu
     ), known as (
       update known_devices set used_at = now() where id in (select known_id from noted)
     )
-    select teacher_id as "teacherId" from devices
+    select teacher_id as "teacherId", email from devices join teacher on teacher.id = teacher_id
     where fingerprint = ${fingerprint} and used_at > now() - ${KEPT}::interval
       and known_id is not null`;
-  return device?.teacherId ?? null;
+  return login ?? null;
 }
+
+/** The same, for everything that has no use for the email. */
+export const findTeacher = async (sql: Sql, key: string): Promise<TeacherId | null> =>
+  (await findLogin(sql, key))?.teacherId ?? null;
 
 /** The device is still known afterwards, so the next time only the password is asked for. */
 export async function logOut(sql: Sql, key: string): Promise<void> {
