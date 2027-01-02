@@ -19,7 +19,7 @@ _Avoid_: group, team, course
 ## The room
 
 **Room**:
-The walls and **Tables**, in centimetres. Several **Classes** share a **Room**.
+The walls and **Tables**, in centimetres. A **Teacher** has their own, and their **Classes** share it.
 _Avoid_: classroom, layout
 
 **Table**:

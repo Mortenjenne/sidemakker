@@ -21,7 +21,7 @@ One teacher makes seating plans for their classes in seconds. The class watches 
 ## Phone and computer
 
 - **Student page:** made for the phone first, and just as readable on a computer.
-- **Planner:** everything can be done on both. On a phone the teacher can zoom in on the room, and can tap a student and then a seat instead of dragging.
+- **Planner:** everything can be done on both. On a phone the room scrolls sideways when the tables stand close, and the teacher can tap a student and then a seat instead of dragging.
 - **Show:** made for the big screen and played from a computer.
 - Every browser journey is tested in both sizes before main: a phone 375 pixels wide, and a computer.
 

@@ -47,7 +47,8 @@ All on 2026-12-30.
 
 ### Room
 
-- **Classes share the same rooms.** A room is set up once and any class can use it. A seating plan belongs to one class in one room.
+- **A teacher's classes share the same rooms.** A room is set up once and any of that teacher's classes can use it. A seating plan belongs to one class in one room.
+- **Each teacher has their own rooms,** so nobody can move another teacher's tables. Decided on 2027-01-02.
 - **The planner is interactive**: a visual plan of the room, not a list.
 - **Start simple, then iterate.** The first version has one plain square room. When the user supplies real classroom drawings (about three), those rooms are added and the planner is improved from there.
 - **Rooms use real measurements**, and Claude sets them up from the drawings. The app has no tool for drawing walls or doors.
@@ -116,7 +117,7 @@ Chosen by Claude while building, for the user to judge:
 
 - **The rules are covered each time the tab opens,** also after a reload or with the Back button. The teacher presses "Vis reglerne" to see them, so a wrong press in front of the class shows nothing.
 - **A plan that breaks a new rule can still be published.** The notice stands by the button.
-- **A window that was open before the rule can't save a new plan that breaks it.** It asks the teacher to reload the page.
+- **A window that was open before the rule can't save a new plan that breaks it.** It asks the teacher to reload the page. From ticket 31 this is only about randomizing, because a move by hand may break a rule.
 - **A new rule doesn't make the published plan an old one,** because the students would see the same.
 - **Removing a rule has no undo.** It is quick to make again.
 
@@ -138,6 +139,33 @@ Chosen by Claude while building, for the user to judge:
 - **The app looks for a group about few students,** because that is easier to understand. The rules of the same student stand together, those of the student with the most rules first.
 - **The box is covered too, until the teacher presses "Vis reglerne",** because the class may be watching. It is covered again every time it opens.
 - **When nothing is in the way any more, the box has the button that gives everyone a seat.**
+
+### Arranging by hand
+
+Decided before tickets 31 to 35, on 2027-01-02:
+
+- **Tap a name and then a seat.** If someone sits there, the two swap. When a student from the waiting list takes a seat, the one who sat there waits instead. Tapping the same name again, or Escape, cancels.
+- **While a name is chosen, the bar with "Bland igen" is about that student:** the name, "Tag af pladsen", "Annuller" and "Lås".
+- **A finger has to rest on a name for about a quarter of a second before it can be dragged,** because a quick swipe scrolls the page. A mouse drags at once.
+- **A move that breaks a rule is saved, and can be published.** Nothing pops up, because the class could guess the rule from it. Only the quiet line by the plan changes. "Bland igen" always follows the rules.
+- **"Fortryd" is a button that stays by the plan.** It takes back the last change, a move or "Bland igen". One step, until the page is left.
+- **A lock only holds against "Bland igen".** A locked student who is moved or swapped by hand is locked to the new seat, and one who goes to the waiting list loses the lock.
+- **When tables stand close on a phone, the room is drawn wider than the screen and scrolls sideways,** for the teacher and the students, so the names can be read. All tables have the same size. The teacher has a button that shows the whole room.
+- **Tables are arranged in a mode of their own:** "Ret bordene", and "Færdig" to leave it. There they have their true size and large numbers, and no names.
+- **A table keeps its number.** When one is removed there is a gap, and the next new table fills it.
+- **"Drej" turns a table 45 degrees clockwise.** If there is no space, it goes to the nearest free spot. While the table stays chosen, every turn starts from where it stood before the first one, so eight turns always bring it back.
+- **An arrow moves a table 10 cm,** and goes on while it is held down. It stops at a wall or another table. Only a table that is dropped looks for the nearest free spot.
+- **Students see the old drawing until a class is published again.** When a table has changed, every class in the room says that its students see an older plan. "Ret bordene" says that it is about all the teacher's classes in the room.
+- **An empty table is removed at once.** If someone sits there in any class, the app first says how many lose their seat and in which classes, and asks. They wait for a seat. The last table can't be removed.
+- **"Fortryd" also takes back moving, turning and adding a table,** but not removing one.
+- **A new table lands on the free spot nearest the middle,** faces the board and is chosen. If there is no free spot, the app says so and adds nothing.
+
+Chosen by Claude while planning, for the user to judge:
+
+- **The room stays still on the screen when the quiet line about the rules comes or goes,** or the next tap would hit the wrong name.
+- **When locks are part of why the rules can't be followed, the box says so** and can unlock everyone.
+- **Undoing the removal of a student brings the lock back too.** If the table is gone by then, the student waits.
+- **A new teacher gets the standard room** together with their first class.
 
 ### Deleting a class
 
@@ -184,9 +212,6 @@ Chosen by Claude while building, for the user to judge:
 - "Should not sit together" means not at the same table, and "should sit together" means at the same table.
 - "Should sit together" is as firm as "should not": randomizing always follows it, or says that it can't.
 - The starting room is 8 x 8 metres with tables of 120 x 60 cm. These are placeholders, not measurements.
-- The teacher can also add and remove tables. Students seated at a table move with it.
-- A table dropped on top of another, or through a wall, goes to the nearest free spot.
-- A plan that is already published keeps its drawing when a table is moved, until it is published again.
 
 ## Ideas for later
 
