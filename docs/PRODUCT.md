@@ -163,6 +163,11 @@ Decided before tickets 31 to 35, on 2027-01-02:
 Chosen by Claude while planning, for the user to judge:
 
 - **The room stays still on the screen when the quiet line about the rules comes or goes,** or the next tap would hit the wrong name.
+- **The quiet line takes the place of the room's size,** under the heading. So nothing moves, and it is always beside the plan.
+- **A name that is dropped outside the room goes back.** So does one that is interrupted, by a second finger or Escape.
+- **Pressing a name on the waiting list while another is chosen** chooses that one instead. Only a seat gives a swap.
+- **Ctrl + Z takes back the last change too,** like the button.
+- **The arrow keys go between the seats,** and Tab stops once at the room and once at the waiting list, because 24 stops are too many.
 - **When locks are part of why the rules can't be followed, the box says so** and can unlock everyone.
 - **Undoing the removal of a student brings the lock back too.** If the table is gone by then, the student waits.
 - **A new teacher gets the standard room** together with their first class.

@@ -2,9 +2,11 @@ import * as v from "valibot";
 import { Id, Whole } from "./fields";
 import { readJson } from "./read-json";
 
+const Seats = v.pipe(v.array(v.nullable(Id)), v.maxLength(200));
 const Plan = v.object({
   classId: Whole,
-  seats: v.pipe(v.array(v.nullable(Id)), v.maxLength(200)),
+  seats: Seats,
+  randomized: v.nullable(Seats),
   turn: v.object({
     page: Id,
     number: Whole,

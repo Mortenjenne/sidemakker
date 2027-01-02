@@ -1,35 +1,39 @@
-import { useContext, useEffect, useReducer, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { arrange } from "../../../../../seating/arrange";
 import { neighbours } from "../../../../../seating/pairs";
 import type { NewPlan, PlannerData, Seats } from "../../../../../server/planner";
 import { PUBLISH_PLAN, SAVE_PLAN } from "../../../_lib/addresses";
 import { askServer } from "../../../_lib/ask-server";
 import { BlockClassNavigation } from "../../../_lib/class-navigation";
-import { glide } from "./glide";
-import { changePlan, openPlan } from "./plan";
+import { BY_HAND, EVERYONE, glide } from "./glide";
+import { type Change, changePlan, openPlan, type Plan } from "./plan";
 import type { Problem } from "./tell-problem";
 import { useSaving, type Saving } from "./use-saving";
-
-const save = async (plan: NewPlan) => (await askServer<true>(SAVE_PLAN, plan)) === true;
 
 /** The plan on the screen, what the teacher can do to it, and how saving it goes. */
 export function usePlan(data: PlannerData, page: string) {
   const { classId, students, rules, tables } = data;
   const [atFirst] = useState(() => openPlan(data.seats, tables.length));
-  const [plan, change] = useReducer(changePlan, atFirst);
+  const [plan, setPlan] = useState(atFirst);
   const [presses, setPresses] = useState(0);
-  const { saving, savePlan, isSavedAlready } = useSaving(save);
+  const { inOrder, wasAccepted, saving, savePlan, isSavedAlready } = useOrder(classId, page);
   const newestSeats = useRef(plan.seats);
-  const saves = useRef(0);
 
-  /** The plan as it is sent, with its place in the order. */
-  const inOrder = (seats: Seats): NewPlan => ({
-    classId,
-    seats,
-    turn: { page, number: ++saves.current },
-  });
+  const publishPlan = usePlanPublishing(saving, wasAccepted);
 
-  const publishPlan = usePlanPublishing(saving, inOrder);
+  /** Shows the change at once and saves it. `also` happens in the same picture. */
+  function change(what: Change, also = () => {}) {
+    const next = changePlan(plan, what);
+    const show = () => {
+      also();
+      setPlan(next);
+    };
+    const moved = next.seats.filter((student, seat) => student !== plan.seats[seat]);
+    glide(show, moved.length > 2 ? EVERYONE : BY_HAND);
+    if (next === plan) return;
+    newestSeats.current = next.seats;
+    void savePlan(inOrder(next));
+  }
 
   /** Gives the reason when it can't be done. Then nobody is moved. */
   function seatEveryone(): Problem | null {
@@ -41,21 +45,20 @@ export function usePlan(data: PlannerData, page: string) {
     });
     if (!result.ok) return result;
     setPresses(presses + 1);
-    const { seats } = result;
-    newestSeats.current = seats;
-    glide(() => change({ type: "seat everyone", seats }));
-    void savePlan(inOrder(seats));
+    change({ type: "seat everyone", seats: result.seats });
     return null;
   }
 
   return {
-    ...plan,
+    seats: plan.seats,
+    canUndo: plan.before !== null,
+    change,
     presses,
     saving,
     hasChanged: plan.seats !== atFirst.seats,
     seatEveryone,
-    publishPlan,
-    saveAgain: () => void savePlan(inOrder(plan.seats)),
+    publishPlan: () => publishPlan(inOrder(plan)),
+    saveAgain: () => void savePlan(inOrder(plan)),
     /** Publishing saves the plan as well, but says nothing about a newer one. */
     wasPublished: (seats: Seats) => {
       if (seats === newestSeats.current) isSavedAlready();
@@ -63,7 +66,29 @@ export function usePlan(data: PlannerData, page: string) {
   };
 }
 
-function usePlanPublishing(saving: Saving, inOrder: (seats: Seats) => NewPlan) {
+/** Saves the plans of this page in order, and remembers what the server has said yes to. */
+function useOrder(classId: number, page: string) {
+  const saves = useRef(0);
+  const [accepted] = useState(() => new WeakSet<Seats>());
+
+  /** The plan as it is sent, with its place in the order. */
+  const inOrder = ({ seats, randomized }: Plan): NewPlan => ({
+    classId,
+    seats,
+    randomized: randomized && !accepted.has(randomized) ? randomized : null,
+    turn: { page, number: ++saves.current },
+  });
+  const wasAccepted = ({ randomized }: NewPlan) => void (randomized && accepted.add(randomized));
+
+  const savingPlans = useSaving(async (sent: NewPlan) => {
+    const isSaved = (await askServer<true>(SAVE_PLAN, sent)) === true;
+    if (isSaved) wasAccepted(sent);
+    return isSaved;
+  });
+  return { inOrder, wasAccepted, ...savingPlans };
+}
+
+function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void) {
   const [publishing, setPublishing] = useState(false);
   const blockNavigation = useContext(BlockClassNavigation);
   useEffect(
@@ -71,10 +96,12 @@ function usePlanPublishing(saving: Saving, inOrder: (seats: Seats) => NewPlan) {
     [blockNavigation, saving, publishing],
   );
 
-  async function publishPlan(seats: Seats) {
+  async function publishPlan(sent: NewPlan) {
     setPublishing(true);
     try {
-      return await askServer<string>(PUBLISH_PLAN, inOrder(seats));
+      const answer = await askServer<string>(PUBLISH_PLAN, sent);
+      if (answer !== null && answer !== "no answer") wasAccepted(sent);
+      return answer;
     } finally {
       setPublishing(false);
     }

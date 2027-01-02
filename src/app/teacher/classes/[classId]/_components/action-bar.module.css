@@ -38,3 +38,55 @@
     backdrop-filter: none;
   }
 }
+
+/* As high as the button it takes the place of, so nothing above it moves. */
+.chosen {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-block-size: var(--seat-button-height);
+}
+
+.chosen p {
+  flex: 1;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.chosen :is(strong, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosen strong {
+  font-weight: var(--weight-strong);
+}
+
+.chosen span {
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.bar .chosen button {
+  flex: none;
+  inline-size: auto;
+  min-block-size: var(--target-size);
+}
+
+@container teacher-content (min-width: 48rem) {
+  .chosen {
+    flex-wrap: wrap;
+    align-content: start;
+  }
+
+  .chosen p {
+    flex: 1 0 100%;
+  }
+
+  .bar .chosen button {
+    flex: 1 0 auto;
+    padding-inline: var(--space-control);
+  }
+}

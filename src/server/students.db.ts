@@ -28,6 +28,7 @@ let number = 0;
 const plan = (classId: number, seats: Seats) => ({
   classId,
   seats,
+  randomized: null,
   turn: { page: randomUUID(), number: ++number },
 });
 

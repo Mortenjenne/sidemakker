@@ -1,3 +1,10 @@
+.list h2 {
+  margin-block-end: var(--space-s);
+  font-size: var(--text-note);
+  line-height: 1.5rem;
+  font-weight: var(--weight-strong);
+}
+
 .waiting {
   display: flex;
   flex-wrap: wrap;
@@ -6,11 +13,35 @@
   list-style: none;
 }
 
-.waiting li {
-  padding: calc(var(--space-s) / 2) var(--space-s);
+.waiting button {
+  min-block-size: 36px;
+  padding: calc(var(--space-s) / 2) var(--space-control);
   border: 1px solid var(--line);
   border-radius: var(--corner-small);
   background: var(--sidebar);
+  color: inherit;
+  font: inherit;
   font-size: var(--text-small);
   font-weight: 550;
+  cursor: grab;
+}
+
+.waiting button span {
+  display: inline-block;
+}
+
+.waiting [data-chosen] {
+  border-color: transparent;
+  background: var(--wall);
+  box-shadow: var(--chosen-edge-outside), var(--chosen-shadow);
+}
+
+.waiting [data-lifted] {
+  opacity: 0.3;
+}
+
+@container teacher-content (width < 48rem) {
+  .waiting button {
+    scroll-margin-block-end: var(--seat-bar-clearance);
+  }
 }

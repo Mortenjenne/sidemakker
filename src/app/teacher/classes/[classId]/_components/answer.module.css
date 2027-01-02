@@ -5,6 +5,18 @@
   min-height: 1.5em;
 }
 
+.answer [role="status"] {
+  font-size: var(--text-note);
+  line-height: 1.5rem;
+  font-weight: var(--weight-medium);
+}
+
+.saved,
+.saving {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
 /* A save is so quick that "Gemmer" would only flash. It shows if the wait can be felt. */
 .saving {
   animation: appear 200ms ease 400ms backwards;

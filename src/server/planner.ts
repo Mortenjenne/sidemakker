@@ -102,6 +102,11 @@ export async function loadPlanner(
 export type NewPlan = {
   classId: number;
   seats: Seats;
+  /**
+   * The plan that chance made and the teacher then may have changed by hand. Null when the server has
+   * said yes to it already, or when chance had no part in it. Only this one has to follow the rules.
+   */
+  randomized: Seats | null;
   /** The opened page it comes from, and a number that grows each time that page saves. */
   turn: { page: string; number: number };
 };
@@ -110,13 +115,13 @@ export type NewPlan = {
  * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
  * and to a plan with someone from another class, the same student twice or another number of seats
  * than the room has. And to one that arrives after a newer one from the same page, and to a new one
- * that breaks a rule: the page that sent it was opened before the rule was made. The plan that was
- * there before the rule may stay.
+ * where chance broke a rule: the page that sent it was opened before the rule was made. The plan that
+ * was there before the rule may stay, and the teacher may break a rule by hand.
  */
 export async function saveDraft(
   sql: ISql,
   teacherId: TeacherId,
-  { classId, seats, turn }: NewPlan,
+  { classId, seats, randomized, turn }: NewPlan,
 ): Promise<boolean> {
   const saved = await sql`
     insert into drafts (class_id, seats, page, number)
@@ -129,14 +134,16 @@ export async function saveDraft(
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
       and (
-        exists (
-          select from drafts where class_id = classes.id and drafts.seats = ${seats}::uuid[]
+        ${randomized}::uuid[] is null
+        or exists (
+          select from drafts where class_id = classes.id
+            and drafts.seats in (${seats}::uuid[], ${randomized}::uuid[])
         )
         -- Without a seat there is no table to compare, and then no rule is broken.
         or not exists (
           select from rules where class_id = classes.id and (kind = 'apart') = (
-            (array_position(${seats}::uuid[], one) - 1) / 2
-            = (array_position(${seats}::uuid[], other) - 1) / 2
+            (array_position(${randomized}::uuid[], one) - 1) / 2
+            = (array_position(${randomized}::uuid[], other) - 1) / 2
           )
         )
       )

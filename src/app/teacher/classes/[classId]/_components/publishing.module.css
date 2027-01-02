@@ -35,6 +35,14 @@
   cursor: progress;
 }
 
+/* At the bottom beside the room, so it stays put whatever happens above it. */
+@container teacher-content (min-width: 48rem) {
+  .publication {
+    margin-block-start: auto;
+    padding-block-end: 0;
+  }
+}
+
 @container teacher-content (width < 48rem) {
   .publication {
     order: -1;
@@ -46,6 +54,8 @@
   .students {
     grid-template-columns: 1fr auto;
     align-items: center;
+    /* As high without the button, so the room below stays where it is when someone loses their seat. */
+    min-block-size: var(--target-size);
   }
 
   .students :is(a, button) {

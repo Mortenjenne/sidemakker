@@ -42,7 +42,7 @@ async function queriesToOpen(size: number) {
 const page = randomUUID();
 let number = 0;
 const save = (classId: number, seats: Seats, turn = { page, number: ++number }) =>
-  saveDraft(sql, me, { classId, seats, turn });
+  saveDraft(sql, me, { classId, seats, randomized: seats, turn });
 
 const seat = (students: string[]) =>
   Array.from({ length: 24 }, (_, i): string | null => students[i] ?? null);
@@ -106,9 +106,14 @@ test("a colleague can neither open nor change my class, and it looks as if it is
   await save(id, mine);
   expect(await loadPlanner(sql, colleague, id)).toBe(null);
   const turn = { page: randomUUID(), number: 1 };
-  expect(await saveDraft(sql, colleague, { classId: id, seats: mine.toReversed(), turn })).toBe(
-    false,
-  );
+  expect(
+    await saveDraft(sql, colleague, {
+      classId: id,
+      seats: mine.toReversed(),
+      randomized: null,
+      turn,
+    }),
+  ).toBe(false);
   expect((await loadPlanner(sql, me, id))?.seats).toEqual(mine);
 });
 

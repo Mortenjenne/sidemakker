@@ -1,3 +1,5 @@
+import { daMoving } from "./da-moving-teacher";
+
 /** Only for the teacher's page, so that no student is ever sent a word about rules. */
 export const daTeacher = {
   title: "Hvem sidder hvor?",
@@ -128,8 +130,11 @@ export const daTeacher = {
   waiting: (students: number) =>
     `${students === 1 ? "1 elev" : `${students} elever`} venter på en plads.`,
   seated: (students: number) => `Alle ${students} har fået en plads.`,
+  seatedButSome: (students: number, alone: number) =>
+    `Alle ${students} har fået en plads. ${alone} elever sidder alene.`,
   seatedButOne: (students: number, alone: string) =>
     `Alle ${students} har fået en plads. ${alone} sidder alene.`,
+  moving: daMoving,
   saveBeforeLeaving: "Gem planen, før du skifter klasse eller fane.",
   saving: "Gemmer …",
   saved: "Gemt.",

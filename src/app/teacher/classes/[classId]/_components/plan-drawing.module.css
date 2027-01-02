@@ -1,0 +1,264 @@
+.room {
+  min-inline-size: 0;
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s);
+  margin-block-end: var(--space-s);
+}
+
+.caption h2 {
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
+}
+
+.caption p {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.caption .broken {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.caption button {
+  flex: none;
+  display: inline-flex;
+  gap: var(--space-s);
+  padding-inline: var(--space-m);
+}
+
+.caption button[aria-disabled="true"]:is(:global(.press.workspace-action.secondary), :hover) {
+  background: var(--sidebar);
+  color: var(--line-field);
+  cursor: default;
+}
+
+.sheet {
+  --floor: var(--drawing-floor);
+  --glass: var(--drawing-window);
+  --tabletop: var(--paper);
+  --lifted: 1px 2px 3px rgb(37 56 71 / 18%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: clamp(var(--space-s), 2cqw, var(--space-l));
+  background-color: var(--drawing-paper);
+}
+
+.sheet :global(.drawing-space) {
+  inline-size: min(100%, max(31rem, var(--readable, 0rem), (100svh - 17rem) * var(--shape)));
+}
+
+/* Nothing to scroll, so nothing that cuts off a name on its way in from the waiting list. */
+.sheet[data-fits] :global(.sideways) {
+  margin-block-end: 0;
+  padding-block-end: 0;
+  overflow: visible;
+}
+
+/* As wide as the screen, also when the names get too small to read. */
+.sheet[data-whole] :global(.drawing) {
+  min-inline-size: 0;
+}
+
+.sheet :global(.model) {
+  --thick: 6px;
+  border-radius: 0;
+  box-shadow: var(--drawing-shadow);
+}
+
+/* Instead of daylight, a line for every metre. Distances are what the teacher needs to see. */
+.sheet :global(.daylight) {
+  background-image:
+    linear-gradient(to right, var(--drawing-metre) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--drawing-metre) 1px, transparent 1px);
+  /* The first lines would lie on the walls. */
+  background-position: -1px -1px;
+  background-size: var(--metre-x) var(--metre-y);
+}
+
+.sheet :global(.daylight)::before,
+.sheet :global(.daylight)::after {
+  content: none;
+}
+
+.sheet :global(.top) {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    var(--lifted);
+}
+
+.sheet :global(.name) {
+  inline-size: 100%;
+  border: 0;
+  border-radius: var(--space-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.1;
+  text-align: start;
+  cursor: grab;
+}
+
+.sheet :global(.nobody) {
+  cursor: default;
+}
+
+/* A little larger than it looks, upwards and downwards, so a finger hits it. */
+.sheet :global(.name):first-child {
+  margin-block-start: -8px;
+  padding-block-start: 8px;
+}
+
+.sheet :global(.name):last-child {
+  margin-block-end: -5px;
+  padding-block-end: 5px;
+}
+
+.sheet :global(.name)::after {
+  box-shadow: inset 0 -1px rgb(23 27 32 / 24%);
+}
+
+.sheet :global(.nobody)::after {
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+/* A name that can be moved gives a little when the mouse is over it. */
+.sheet :global(.name) b {
+  border-radius: 3px;
+  transition:
+    background-color var(--motion-quick) ease,
+    box-shadow var(--motion-quick) ease;
+}
+
+@media (hover: hover) {
+  .sheet:not([data-choosing], [data-dragging]) :global(.name):hover b {
+    background: var(--navigation-selected);
+    box-shadow: 0 0 0 4px var(--navigation-selected);
+  }
+}
+
+/* While someone is chosen or dragged, the free seats show that there is space. */
+.sheet:is([data-choosing], [data-dragging]) :global(.nobody)::after {
+  background: var(--navigation-selected);
+  box-shadow: inset 0 0 0 1.5px var(--navigation);
+}
+
+/* The one who is chosen is lifted off the table. */
+.sheet [data-chosen] b {
+  border-radius: 3px;
+  background: var(--wall);
+  box-shadow:
+    0 0 0 3px var(--wall),
+    var(--chosen-edge),
+    var(--chosen-shadow);
+}
+
+.sheet [data-lifted] b {
+  opacity: 0.3;
+}
+
+.sheet[data-choosing] :global(.name) {
+  cursor: pointer;
+}
+
+.sheet[data-dragging] :global(.name) {
+  cursor: grabbing;
+}
+
+/* The seat that the student is about to get: its half of the table, and its chair. */
+.sheet :global(.name)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 50%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.sheet :global(.name):last-child::before {
+  inset: 50% 0 0;
+}
+
+.sheet [data-target]::before,
+.sheet[data-choosing] :global(.name):not([data-chosen]):focus-visible::before {
+  background: var(--navigation-selected);
+  box-shadow: inset 0 0 0 2px var(--navigation);
+}
+
+.sheet [data-target]::after {
+  outline: 2px solid var(--navigation);
+}
+
+@media (hover: hover) {
+  .sheet[data-choosing] :global(.name):not([data-chosen]):hover::before {
+    background: var(--navigation-selected);
+    box-shadow: inset 0 0 0 2px var(--navigation);
+  }
+
+  .sheet[data-choosing] :global(.name):not([data-chosen]):hover::after {
+    outline: 2px solid var(--navigation);
+  }
+}
+
+.whole {
+  margin-block-start: var(--space-s);
+}
+
+@container teacher-content (min-width: 48rem) {
+  .room {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet {
+    flex: 1;
+    align-content: center;
+    border-radius: var(--corner);
+  }
+}
+
+/*
+ * With space for it, the whole room is on the screen at once. The heading and "Fortryd" stand on the
+ * paper on each side of the board, where there is nothing else.
+ */
+@container teacher-content (min-width: 80rem) {
+  .room {
+    position: relative;
+  }
+
+  .caption {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    block-size: calc(var(--space-xl) + 1.3125rem);
+    margin: 0;
+    padding-inline: var(--space-m) var(--space-xs);
+    pointer-events: none;
+  }
+
+  .caption button {
+    pointer-events: auto;
+  }
+
+  .sheet {
+    --largest-name: 2rem;
+    /* What is above it on the page, and a little air below. */
+    min-block-size: calc(100svh - 10rem);
+    padding-block: var(--space-xl) var(--space-m);
+  }
+
+  .sheet :global(.drawing-space) {
+    inline-size: min(
+      100% - 4rem,
+      max(27rem, var(--readable, 0rem), (100svh - 14.5rem) * var(--shape))
+    );
+  }
+}

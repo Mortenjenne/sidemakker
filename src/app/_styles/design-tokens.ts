@@ -14,6 +14,7 @@ export const designTokens = /* CSS */ `
   --sidebar: #f0f3f4;
   --drawing-paper: #edf1f2;
   --drawing-floor: #e0e6e8;
+  --drawing-metre: rgb(37 56 71 / 9%);
   --drawing-window: #a8c0ce;
   --floor: #e9ebed;
   --sun: #fbfcfc;
@@ -69,6 +70,11 @@ export const designTokens = /* CSS */ `
   --lifted:
     inset 0 1px 0 var(--wall), 0 2px 0 var(--table-edge),
     1px 4px 4px rgb(20 28 40 / 10%), 6px 13px 22px -6px rgb(20 28 40 / 26%);
+  /* A name that is chosen, or on its way to another seat. */
+  --chosen-edge: 0 0 0 5px var(--navigation);
+  --chosen-edge-outside: 0 0 0 2px var(--navigation);
+  --chosen-shadow: 0 8px 18px -2px rgb(20 28 40 / 34%);
+  --lifted-name: var(--chosen-edge-outside), 0 14px 28px -4px rgb(20 28 40 / 40%);
   --drawing-shadow: 0 0 0 1px #98a7af, 2px 5px 12px rgb(37 56 71 / 7%);
   color-scheme: light;
 }

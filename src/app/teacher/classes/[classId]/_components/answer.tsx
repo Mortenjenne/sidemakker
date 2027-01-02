@@ -25,7 +25,7 @@ export function Answer(props: Props) {
           {withoutSeat > 0 ? teacherTexts.waiting(withoutSeat) : describe(tables)}
         </span>{" "}
         {withoutSeat < classSize && saving !== "failed" && (
-          <span key={saving} className={saving === "saving" ? styles.saving : undefined}>
+          <span key={saving} className={saving === "saving" ? styles.saving : styles.saved}>
             {teacherTexts[saving]}
           </span>
         )}
@@ -44,8 +44,10 @@ export function Answer(props: Props) {
 
 function describe(tables: readonly Table[]): string {
   const students = tables.flatMap(({ names }) => names).filter((name) => name !== null).length;
-  const [left, right] =
-    tables.find(({ names: [one, other] }) => (one === null) !== (other === null))?.names ?? [];
-  const alone = left ?? right;
-  return alone ? teacherTexts.seatedButOne(students, alone) : teacherTexts.seated(students);
+  const alone = tables.flatMap(({ names: [left, right] }) =>
+    left !== null && right !== null ? [] : [left ?? right].filter((name) => name !== null),
+  );
+  // By hand there can be more than one.
+  if (alone.length > 1) return teacherTexts.seatedButSome(students, alone.length);
+  return alone[0] ? teacherTexts.seatedButOne(students, alone[0]) : teacherTexts.seated(students);
 }

@@ -33,6 +33,8 @@ async function newClass(size = 6) {
   return { classId: made, ids: ids as [string, string, string, string, string, string] };
 }
 
+/** A whole plan, from who sits in the first seats. */
+const in24 = (first: Seats) => Array.from({ length: 24 }, (_, i) => first[i] ?? null);
 const rulesOf = async (classId: number) => (await loadPeople(sql, me, classId))!.rules;
 const sorted = (pairs: readonly Pair[]) => pairs.map((pair) => pair.toSorted()).toSorted();
 
@@ -132,6 +134,7 @@ test("what the students see is the same before and after, and so is whether it i
   const code = (await publish(sql, me, {
     classId,
     seats,
+    randomized: null,
     turn: { page: randomUUID(), number: 1 },
   }))!;
   const before = await loadPublishedPlan(sql, code);
@@ -166,9 +169,10 @@ test("a window from before a rule can't save or publish a new plan that breaks i
   const [a, b, c, d, e, f] = ids;
   let number = 0;
   const page = randomUUID();
-  const plan = (first: Seats) => ({
+  const plan = (first: Seats, chance = first) => ({
     classId,
-    seats: Array.from({ length: 24 }, (_, i) => first[i] ?? null),
+    seats: in24(first),
+    randomized: in24(chance),
     turn: { page, number: ++number },
   });
   const old = [a, b, c, null, d, e];
@@ -183,9 +187,41 @@ test("a window from before a rule can't save or publish a new plan that breaks i
   for (const seats of broken) {
     expect(await saveDraft(sql, me, plan(seats))).toBe(false);
     expect(await publish(sql, me, plan(seats))).toBe(null);
+    // Moving someone by hand afterwards doesn't hide what chance did.
+    expect(await saveDraft(sql, me, plan([a, c, e, null, b], seats))).toBe(false);
   }
   // The plan that was there before the rules may stay, and someone who waits breaks nothing.
   expect(await saveDraft(sql, me, plan(old))).toBe(true);
   expect(await saveDraft(sql, me, plan([a, e, b, f, c]))).toBe(true);
   expect(await publish(sql, me, plan([a, e, b, f, d, c]))).not.toBe(null);
+});
+
+test("a plan arranged by hand may break a rule, and can be published", async () => {
+  const { classId, ids } = await newClass(4);
+  const [a, b, c, d] = ids;
+  await addRule(sql, me, { classId, kind: "apart", pair: [a, b] });
+  await addRule(sql, me, { classId, kind: "together", pair: [c, d] });
+  let number = 0;
+  const page = randomUUID();
+  const byHand = (first: Seats, chance: Seats | null = null) => ({
+    classId,
+    seats: in24(first),
+    randomized: chance && in24(chance),
+    turn: { page, number: ++number },
+  });
+  const seats = [a, b, c, null, d];
+  expect(await saveDraft(sql, me, byHand(seats))).toBe(true);
+  expect((await loadPlanner(sql, me, classId))!.seats.slice(0, 5)).toEqual(seats);
+  expect(await publish(sql, me, byHand(seats))).not.toBe(null);
+  // Also when the plan that chance made hasn't been saved yet, as long as that one is right.
+  const chance = [a, null, b, null, c, d];
+  expect(await saveDraft(sql, me, byHand([b, a, c, null, d], chance))).toBe(true);
+
+  // Everything else is still looked at.
+  const stranger = (await newClass(2)).ids[0];
+  expect(await saveDraft(sql, me, byHand([a, b, c, d, stranger]))).toBe(false);
+  expect(await saveDraft(sql, me, byHand([a, a, b, c, d]))).toBe(false);
+  expect(await saveDraft(sql, me, { ...byHand(seats), seats })).toBe(false);
+  expect(await saveDraft(sql, colleague, byHand(seats))).toBe(false);
+  expect(await publish(sql, me, byHand([a, b, c]))).toBe(null);
 });
