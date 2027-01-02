@@ -75,17 +75,18 @@ The image that was tested goes live by itself, and a script measures it there: a
 
 ## Which tests to run while building
 
-Asked for by the user on 2027-01-01. The gate runs everything before main, so running everything again and again on our own machine only costs time.
+Asked for by the user on 2027-01-01, and made stricter on 2027-01-02. **Never run all the database tests or all the browser journeys on the user's computer.** It takes memory and time, and the gate runs everything before main and stops what fails. The time goes to trying the app instead.
 
-| When                        | What to run                                                                                                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| While building              | All logic tests (`pnpm vitest run`), because they take three seconds. Of the others, only the files that the change touches: `pnpm test:db publish`, `pnpm test:e2e share publish` |
-| Once, before the reviews    | Everything: `pnpm check`, `pnpm test:db` and `pnpm test:e2e`                                                                                                                       |
-| Right before `pnpm deliver` | `pnpm check` and the files touched since everything was last run, such as by fixes from the review. Never deliver on an older result                                               |
-| On the pull request         | Nothing here. The gate runs everything                                                                                                                                             |
+| When                        | What to run                                                                                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| While building              | All logic tests (`pnpm vitest run`), because they take three seconds. Of the others, only the files that are new or that the change touches: `pnpm test:db publish`, `pnpm test:e2e share publish` |
+| Before the reviews          | Nothing more. Try the app yourself: is the logic right, is it easy to use, does it look right on a phone and a computer? Improve what isn't                                                        |
+| After the reviews           | Only the tests for what was fixed. Look through the fixes and try them in the app. No second review                                                                                                |
+| Right before `pnpm deliver` | `pnpm check`, which has no database or browser in it                                                                                                                                               |
+| On the pull request         | Nothing here. The gate runs everything. If it fails, run only the file that failed                                                                                                                 |
 
 - **Find the browser journeys by what people see.** Search `e2e/` for the address of the page and the words on the button. Don't use Playwright's `--only-changed`: it doesn't know which journeys use which part of the app. In ticket 27 it skipped the journeys about publishing, though that card was what had changed.
-- **Some changes touch everything,** so then everything is run: a migration, the login and `src/proxy.ts`, shared styles and layouts, `next.config.ts`, and a new or updated package.
+- **Some changes touch everything:** a migration, the login and `src/proxy.ts`, shared styles and layouts, `next.config.ts`, and a new or updated package. Run the files that try it most directly, and leave the rest to the gate.
 - **A new address or file in `src/app`** also needs `pnpm test:db every-address`, which finds addresses by looking in the folders.
 - **The browser tests try the finished build,** so run `pnpm build` first, or they test the version before.
 - **Don't run the database tests and the browser journeys at the same time.** They share a Postgres, and the tests that measure time then fail. If one fails, run that file alone with `--workers=2` before anything else. If it fails there too, it is a real fault.
