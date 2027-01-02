@@ -111,6 +111,8 @@ async function aboutMyClass() {
       place: 24,
       apart: [students[1]!.id],
       together: [],
+      kind: "apart",
+      pair: [students[0]!.id, students[1]!.id],
       code: published?.code ?? "ABCD2345",
     },
   };

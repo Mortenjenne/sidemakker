@@ -104,6 +104,21 @@ Chosen by Claude while building, for the user to judge:
 - **When "Emma" is in the class, "Emma S" can't be added before Emma has a letter too.**
 - **A plan that leaves someone out can't be published.** The page never offered it, and now the server refuses it too, because a window that was opened earlier may not know of a new student.
 
+### Rules about who sits together
+
+Decided in ticket 29:
+
+- **A rule is about the same table,** not the tables beside it.
+- **The app refuses a rule that can't stand next to another, and says why:** a second partner for someone, or a pair that is on both lists.
+- **A new rule moves nobody.** "Bland igen" follows it. Until then the plan says that it doesn't follow all the rules, without naming anyone.
+
+Chosen by Claude while building, for the user to judge:
+
+- **The rules are covered each time the tab opens,** also after a reload or with the Back button. The teacher presses "Vis reglerne" to see them, so a wrong press in front of the class shows nothing.
+- **A plan that breaks a new rule can still be published.** The notice stands by the button.
+- **A new rule doesn't make the published plan an old one,** because the students would see the same.
+- **Removing a rule has no undo.** It is quick to make again.
+
 ### Deleting a class
 
 Decided in ticket 28:

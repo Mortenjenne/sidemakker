@@ -1,79 +1,5 @@
-.page {
-  max-inline-size: 44rem;
-  /* Room for a message below the last box on a phone. */
-  padding-block-end: calc(var(--target-large) * 2);
-}
-
-.title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-s);
-}
-
-.title h2 {
-  font-size: var(--text-heading-small);
-  font-weight: var(--weight-strong);
-}
-
-.title span,
-.help {
-  color: var(--quiet);
-  font-size: var(--text-note);
-  font-variant-numeric: tabular-nums;
-}
-
 .outdated {
   font-weight: var(--weight-medium);
-}
-
-.students {
-  margin-block: var(--space-m) var(--space-l);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--corner);
-  background: var(--wall);
-  list-style: none;
-}
-
-.students li {
-  display: flex;
-  align-items: center;
-  padding: var(--space-xs) var(--space-s) var(--space-xs) var(--space-m);
-}
-
-.students li + li {
-  border-block-start: 1px solid var(--line);
-}
-
-.students li > span {
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--target-size);
-  block-size: var(--target-size);
-  border: 0;
-  border-radius: var(--corner-control);
-  background: transparent;
-  color: var(--quiet);
-  cursor: pointer;
-  transition: transform var(--motion-quick) var(--ease-out);
-}
-
-.icon:active {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .icon:active {
-    transform: none;
-  }
 }
 
 .nameBox {
@@ -117,11 +43,4 @@
   background: var(--wall);
   color: inherit;
   font: inherit;
-}
-
-@media (hover: hover) {
-  .icon:hover {
-    background: var(--surface-hover);
-    color: var(--ink);
-  }
 }

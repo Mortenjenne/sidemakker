@@ -55,6 +55,15 @@ export function splitPairs(seats: Seats, together: readonly Pair[]): Pair[] {
   return together.filter(([a, b]) => !sharing.has(a, b));
 }
 
+/**
+ * False if two who share a table must not, or if two who must sit together have seats at different
+ * tables. Someone who is waiting for a seat breaks nothing yet.
+ */
+export function followsRules(seats: Seats, { apart, together }: Rules): boolean {
+  const seated = together.filter((pair) => pair.every((student) => seats.includes(student)));
+  return brokenRules(seats, apart).length === 0 && splitPairs(seats, seated).length === 0;
+}
+
 /** Why a new rule can't be added, or null if it can. */
 export function ruleProblem(
   kind: keyof Rules,

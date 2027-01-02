@@ -4,7 +4,7 @@ import { findNames } from "../../../../../../names/names";
 import { whatIsWrong, type WrongName } from "../../../../../../names/one-name";
 import { teacherTexts } from "../../../../../../texts/teacher";
 import { useIsReady } from "../../../../_lib/use-is-ready";
-import { isStillIn } from "../_lib/focus";
+import { isStillIn } from "../../_lib/focus";
 import styles from "./students.module.css";
 
 const texts = teacherTexts.students;

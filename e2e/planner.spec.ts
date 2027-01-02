@@ -84,7 +84,8 @@ test("works with the keyboard alone, and the button stays where it is", async ({
     await tabTo(page.getByRole("link", { name: "Ny klasse" }));
   }
   await tabTo(page.getByRole("button", { name: "Mere om Copy" }));
-  for (const name of ["Plan", "Elever"]) await tabTo(page.getByRole("link", { name, exact: true }));
+  for (const name of ["Plan", "Elever", "Regler"])
+    await tabTo(page.getByRole("link", { name, exact: true }));
   await tabTo(button(page));
   const before = await button(page).boundingBox();
   await page.keyboard.press("Enter");

@@ -12,6 +12,9 @@ export const RENAME_STUDENT = `${TEACHER}/api/rename-student`;
 export const REMOVE_STUDENT = `${TEACHER}/api/remove-student`;
 export const RESTORE_STUDENT = `${TEACHER}/api/restore-student`;
 
+export const ADD_RULE = `${TEACHER}/api/add-rule`;
+export const REMOVE_RULE = `${TEACHER}/api/remove-rule`;
+
 export const LOGIN = `${TEACHER}/login`;
 export const CHECK_PASSWORD = `${LOGIN}/check`;
 export const CHECK_CODE = `${LOGIN}/code`;
@@ -27,15 +30,15 @@ export const SIDEBAR = "class-sidebar";
 export const isClassNumber = (text: unknown): text is string =>
   typeof text === "string" && /^\d{1,9}$/.test(text);
 
-export type Tab = "plan" | "students";
+export type Tab = "plan" | "students" | "rules";
 
 export const classAddress = (id: number, tab: Tab = "plan") =>
-  `${TEACHER}/classes/${id}${tab === "students" ? "/students" : ""}`;
+  `${TEACHER}/classes/${id}${tab === "plan" ? "" : `/${tab}`}`;
 
 /** True for the pages that a login may lead on to. Anything else could be another website. */
 export const isTeacherPage = (address: unknown): address is string =>
   typeof address === "string" &&
-  /^\/teacher(\/classes\/(new|\d{1,9}(\/students)?))?$/.test(address);
+  /^\/teacher(\/classes\/(new|\d{1,9}(\/(students|rules))?))?$/.test(address);
 
 /**
  * Where a page is now that had its address in Danish until 2027-01-01. The server's own check and

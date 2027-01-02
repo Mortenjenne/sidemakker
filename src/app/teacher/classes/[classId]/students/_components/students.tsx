@@ -8,7 +8,8 @@ import { teacherTexts } from "../../../../../../texts/teacher";
 import { DeskIcon } from "../../../../_components/desk-icon";
 import { Notifications } from "../../../../_components/notifications";
 import { useIsReady } from "../../../../_lib/use-is-ready";
-import { isStillIn } from "../_lib/focus";
+import list from "../../_components/class-list.module.css";
+import { isStillIn } from "../../_lib/focus";
 import { useStudents } from "../_lib/use-students";
 import { NameBox } from "./name-box";
 import styles from "./students.module.css";
@@ -35,8 +36,8 @@ export function Students({ classId, students: atFirst, published }: Props) {
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.title}>
+    <main className={list.page}>
+      <div className={list.title}>
         <h2 ref={title} tabIndex={-1}>
           {teacherTexts.studentsTab}
         </h2>
@@ -50,7 +51,7 @@ export function Students({ classId, students: atFirst, published }: Props) {
       {students.length === 0 ? (
         <p>{teacherTexts.noStudents}</p>
       ) : (
-        <ul role="list" aria-label={teacherTexts.studentsTab} className={styles.students}>
+        <ul role="list" aria-label={teacherTexts.studentsTab} className={list.list}>
           {students.map(({ id, name }) => (
             <Row
               key={id}
@@ -63,7 +64,7 @@ export function Students({ classId, students: atFirst, published }: Props) {
         </ul>
       )}
       <NameBox label={texts.add} others={namesBut()} submit={texts.addButton} save={add} />
-      <p className={styles.help}>{texts.protectedName}</p>
+      <p className={list.help}>{texts.protectedName}</p>
     </main>
   );
 }
@@ -107,7 +108,7 @@ function Row({ name, others, rename, remove }: RowProps) {
       <button
         ref={opener}
         type="button"
-        className={styles.icon}
+        className={list.icon}
         disabled={!isReady}
         aria-label={texts.rename(name)}
         title={texts.rename(name)}
@@ -117,7 +118,7 @@ function Row({ name, others, rename, remove }: RowProps) {
       </button>
       <button
         type="button"
-        className={styles.icon}
+        className={list.icon}
         disabled={!isReady}
         aria-label={texts.remove(name)}
         title={texts.remove(name)}
