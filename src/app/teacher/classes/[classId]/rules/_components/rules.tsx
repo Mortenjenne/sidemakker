@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useRef } from "react";
 import { byStudentName } from "../../../../../../names/names";
-import { KINDS, type Rules as AllRules } from "../../../../../../seating/pairs";
+import { explain } from "../../../../../../seating/explain";
+import type { Rules as AllRules } from "../../../../../../seating/pairs";
 import type { Student } from "../../../../../../server/planner";
 import type { Rule } from "../../../../../../server/rules";
 import { teacherTexts } from "../../../../../../texts/teacher";
-import { DeskIcon } from "../../../../_components/desk-icon";
 import { Notifications } from "../../../../_components/notifications";
 import { useIsReady } from "../../../../_lib/use-is-ready";
 import list from "../../_components/class-list.module.css";
+import { InTheWay } from "../../_components/in-the-way";
+import { listRules, RuleList, type RuleListProps } from "../../_components/rule-list";
 import { isStillIn } from "../../_lib/focus";
-import { useRules } from "../_lib/use-rules";
-import { namesIn } from "../_lib/why-not";
+import { useCover } from "../../_lib/use-cover";
+import { useRules } from "../../_lib/use-rules";
+import { namesIn } from "../../_lib/why-not";
 import { NewRule } from "./new-rule";
+import styles from "./rules.module.css";
 
 const texts = teacherTexts.rules;
 
@@ -23,22 +26,14 @@ type Props = { classId: number; students: Student[]; rules: AllRules };
 /**
  * The most private page in the app, and the class may be watching the screen. So it is covered every
  * time it opens, also after a reload or with the Back button, until the teacher asks for the rules.
- * That hides them from those who look at the screen, not from someone who has the teacher's computer.
  */
 export function Rules(props: Props) {
-  const [isShown, setShown] = useState(false);
+  const { isShown, show: uncover } = useCover();
   const isReady = useIsReady();
   const title = useRef<HTMLHeadingElement>(null);
 
-  // The browser can keep the page and show it again as it was left, before anything here runs.
-  useEffect(() => {
-    const cover = () => flushSync(() => setShown(false));
-    window.addEventListener("pagehide", cover);
-    return () => window.removeEventListener("pagehide", cover);
-  }, []);
-
   function show() {
-    flushSync(() => setShown(true));
+    uncover();
     // The button is gone now, and the keyboard needs somewhere to be.
     title.current?.focus();
   }
@@ -73,12 +68,6 @@ export function Rules(props: Props) {
 /** `onGone` is told when a rule is removed with the button that the keyboard was on. */
 function OpenRules({ classId, students, rules: atFirst, onGone }: Props & { onGone: () => void }) {
   const { rules, nameOf, add, remove } = useRules(classId, students, atFirst);
-  const sentences = KINDS.flatMap((kind) => rules[kind].map((pair): Rule => ({ kind, pair })))
-    .map((rule) => {
-      const names = namesIn(rule.pair, nameOf);
-      return { rule, names, name: names.join(" ") };
-    })
-    .toSorted(byStudentName);
 
   async function removeAndMoveOn(rule: Rule, button: Element) {
     const isGone = await remove(rule);
@@ -89,26 +78,45 @@ function OpenRules({ classId, students, rules: atFirst, onGone }: Props & { onGo
     <>
       <p className={list.help}>{texts.help}</p>
       {students.length < 2 ? <p>{texts.tooFew}</p> : <NewRule students={students} add={add} />}
-      {sentences.length === 0 ? (
-        <p>{texts.none}</p>
-      ) : (
-        <ul role="list" aria-label={teacherTexts.rulesTab} className={list.list}>
-          {sentences.map(({ rule, names }) => (
-            <li key={rule.pair.toSorted().join()}>
-              <span>{texts.sentence[rule.kind](...names)}</span>
-              <button
-                type="button"
-                className={list.icon}
-                aria-label={texts.remove(...names)}
-                title={texts.remove(...names)}
-                onClick={({ currentTarget }) => void removeAndMoveOn(rule, currentTarget)}
-              >
-                <DeskIcon name="remove" />
-              </button>
-            </li>
-          ))}
-        </ul>
+      <AllLists
+        students={students}
+        rules={rules}
+        nameOf={nameOf}
+        onRemove={(rule, button) => void removeAndMoveOn(rule, button)}
+      />
+    </>
+  );
+}
+
+type ListsProps = Pick<Props, "students" | "rules"> & Pick<RuleListProps, "nameOf" | "onRemove">;
+
+/** All the rules. Those that can't be followed together come first, with the reason. */
+function AllLists({ students, rules, nameOf, onRemove }: ListsProps) {
+  const group = explain(
+    students.map(({ id }) => id),
+    rules,
+  );
+  const shown = new Set(group && listRules(group).map(({ pair }) => pair));
+  const others = listRules(rules)
+    .filter(({ pair }) => !shown.has(pair))
+    .map((rule) => ({ rule, name: namesIn(rule.pair, nameOf).join(" ") }))
+    .toSorted(byStudentName)
+    .map(({ rule }) => rule);
+  const same = { nameOf, onRemove };
+
+  return (
+    <>
+      <InTheWay
+        {...same}
+        group={group}
+        classSize={students.length}
+        heading={<h3>{teacherTexts.cannotFollow}</h3>}
+      />
+      {group && others.length > 0 && <h3 className={styles.heading}>{texts.others}</h3>}
+      {others.length > 0 && (
+        <RuleList {...same} label={group ? texts.others : teacherTexts.rulesTab} rules={others} />
       )}
+      {!group && others.length === 0 && <p>{texts.none}</p>}
     </>
   );
 }

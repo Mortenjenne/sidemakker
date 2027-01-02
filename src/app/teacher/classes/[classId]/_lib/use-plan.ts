@@ -7,6 +7,7 @@ import { askServer } from "../../../_lib/ask-server";
 import { BlockClassNavigation } from "../../../_lib/class-navigation";
 import { glide } from "./glide";
 import { changePlan, openPlan } from "./plan";
+import type { Problem } from "./tell-problem";
 import { useSaving, type Saving } from "./use-saving";
 
 const save = async (plan: NewPlan) => (await askServer<true>(SAVE_PLAN, plan)) === true;
@@ -30,7 +31,8 @@ export function usePlan(data: PlannerData, page: string) {
 
   const publishPlan = usePlanPublishing(saving, inOrder);
 
-  function seatEveryone() {
+  /** Gives the reason when it can't be done. Then nobody is moved. */
+  function seatEveryone(): Problem | null {
     setPresses(presses + 1);
     const result = arrange({
       students: students.map(({ id }) => id),
@@ -38,10 +40,12 @@ export function usePlan(data: PlannerData, page: string) {
       rules,
       previous: neighbours(plan.seats),
     });
-    if (!result.ok) return change({ type: "seat everyone", result });
-    newestSeats.current = result.seats;
-    glide(() => change({ type: "seat everyone", result }));
-    void savePlan(inOrder(result.seats));
+    if (!result.ok) return result;
+    const { seats } = result;
+    newestSeats.current = seats;
+    glide(() => change({ type: "seat everyone", seats }));
+    void savePlan(inOrder(seats));
+    return null;
   }
 
   return {

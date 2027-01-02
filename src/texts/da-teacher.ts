@@ -98,6 +98,19 @@ export const daTeacher = {
       together: (one: string, other: string) => `${one} og ${other} skal sidde sammen.`,
     },
     none: "Der er ingen regler endnu.",
+    why: (rules: number, students: number) =>
+      `${rules === 1 ? "Denne regel kan ikke følges." : `Disse ${rules} regler kan ikke følges på én gang.`} ` +
+      `Klassen har ${students} elever, og det er et ` +
+      (students % 2 === 0
+        ? "lige tal, så ingen må sidde alene. "
+        : "ulige tal, så kun én må sidde alene. ") +
+      (rules === 1 ? "Fjern den." : "Fjern én af dem, så kan resten af dem følges."),
+    inAll: (name: string) => `Det handler om ${name}, som er med i alle reglerne her.`,
+    inTheWay: "Regler, der ikke passer sammen",
+    others: "De andre regler",
+    solved: "Nu kan reglerne følges",
+    nowSeat: "Så er der ikke flere regler i vejen.",
+    close: "Luk",
     added: "Reglen er gemt.",
     remove: (one: string, other: string) => `Fjern reglen om ${one} og ${other}`,
     removed: "Reglen er fjernet.",
@@ -162,5 +175,7 @@ export const daTeacher = {
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
     `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
   breaksRules: "Planen følger ikke alle reglerne.",
+  cannotFollow: "Reglerne kan ikke alle følges",
   impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",
+  seeWhy: "Se hvorfor",
 };

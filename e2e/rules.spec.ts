@@ -195,7 +195,7 @@ test("a plan window from before a rule can't break it, and is told", async ({ pa
   await old.close();
   await page.goto(address);
   await button(page, "Giv alle en plads").click();
-  await expect(problem(page)).toContainText("Reglerne kan ikke alle følges");
+  await expect(page.getByText("Reglerne kan ikke alle følges")).toBeVisible();
 });
 
 test("without an answer nothing is pretended, and trying again is safe", async ({ page }) => {

@@ -146,7 +146,7 @@ test("a class needs a name and a student, and can have more students than seats"
   await save(page).click();
   await classIsOpen(page);
   await page.getByRole("button", { name: "Giv alle en plads" }).click();
-  await expect(problem(page)).toContainText("2 elever mangler en plads");
+  await expect(page.getByText("2 elever mangler en plads")).toBeVisible();
 });
 
 test("the names are never in an address, and the browser asks before they are lost", async ({
