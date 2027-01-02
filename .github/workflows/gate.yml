@@ -56,7 +56,7 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # These two are apart because neither has to wait for the other, and the first not for the build.
+  # Apart from the journeys below, because these tests don't have to wait for the build.
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 4

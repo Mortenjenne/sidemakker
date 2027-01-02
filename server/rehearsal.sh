@@ -104,10 +104,11 @@ for port in 5998 5999; do
   [ "$(curl --silent --max-time 3 "http://127.0.0.1:$port")" = secret ] || fail "nothing to keep the app away from on port $port"
 done
 
-if [ "$part" != staying-live ]; then
-  step "The image holds no settings, and the app isn't an administrator"
-  [ "$(docker run --rm "$NAME:$A" sh -c 'find / -name ".env*" -not -path "/proc/*" 2>/dev/null; id -u')" = 1000 ] || fail "settings or an administrator in the image"
+# In both halves, because the gate saves the image for going live in one of them.
+step "The image holds no settings, and the app isn't an administrator"
+[ "$(docker run --rm "$NAME:$A" sh -c 'find / -name ".env*" -not -path "/proc/*" 2>/dev/null; id -u')" = 1000 ] || fail "settings or an administrator in the image"
 
+if [ "$part" != staying-live ]; then
   step "A broken first version leaves nothing behind"
   printf 'FROM %s\nENV APP_VERSION=%s\nCMD ["node", "-e", "setInterval(() => {}, 1000)"]\n' "$NAME:$A" "$BROKEN" |
     docker build --quiet --tag "$NAME:$BROKEN" - >/dev/null
