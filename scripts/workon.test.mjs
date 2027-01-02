@@ -45,7 +45,7 @@ test("a ticket may wait for one that is on main and not tried yet", (t) => {
   assert.deepEqual(moved, ["26 In progress"]);
 });
 
-test("it says why a ticket can't start, and changes nothing", (t) => {
+test("it says why a ticket can't start, and starts nothing", (t) => {
   const { tools, git, hub, moved } = madeUpProject(t);
   const normal = { ...hub };
   const reasons = [

@@ -34,18 +34,15 @@ const whyNot = (refusal: Refusal) => {
 
 type Change = (before: Student[]) => Student[];
 
-/** Both are sorted by name. */
-const isSameList = (some: Student[], others: Student[]) =>
-  some.length === others.length &&
-  some.every(({ id, name }, i) => id === others[i]?.id && name === others[i]?.name);
-
 /** The students in a class, and what the teacher can do with them. Each change is saved at once. */
 export function useStudents(classId: number, atFirst: Student[]) {
   const [students, setStudents] = useState(atFirst);
-  // A removal that is undone, or a name that is put back, is not a change to the students' eyes.
-  const hasChanged = !isSameList(students, atFirst);
+  const [hasChanged, setChanged] = useState(false);
 
-  const change = (work: Change) => setStudents((before) => work(before).toSorted(byStudentName));
+  function change(work: Change) {
+    setStudents((before) => work(before).toSorted(byStudentName));
+    setChanged(true);
+  }
 
   /** Gives what is wrong, or null when it is done. */
   async function add(name: string): Promise<string | null> {
