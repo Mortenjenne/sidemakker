@@ -43,26 +43,31 @@ function headingAt(jump: Jump, t: number) {
   return side + (jump.i % 2 ? ahead - WHOLE : ahead);
 }
 
-/** From how they lie when they open, along the glide, and at last towards the board. */
+/** From how they lie when they open, along the glide, and at last the way the chair faces. */
 function faceAt(jump: Jump, t: number) {
   const { open, land } = jump;
   const [first, final] = [open + 1.7, land - 3.7];
   const start = WHOLE * Math.round(headingAt(jump, first) / WHOLE);
   const last = headingAt(jump, final);
-  const board = WHOLE * Math.round((last + Math.PI / 2) / WHOLE) - Math.PI / 2;
+  const chair = WHOLE * Math.round((last - jump.faces) / WHOLE) + jump.faces;
   const glide = headingAt(jump, Math.min(final, Math.max(first, t)));
   let angle = THREE.MathUtils.lerp(start, glide, ease(t, open + 0.2, open + 3));
-  angle = THREE.MathUtils.lerp(angle, board, ease(t, land - 5.4, land - 2.2));
+  angle = THREE.MathUtils.lerp(angle, chair, ease(t, land - 5.4, land - 2.2));
   return V(Math.cos(angle), 0, Math.sin(angle));
 }
 
 function placeOf(jump: Jump, t: number) {
-  const { i, open, land, opening, hanging, gate, seat } = jump;
+  const { open, land, opening, hanging, gate, seat } = jump;
   const since = t - open;
   if (since < 1.6) return way([opening, FALLING], [hanging, V(2, -15, 1)], 1.6, since);
   if (t < land - 3.4) return glideAt(jump, t);
-  const inwardsAndDown = V(i % 2 ? -0.7 : 0.7, -2.4, -0.3);
-  return way([gate, inwardsAndDown], [seat, V(0, -0.5, 0)], 3.4, t - land + 3.4);
+  // In over the chair first, and then straight down, so nobody meets a wall or the next table.
+  const down = t - land + 3.4;
+  const { y } = way([gate, V(0, -2.4, 0)], [seat, V(0, -0.5, 0)], 3.4, down);
+  return gate
+    .clone()
+    .lerp(seat, ease(down, 0, 1.7))
+    .setY(y);
 }
 
 function bodyOf({ i, open, land }: Jump, t: number, swing: number) {

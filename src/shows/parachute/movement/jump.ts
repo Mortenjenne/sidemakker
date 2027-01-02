@@ -1,14 +1,15 @@
 // Where every jumper is, which way they are turned and what their body does, at any time.
 // It depends on nothing but the time, so the show can start anywhere and always looks the same.
 import type * as THREE from "three";
-import { V } from "./curves";
+import { UP, V } from "./curves";
 import { dive } from "./dive";
 import { underCanopy } from "./glide";
 import { inPlane } from "./in-plane";
 import { CABIN, HIPS, RUN, SPEED, floorAt, planeAt } from "./plane-path";
 import type { Body } from "./poses";
 import { SITTING, seated } from "./seated";
-import { seatOf } from "./seats";
+import type { Landing } from "./order";
+import { labelOf, numberOf, seatOf, turnOf, type Plan } from "./seats";
 
 const FIRST_JUMP = 8.2;
 /** How high the canopy flies above the shoulders. */
@@ -28,14 +29,18 @@ export type Moment = {
 /** Everything that is decided about a jump before it begins. */
 export type Jump = ReturnType<typeof jumpOf>;
 
+/** Everyone is out in time to fall together, and the last table lands before the class gets tired. */
+const MOST = { running: 4, landing: 44 };
+const pace = (usual: number, most: number, steps: number) => Math.min(usual, most / steps);
+
 /** The times when jumper number `i` jumps out, opens the parachute and lands. */
-function timesOf(i: number) {
-  const pair = Math.floor(i / 2);
+function timesOf(i: number, landsSecond: boolean, pair: number, all: Everyone) {
   return {
-    exit: FIRST_JUMP + pair * 0.3 + (i % 2) * 0.08,
+    exit:
+      FIRST_JUMP + Math.floor(i / 2) * pace(0.3, MOST.running, all.jumpers / 2) + (i % 2) * 0.08,
     // The last ones dive faster and catch up, so the whole class falls together before they open.
     open: 17 + i * 0.045,
-    land: 32 + pair * 1.75 + (i % 2) * 0.55,
+    land: 32 + pair * pace(1.75, MOST.landing, all.pairs) + (landsSecond ? 0.55 : 0),
   };
 }
 
@@ -64,25 +69,48 @@ function placesOf(i: number) {
   };
 }
 
-export function jumpOf(i: number) {
-  const times = timesOf(i);
+/** How many jump, and how many tables they land at. */
+type Everyone = { jumpers: number; pairs: number };
+
+/** In two rows, closer together when there are more of them than the plane has space for. */
+function standOf(i: number, { jumpers }: Everyone) {
+  const gap = pace(CABIN.gap, CABIN.long, jumpers / 2);
+  return V(CABIN.first + Math.floor(i / 2) * gap, 0, (i % 2 ? 1 : -1) * CABIN.side);
+}
+
+function jumpOf(
+  plan: Plan,
+  { name, table, side, pair }: Landing,
+  i: number,
+  isSecond: boolean,
+  all: Everyone,
+) {
+  const stands = plan.tables[table]!;
+  const times = timesOf(i, isSecond, pair, all);
   const places = placesOf(i);
-  const side = i % 2 ? 1 : -1;
-  const stand = V(CABIN.first + Math.floor(i / 2) * CABIN.gap, 0, side * CABIN.side);
-  const seat = seatOf(i).setY(SITTING);
+  const stand = standOf(i, all);
+  const seat = seatOf(plan.room, stands, side).setY(SITTING);
   // They come in from each their own side, so two parachutes over one table never touch.
-  const gate = seat.clone().add(V(side * 2.3, 8.2, 1.6));
+  const aside = V(side ? 2.3 : -2.3, 8.2, 1.6).applyAxisAngle(UP, turnOf(stands));
+  const gate = seat.clone().add(aside);
   const [dx, dz] = [places.hanging.x - gate.x, places.hanging.z - gate.z];
   return {
     i,
+    name,
     side,
+    pair,
+    number: numberOf(plan, table),
     ...times,
     ...places,
     stand,
     /** Where they leave the ramp, and how fast. */
     edge: planeAt(times.exit).add(V(CABIN.edge, floorAt(CABIN.edge) + HIPS, stand.z * 0.8)),
-    speed: V(SPEED - RUN, 1.5, side * 1.4),
+    speed: V(SPEED - RUN, 1.5, Math.sign(stand.z) * 1.4),
     seat,
+    /** Which way the chair faces, as an angle from x towards z. */
+    faces: -Math.PI / 2 - turnOf(stands),
+    /** Where the name lies when the room has become a drawing. */
+    label: labelOf(plan.room, stands, side),
     /** Where they stop gliding around the school and come down through the roof. */
     gate,
     /** Where they begin to glide, seen from the gate. */
@@ -91,11 +119,23 @@ export function jumpOf(i: number) {
   };
 }
 
-/** What happens when everyone is down, in seconds after the last one landed. */
-export const ENDING = { cheer: 0.4, drawing: 6.2, over: 14 };
+/** Everyone's jump, in the order they land. */
+export function jumpsOf(plan: Plan, order: readonly Landing[]): Jump[] {
+  const all = { jumpers: order.length, pairs: (order.at(-1)?.pair ?? 0) + 1 };
+  return order.map((landing, i) =>
+    jumpOf(plan, landing, i, order[i - 1]?.pair === landing.pair, all),
+  );
+}
 
-/** With only one or two, everything is seen close by. */
-export const isWholeClass = (jumps: readonly Jump[]) => jumps.length > 2;
+/**
+ * What happens when everyone is down, in seconds after the last one landed. The names are back when the
+ * room has begun to become a drawing, and lie in their places a little before it is flat.
+ */
+export const ENDING = { cheer: 0.4, drawing: 6.2, names: 7.4, laid: 9.2, flat: 9.6, over: 9.9 };
+
+/** When everyone sits at the same table, everything is seen close by. */
+export const isWholeClass = (jumps: readonly Jump[]) =>
+  jumps.some(({ pair }) => pair !== jumps[0]!.pair);
 
 /** When the last one has landed. */
 export const endOf = (jumps: readonly Jump[]) => Math.max(...jumps.map(({ land }) => land));

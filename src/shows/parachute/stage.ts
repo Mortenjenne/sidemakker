@@ -26,8 +26,13 @@ function rendererOn(canvas: HTMLCanvasElement, { smooth, shadows }: Detail) {
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = shadows > 0;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   return renderer;
 }
+
+/** From further away than this, in metres, nobody sees a shadow move. */
+const SHADOWS_MOVE = 150;
 
 /** Gives back the memory of everything in it. */
 function empty(scene: THREE.Scene) {
@@ -75,8 +80,17 @@ export function openStage(place: HTMLElement, detail: Detail, redraw: () => void
     renderer,
     scene,
     camera,
+    /** Makes everything ready for the graphics card, many things at a time. */
+    async warmUp() {
+      renderer.setRenderTarget(composer?.readBuffer ?? null);
+      const ready = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await ready;
+    },
     draw() {
       renderer.info.reset();
+      // The shadows are as much work as the picture, so they stand still while the class is high up.
+      if (camera.position.length() < SHADOWS_MOVE) renderer.shadowMap.needsUpdate = true;
       if (composer) composer.render();
       else renderer.render(scene, camera);
     },

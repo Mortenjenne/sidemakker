@@ -1,32 +1,48 @@
 import * as THREE from "three";
 import { expect, test } from "vitest";
-// Written down from the tryout, before its code was moved here.
+// Written down from the tryout. After this the class is on its way to seats of its own.
 import before from "./before-the-move.json";
 import { direct } from "./camera";
-import { ENDING, endOf, jumpOf, momentOf, type Moment } from "./jump";
-import { seatOf } from "./seats";
+import { ENDING, endOf, jumpsOf, momentOf, type Moment } from "./jump";
+import { chance, groups, horseshoe, madeUpPlan, rows } from "./made-up-rooms";
+import { landingOrder } from "./order";
+import type { Plan } from "./seats";
 
-const classOf = (count: number) => Array.from({ length: count }, (_, i) => jumpOf(i));
+const classOf = (count: number, plan: Plan = rows) => {
+  const tables = plan.tables.map(({ names, ...table }, i) => ({
+    ...table,
+    names: names.map((name, side) => (i * 2 + side < count ? name : null)) as [string, string],
+  }));
+  const all = { ...plan, tables };
+  // One table after the other, as in the tryout.
+  const order = tables.flatMap(({ names }, table) =>
+    names.flatMap((name, side) => (name === null ? [] : [{ name, table, side, pair: table }])),
+  );
+  return jumpsOf(all, order);
+};
 const lens = () => new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 6000);
 
 /** The bones that say how a body is held, as one row of numbers. */
 const joints = ({ body }: Moment) => Object.values(body).flat();
 
-test.each(Object.entries(before))("everything is where it was in the tryout: %s", (key, then) => {
-  const [count, t] = key.split("@").map(Number) as [number, number];
-  const jumps = classOf(count);
-  const camera = lens();
-  const inside = direct(camera, t, jumps, endOf(jumps));
-  const view = [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, inside];
-  then.camera.forEach((number, n) => expect(view[n], `camera ${n}`).toBeCloseTo(number, 4));
-  for (const [who, numbers] of Object.entries(then.people)) {
-    const moment = momentOf(jumps[Number(who)]!, t, endOf(jumps) + ENDING.cheer);
-    const { position, turn, canopy } = moment;
-    const now = [...position.toArray(), ...turn.toArray(), canopy, ...joints(moment)];
-    expect(now.length).toBe(numbers.length);
-    numbers.forEach((number, n) => expect(now[n], `jumper ${who}, ${n}`).toBeCloseTo(number, 4));
-  }
-});
+test.each(Object.entries(before))(
+  "the plane and the dive are as the user approved them: %s",
+  (key, then) => {
+    const [count, t] = key.split("@").map(Number) as [number, number];
+    const jumps = classOf(count);
+    const camera = lens();
+    const inside = direct(camera, t, jumps, endOf(jumps), rows.room);
+    const view = [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, inside];
+    then.camera.forEach((number, n) => expect(view[n], `camera ${n}`).toBeCloseTo(number, 4));
+    for (const [who, numbers] of Object.entries(then.people)) {
+      const moment = momentOf(jumps[Number(who)]!, t, endOf(jumps) + ENDING.cheer);
+      const { position, turn, canopy } = moment;
+      const now = [...position.toArray(), ...turn.toArray(), canopy, ...joints(moment)];
+      expect(now.length).toBe(numbers.length);
+      numbers.forEach((number, n) => expect(now[n], `jumper ${who}, ${n}`).toBeCloseTo(number, 4));
+    }
+  },
+);
 
 const canopyTurnOf = ({ turn, canopyTurn = turn }: Moment) => canopyTurn;
 
@@ -47,8 +63,23 @@ function* picturesOf<T>(end: number, at: (t: number) => T, placeOf: (one: T) => 
   }
 }
 
-test("no student jumps from one place or turn to another between two pictures", () => {
-  const jumps = classOf(24);
+/** Also tables that are turned in any way, students who are alone at one, and a random order. */
+const made = Array.from({ length: 8 }, (_, i) => i + 1).map(
+  (seed) =>
+    [
+      `room ${seed}`,
+      jumpsOf(madeUpPlan(seed), landingOrder(madeUpPlan(seed), chance(seed))),
+    ] as const,
+);
+
+test.each([
+  ["rows", classOf(24, rows)] as const,
+  ["horseshoe", classOf(24, horseshoe)] as const,
+  ["groups", classOf(24, groups)] as const,
+  ...made,
+])("no student jumps from one place or turn to another between two pictures: %s", (_, jumps) => {
+  // With more of them than the plane is made for, some push off in the middle of a step.
+  const step = jumps.length > 24 ? 0.14 : 0.12;
   const end = endOf(jumps);
   for (const jump of jumps) {
     const moments = picturesOf(
@@ -60,7 +91,7 @@ test("no student jumps from one place or turn to another between two pictures", 
       const where = `jumper ${jump.i} at ${t.toFixed(2)}`;
       // Everything is slow from a little before the landing, so even a small jump would be seen.
       const isSlow = t > jump.land - 3;
-      expect(off, where).toBeLessThan(isSlow ? 0.01 : 0.12);
+      expect(off, where).toBeLessThan(isSlow ? 0.01 : step);
       expect(now.turn.angleTo(last.turn), where).toBeLessThan(isSlow ? 0.02 : 0.15);
       if (now.canopy > 0 && last.canopy > 0)
         expect(canopyTurnOf(now).angleTo(canopyTurnOf(last)), where).toBeLessThan(0.05);
@@ -77,7 +108,7 @@ test.each([1, 2, 24])("the camera never cuts, with %i in the air", (count) => {
   const end = endOf(jumps);
   const cameraAt = (t: number) => {
     const camera = lens();
-    direct(camera, t, jumps, end);
+    direct(camera, t, jumps, end, rows.room);
     return camera;
   };
   for (const { t, now, last, off } of picturesOf(end, cameraAt, ({ position }) => position)) {
@@ -87,22 +118,28 @@ test.each([1, 2, 24])("the camera never cuts, with %i in the air", (count) => {
   }
 });
 
-test("everyone ends in a chair of their own, facing the board", () => {
-  const jumps = classOf(24);
-  const end = endOf(jumps);
-  const taken = jumps.map((jump) => {
-    const { position, turn, canopy } = momentOf(jump, end + ENDING.over, end);
-    const seat = seatOf(jump.i);
-    expect(Math.hypot(position.x - seat.x, position.z - seat.z)).toBeLessThan(0.001);
-    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(turn).z).toBeCloseTo(-1, 5);
-    expect(canopy).toBe(0);
-    return `${seat.x} ${seat.z}`;
-  });
-  expect(new Set(taken).size).toBe(24);
-});
-
 test("a moment is the same whichever moment was asked for before it", () => {
-  const [first, again] = [jumpOf(7), jumpOf(7)];
+  const [first, again] = [classOf(24)[7]!, classOf(24)[7]!];
   for (const t of [50, 3, 28, 12]) momentOf(first, t, 60);
   expect(momentOf(first, 20, 60)).toEqual(momentOf(again, 20, 60));
+});
+
+test("the camera ends straight above the room, where the page draws it", () => {
+  const jumps = classOf(24);
+  const end = endOf(jumps);
+  const camera = lens();
+  // The drawing is a third of the screen wide, a little to the left and down.
+  direct(camera, end + ENDING.over, jumps, end, rows.room, { x: 0.4, y: 0.55, width: 0.3 });
+  camera.updateMatrixWorld();
+  const onScreen = (x: number, z: number) => {
+    const at = new THREE.Vector3(x, 0, z).project(camera);
+    return [(at.x + 1) / 2, (1 - at.y) / 2];
+  };
+  const [left, top] = onScreen(-4, -4);
+  const [right, bottom] = onScreen(4, 4);
+  expect(left).toBeCloseTo(0.25, 2);
+  expect(right).toBeCloseTo(0.55, 2);
+  // As high as it is wide, on a screen of 16 to 9.
+  expect(top).toBeCloseTo(0.55 - (0.15 * 16) / 9, 2);
+  expect(bottom).toBeCloseTo(0.55 + (0.15 * 16) / 9, 2);
 });

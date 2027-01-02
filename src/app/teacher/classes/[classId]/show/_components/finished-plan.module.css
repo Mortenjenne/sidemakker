@@ -1,0 +1,111 @@
+.plan {
+  --largest-name: 3.5rem;
+  --top: clamp(3rem, 9vh, 6rem);
+  --bottom: clamp(5rem, 12vh, 7rem);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--top) minmax(0, 1fr) var(--bottom);
+  justify-items: center;
+  overflow: auto;
+  background: var(--page);
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 250ms ease,
+    visibility 250ms;
+}
+
+/* The film has stopped right above the room, which now becomes the drawing of it. */
+.plan[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition-duration: 900ms;
+}
+
+.plan h2 {
+  align-self: center;
+  font-size: clamp(1.25rem, 4.5vh, 3rem);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.drawing {
+  align-self: center;
+  /* The board above the room, and the numbers on the tables, take a little height too. */
+  inline-size: min(
+    100vw - 2 * var(--space-m),
+    (100dvh - var(--top) - var(--bottom) - 1.75rem) * var(--shape)
+  );
+}
+
+/* The whole room, also on a phone: the film ends over all of it. So nothing scrolls sideways. */
+.drawing :global(.crowded > .sideways) {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.drawing :global(.crowded .drawing) {
+  min-inline-size: 0;
+}
+
+/* On a phone the line about the map lies under them. */
+.buttons {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-control);
+}
+
+.buttons :global(.press) {
+  min-inline-size: 9rem;
+}
+
+.buttons .close {
+  background: var(--button-quiet);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+/* On a wide screen the height is what there is too little of, so the room gets all of it. */
+@media (min-width: 60rem) and (min-aspect-ratio: 4 / 3) {
+  .plan {
+    --side: clamp(14rem, 20vw, 26rem);
+    --edge: 2.5vh;
+    --margin: 3vw;
+    grid-template: 1fr 1fr / var(--side) minmax(0, 1fr);
+    column-gap: var(--margin);
+    padding: var(--edge) var(--margin);
+  }
+
+  .plan h2 {
+    place-self: end start;
+    margin-block-end: var(--space-m);
+    font-size: clamp(2rem, 3.4vw, 4rem);
+    overflow-wrap: anywhere;
+  }
+
+  .drawing {
+    grid-area: 1 / 2 / 3 / 3;
+    inline-size: min(
+      100vw - var(--side) - 3 * var(--margin),
+      (100dvh - 2 * var(--edge) - 3rem) * var(--shape)
+    );
+  }
+
+  .buttons {
+    grid-area: 2 / 1;
+    place-self: start;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .buttons .close:hover {
+    background: var(--button-quiet-over);
+  }
+}

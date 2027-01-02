@@ -36,6 +36,8 @@ export const designTokens = /* CSS */ `
   --navigation: #274c78;
   --navigation-selected: #dee8f1;
   --surface-hover: #e8edf0;
+  /* The dark room around the show. */
+  --stage: #0c0e12;
 
   /* By name, because plain system-ui is so wide on Linux that long names leave their tables. */
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",

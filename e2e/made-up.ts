@@ -1,3 +1,5 @@
+import { groups, horseshoe } from "../src/shows/parachute/movement/made-up-rooms";
+import type { Plan } from "../src/shows/parachute/movement/seats";
 import postgres, { type Sql } from "postgres";
 import { databaseServer } from "../scripts/fresh-database.mjs";
 import type { Standing } from "../src/room/room";
@@ -105,6 +107,13 @@ export const crowdedClass = () =>
       ),
     ),
   );
+
+const standing = ({ tables }: Plan) =>
+  tables.map(({ x, y, angle }) => (angle ? { x, y, angle } : { x, y }));
+/** Two arms that face each other, and a back that faces the board. */
+export const horseshoeClass = () => classWithTables("Horseshoe", standing(horseshoe));
+/** Six groups of four students, face to face. */
+export const groupsClass = () => classWithTables("Groups", standing(groups));
 
 export const withClassName = (address: string, name: string): Promise<void> =>
   inDatabase(async (sql) => {

@@ -7,7 +7,7 @@ The models and pictures are [CC0](https://creativecommons.org/publicdomain/zero/
 
 ## The map
 
-`area.json` is **not** CC0. It is taken from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, and may be used and shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), also in the changed form that it has here. The licence asks us to show "© OpenStreetMap contributors" together with the picture, so the tryout does that in the corner. The line must follow along to the app's own page.
+`area.json` is **not** CC0. It is taken from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, and may be used and shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), also in the changed form that it has here. The licence asks us to show "© OpenStreetMap contributors" together with the picture, so the app and the tryout do that in the corner. The same goes for `public/teacher/posters/parachute.jpg`, a picture from the film.
 
 It holds the area around the school on 2026-12-30, in tenths of a metre from the classroom, with all names and addresses taken out:
 

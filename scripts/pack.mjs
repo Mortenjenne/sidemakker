@@ -10,6 +10,13 @@ for (const file of readdirSync(to)) if (file.startsWith(".env")) rmSync(join(to,
 
 cpSync(join(from, ".next/static"), join(to, ".next/static"), { recursive: true });
 
+// What the show is made of, and a picture of it. Behind the login, because all of /teacher is.
+const teacher = "public/teacher";
+cpSync(join(from, teacher), join(to, teacher), {
+  recursive: true,
+  filter: (file) => !file.endsWith(".md"),
+});
+
 // For the login page, which Next.js doesn't make.
 cpSync(
   join(from, "node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"),

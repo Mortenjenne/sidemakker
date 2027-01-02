@@ -48,7 +48,7 @@ All on 2026-12-30.
 Decided before ticket 20, on 2027-01-02:
 
 - **The class may see everything on the teacher's computer,** because the smartboard often shows the same picture. The show is made for that.
-- **"Vis for klassen" is a button in the planner, not a tab.** It opens the show in a browser tab of its own, without the class menu or the word "Regler".
+- **The shows have a tab of their own,** "Show", beside "Plan", "Elever" and "Regler" (the user on 2027-01-02, instead of a button in the planner). "Vis for klassen" is there. It opens the show in a browser tab of its own, without the class menu or the word "Regler".
 - **The show opens on a start picture** with the name of the class and "Start", but no seats and no names of students. So it can be opened before the screen is connected.
 - **It plays a plan that is already made,** also one arranged by hand.
 - **"Bland igen" is on the show's page too,** so the seats can be a surprise for the teacher as well. It follows the rules and the locks as in the planner, but the rules are never sent to that page.
@@ -59,11 +59,21 @@ Decided before ticket 20, on 2027-01-02:
 - **The show never publishes by itself.** "Udgiv" is on the last picture, and then the QR code can be shown.
 - **"Start" fills the screen, and the buttons are hidden while it plays.** Esc skips to the finished plan. So does "Til slutningen", which a tap brings up, because a smartboard has no Esc.
 - **The finished plan stays** until the teacher chooses "Se igen", "Bland igen", "Udgiv" or "Luk".
-- **The start picture is where a show is chosen,** once there are several. Until then there is no choice to see. The button and the address don't name the parachute jump.
+- **The tab is also where a show is chosen,** once there are several (the user on 2027-01-02, instead of on the start picture). Each has a picture, its name and a line about it. The button and the address don't name the parachute jump.
+- **The film starts as soon as possible after "Start",** and the button is alive while it gets ready (the user on 2027-01-02). Its words belong to the jump, such as "Tanker flyet …", and never say that the class is being mixed, because the plan is already made.
 - **The parachute jump is built first, without waiting for a measurement in the classroom.** It should run on most laptops. If it turns out to be too slow, a simpler show takes its place, such as one of the other three.
 - **The film uses the tables as the teacher has arranged them** under "Ret bordene": a horseshoe, groups of four and turned tables look in the film as they do in the plan.
 - **The film shows the class's real school and what is around it,** because that is what makes it special for the students (the user on 2027-01-02). The school's name is never written.
 - **The jump is improved over and over,** until the user says that it is good.
+
+Chosen by Claude in ticket 20, not confirmed:
+
+- **"Vis for klassen" is there when everyone has a seat.** Otherwise the tab says so, and leads to the plan.
+- **The number of the table is written under the names** of those who land, as "Bord 4".
+- **Esc while the show gets ready** goes back to the start picture, because there is no film to skip yet.
+- **"Luk" closes the tab.** A tab that was opened by hand, as from a bookmark, can't be closed by a page. Then it goes back to the start picture, never to the planner, where the class would see the locks.
+- **When everyone sits at the same table, the landing is seen close by.** Otherwise the whole room is in the picture.
+- **"Vis pladserne"** shows the finished plan on a computer that can't play the film.
 
 ### Room
 
@@ -86,7 +96,7 @@ Decided on 2026-12-31:
 
 Recommended by Claude, and approved with the plan the same day:
 
-- **Pressing a class opens its seating plan.** Inside a class there are three tabs: Plan, Students and Rules. The plan belongs to a class, so it is a tab there and not a place of its own in the sidebar.
+- **Pressing a class opens its seating plan.** Inside a class there are four tabs: Plan, Students, Rules and Show. The plan belongs to a class, so it is a tab there and not a place of its own in the sidebar.
 - **Rules are on a tab of their own,** so they are never on the screen together with the plan by accident. Only the box that explains why they can't be followed shows some of them over the plan, and only after the teacher has pressed "Vis reglerne".
 - **On a phone** the sidebar is closed and opens over the page.
 

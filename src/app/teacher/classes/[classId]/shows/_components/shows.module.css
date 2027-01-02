@@ -1,0 +1,60 @@
+/* A picture from the show, as on a poster, and what it is under it. */
+.show {
+  max-inline-size: 40rem;
+  margin-block-start: var(--space-l);
+  overflow: hidden;
+  border-radius: var(--corner-large);
+  background: var(--wall);
+  box-shadow: var(--drawing-shadow);
+}
+
+.show {
+  position: relative;
+}
+
+.map {
+  position: absolute;
+  inset-block-start: var(--space-s);
+  inset-inline-end: var(--space-control);
+  color: #fff;
+  font-size: 0.75rem;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-s);
+  padding: var(--space-l);
+}
+
+.text h3 {
+  font-size: 1.5rem;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.02em;
+}
+
+.text p {
+  max-inline-size: 48ch;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+.text .notReady {
+  color: var(--ink);
+}
+
+.text a {
+  margin-block-start: var(--space-s);
+}
+
+.text .open {
+  grid-auto-flow: column;
+  gap: var(--space-s);
+}

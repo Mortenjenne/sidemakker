@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GROUND } from "../look/light";
 import { colouredBand } from "./materials";
+import type { Size } from "../movement/seats";
 import type { Site } from "./site";
 
 /** The middle and the front of it, and how wide and long it is. */
@@ -10,10 +11,10 @@ const [ATTIC, HIGH] = [-GROUND - 0.05, 19.7];
 const [SIDE, MIDDLE] = [WIDE / 2, FRONT + LONG / 2];
 
 /** Four walls, and a top floor that goes all the way around the open classroom. */
-function walls(site: Site) {
+function walls(site: Site, room: Size) {
   const { redBrick } = site.materials;
   site.block(redBrick, [WIDE, ATTIC, LONG], [X, 0, MIDDLE]);
-  const [left, right, back] = [-4.3, 4.3, 4.3];
+  const [left, right, back] = [-room.width / 2 - 0.3, room.width / 2 + 0.3, room.depth - 3.7];
   const up = HIGH - ATTIC;
   site.block(redBrick, [right - left, up, 0.12], [0, ATTIC, FRONT + 0.06]);
   site.block(redBrick, [left - X + SIDE, up, LONG], [(left + X - SIDE) / 2, ATTIC, MIDDLE]);
@@ -108,8 +109,8 @@ const sides = (site: Site) =>
   );
 
 /** The tall building. Its narrow end is towards the street, nearly without windows. */
-export function tower(site: Site) {
-  walls(site);
+export function tower(site: Site, room: Size) {
+  walls(site, room);
   ledges(site);
   onTheRoof(site);
   front(site);

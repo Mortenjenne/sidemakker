@@ -2,8 +2,6 @@ import * as THREE from "three";
 import { drawn, type Draw } from "../look/canvas";
 import { box, joined, many, oak, steel, tube } from "../look/shapes";
 
-/** The middle of the desk. */
-const [X, Z] = [-2.9, -3.45];
 /** Where, and how wide and high. */
 const COUNTRIES = [
   [60, 40, 24, 20],
@@ -25,11 +23,14 @@ function worldMap(draw: Draw) {
   }
 }
 
-/** A desk and a globe. */
-export function teachersCorner(group: THREE.Group) {
+/** How wide and deep the desk is. */
+export const DESK = { width: 1.3, depth: 0.62 };
+
+/** A desk and a globe, with the middle of the desk at this place. */
+export function teachersCorner(group: THREE.Group, [x, z]: readonly [x: number, z: number]) {
   const wood = oak(0xf0cfa0);
-  box(group, wood, [1.3, 0.035, 0.62], [X, 0.75, Z]);
-  box(group, wood, [0.4, 0.7, 0.55], [X - 0.42, 0.37, Z]);
+  box(group, wood, [DESK.width, 0.035, DESK.depth], [x, 0.75, z]);
+  box(group, wood, [0.4, 0.7, 0.55], [x - 0.42, 0.37, z]);
   many(
     group,
     joined([
@@ -51,10 +52,10 @@ export function teachersCorner(group: THREE.Group) {
       ),
     ]),
     steel(),
-    [[X, 0, Z]],
+    [[x, 0, z]],
   );
   const globe = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 16), drawn(256, 128, worldMap));
-  globe.position.set(X + 0.42, 0.99, Z);
+  globe.position.set(x + 0.42, 0.99, z);
   globe.rotation.z = 0.4;
   globe.castShadow = true;
   group.add(globe);
@@ -69,6 +70,6 @@ export function teachersCorner(group: THREE.Group) {
       1,
     ),
     steel(),
-    [[X, 0, Z]],
+    [[x, 0, z]],
   );
 }

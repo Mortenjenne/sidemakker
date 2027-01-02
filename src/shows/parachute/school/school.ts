@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { GROUND } from "../look/light";
 import { surface } from "../look/surface";
+import type { Size } from "../movement/seats";
 import { halls } from "./halls";
 import { bricks } from "./materials";
 import { neighbour } from "./neighbour";
@@ -29,12 +30,12 @@ function flatsAround(site: Site) {
   site.many(site.materials.lit, panes);
 }
 
-export function buildSchool(materials: Site["materials"]) {
+export function buildSchool(materials: Site["materials"], room: Size) {
   const site = new Site(new THREE.Group(), materials);
   const paving = surface("pavement", 2.4);
   site.block(paving, [41, 0.2, 66], [2.6, 0, 3.6], paving);
   halls(site);
-  tower(site);
+  tower(site, room);
   site.moved(newHouse, [5.72, GROUND * (1 - 0.833), -22.98], 0, [0.705, 0.833, 1.1]);
   // The street turns a little here, and the flats next door follow it.
   site.moved(

@@ -102,6 +102,27 @@ test("getting ready draws moments from all of it, and ends where the film begins
   expect(drawn).toEqual([...Array.from({ length: 24 }, (_, i) => i), 0]);
 });
 
+test("what has been ready before only needs a few moments", async () => {
+  const { player, next, drawn, waiting } = film(21);
+  const ready = player.getReady({ moments: 4 });
+  while (waiting.size > 0) next(16);
+  expect(await ready).toBe("ended");
+  expect(drawn).toEqual([0, 7, 14, 21, 0]);
+});
+
+test("a slow computer doesn't get ready forever: after six seconds it begins", async () => {
+  const { player, next, drawn, waiting } = film(23);
+  const { promise: photographs, resolve } = Promise.withResolvers<void>();
+  const ready = player.getReady({}, photographs);
+  // Waiting for the photographs says nothing about how fast it draws.
+  next(9000);
+  resolve();
+  await photographs;
+  while (waiting.size > 0) next(2500);
+  expect(await ready).toBe("ended");
+  expect(drawn).toEqual([0, 1, 2, 0]);
+});
+
 test("getting ready waits for the photographs, and can be skipped or stopped meanwhile", async () => {
   const { player, next, drawn, waiting } = film(23);
   const { promise: photographs, resolve } = Promise.withResolvers<void>();
@@ -121,6 +142,15 @@ test("getting ready waits for the photographs, and can be skipped or stopped mea
   while (waiting.size > 0) next(16);
   expect(await ready).toBe("ended");
   expect(drawn.slice(1)).toEqual([...Array.from({ length: 24 }, (_, i) => i), 0]);
+});
+
+test("photographs that never come are told after half a minute, instead of waiting forever", async () => {
+  const { player, next, drawn, waiting } = film();
+  const ready = player.getReady({}, new Promise(() => {}));
+  for (const milliseconds of [16, 20_000, 11_000]) next(milliseconds);
+  await expect(ready).rejects.toThrow("photographs");
+  expect(drawn).toEqual([]);
+  expect(waiting.size).toBe(0);
 });
 
 test("a photograph that is missing is told, also when nothing has been drawn", async () => {

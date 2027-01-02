@@ -24,7 +24,7 @@ test("works with the keyboard alone, and the button stays where it is", async ({
     for (const link of await links.all()) await tabTo(link);
     await tabTo(page.getByRole("link", { name: "Ny klasse" }));
   }
-  for (const name of ["Plan", "Elever", "Regler"])
+  for (const name of ["Plan", "Elever", "Regler", "Show"])
     await tabTo(page.getByRole("link", { name, exact: true }));
   // All the names together are one stop.
   for (const name of ["Fortryd", "Ret bordene", "Alma"])
