@@ -21,6 +21,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Heard, and not seen. */
+.caption .heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .caption .broken {
   color: var(--ink);
   font-weight: var(--weight-medium);
@@ -256,40 +265,71 @@
   }
 }
 
-/*
- * With space for it, the whole room is on the screen at once. The heading and "Fortryd" stand on the
- * paper on each side of the board, where there is nothing else.
- */
-@container teacher-content (min-width: 80rem) {
-  .room {
-    position: relative;
-  }
-
-  .caption {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 1;
-    block-size: calc(var(--space-xl) + 1.3125rem);
-    margin: 0;
-    padding-inline: var(--space-m) var(--space-xs);
-    pointer-events: none;
-  }
-
-  .caption button {
-    pointer-events: auto;
-  }
-
+/* Here the bar and the tabs are low, so the room gets the height that saves. */
+@container teacher-content (min-width: 56rem) {
   .sheet {
-    --largest-name: 2rem;
-    /* What is above it on the page, and a little air below. */
-    min-block-size: calc(100svh - 10rem);
-    padding-block: var(--space-xl) var(--space-m);
+    /* For the numbers of the metres, on both sides. */
+    --beside: 1rem;
+    /* All that isn't the room, from the top of the screen to the bottom. */
+    --around: 15.25rem;
   }
 
   .sheet :global(.drawing-space) {
     inline-size: min(
-      100% - 4rem,
-      max(27rem, var(--readable-large, 0rem), (100svh - 14.5rem) * var(--shape))
+      100% - var(--beside),
+      max(27rem, var(--readable-large, 0rem), (100svh - var(--around)) * var(--shape))
     );
+  }
+}
+
+/* "Fortryd" stands in the row of the tabs, by the room that it is about. The line is above the panel. */
+@container teacher-content (min-width: 64rem) {
+  .caption {
+    position: absolute;
+    /* Placed by the planner, and with the same columns. */
+    inset: auto 0 calc(100% + var(--space-s));
+    display: grid;
+    grid-template-columns: var(--planner-columns);
+    gap: var(--planner-gap);
+    block-size: var(--tab-row);
+    margin: 0;
+    line-height: 1.3;
+    /* It lies over the tabs, which must still get their clicks. */
+    pointer-events: none;
+  }
+
+  .caption > div {
+    grid-area: 1 / 2;
+  }
+
+  /* As high as the tabs. */
+  .caption button:global(.press.workspace-action) {
+    grid-area: 1 / 1;
+    justify-self: end;
+    min-block-size: var(--tab-row);
+    pointer-events: auto;
+  }
+}
+
+/* Too narrow above the panel for more than the line. */
+@container teacher-content (64rem <= width < 80rem) {
+  .caption h2 {
+    font-size: var(--text-small);
+  }
+
+  .sheet {
+    --around: 12rem;
+  }
+}
+
+/* The paper fits closely around the room. */
+@container teacher-content (min-width: 80rem) {
+  .sheet {
+    --largest-name: 2rem;
+    --beside: 5rem;
+    /* Inside the paper it is the air, the board and the metres. */
+    --around: calc(100svh - var(--tall) + 3.625rem);
+    min-block-size: var(--tall);
+    padding: var(--space-s) 0 1.75rem;
   }
 }

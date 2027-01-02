@@ -31,8 +31,13 @@ type Props = PlannerData & {
   address: string | null;
 };
 
-/** On a phone the large button lies at the bottom of the screen. */
-const ABOVE_THE_BUTTON = "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))";
+/**
+ * The large button lies at the bottom of the screen, and a message stays as long as the mouse is on it.
+ * So it must not cover the button that the teacher needs to press again.
+ */
+const ABOVE_THE_BUTTON = {
+  bottom: "calc(var(--target-large) + var(--space-l) + env(safe-area-inset-bottom))",
+};
 
 /** The plan, and the rules that everyone is seated by. */
 function useSeating(data: PlannerData, page: string) {
@@ -114,7 +119,7 @@ export function Planner({ page, address, ...data }: Props) {
           onClose={seating.stopSolving}
         />
       )}
-      <Notifications visibleToasts={1} mobileOffset={{ bottom: ABOVE_THE_BUTTON }} />
+      <Notifications visibleToasts={1} offset={ABOVE_THE_BUTTON} mobileOffset={ABOVE_THE_BUTTON} />
     </>
   );
 }

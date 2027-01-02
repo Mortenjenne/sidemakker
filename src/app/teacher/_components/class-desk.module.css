@@ -22,6 +22,11 @@
   min-inline-size: 0;
 }
 
+/* On a phone the class above has air enough of its own. */
+.content:has(> nav) {
+  padding-block-start: var(--space-s);
+}
+
 .content {
   inline-size: min(100%, 89rem);
   min-inline-size: 0;
@@ -34,44 +39,14 @@
   display: none;
 }
 
-.classBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-xs) var(--space-l);
-  margin-block-end: var(--space-m);
-  border-block-end: 1px solid var(--line);
-}
-
-.classTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-inline-size: 0;
-  margin-block-end: var(--space-s);
-}
-
-.className {
-  min-inline-size: 0;
-  font-size: clamp(1.75rem, 1.25rem + 1.4vw, 2.25rem);
-  font-weight: var(--weight-strong);
-  overflow-wrap: anywhere;
-}
-
-.tabs,
 .classes {
   display: flex;
-  gap: calc(var(--space-s) / 2);
-}
-
-.classes {
   flex-direction: column;
+  gap: var(--space-xs);
   padding: calc(var(--space-s) / 2);
 }
 
 .control,
-.tabs a,
 .classes a {
   display: inline-flex;
   align-items: center;
@@ -108,24 +83,6 @@
   overflow-wrap: anywhere;
 }
 
-.tabs a {
-  position: relative;
-  padding-inline: var(--space-m);
-  border-radius: var(--corner-control) var(--corner-control) 0 0;
-}
-
-.tabs a[aria-current] {
-  color: var(--navigation);
-  font-weight: var(--weight-strong);
-}
-
-.tabs a[aria-current]::after {
-  content: "";
-  position: absolute;
-  inset: auto var(--space-s) -1px;
-  border-block-end: 2px solid currentColor;
-}
-
 .classes a[aria-current] {
   background: var(--navigation-selected);
   color: var(--navigation);
@@ -134,7 +91,6 @@
 
 @media (hover: hover) {
   .control:hover,
-  .tabs a:hover,
   .classes a:not([aria-current]):hover {
     background: var(--surface-hover);
     color: var(--ink);
@@ -180,6 +136,12 @@
   margin: var(--space-s);
 }
 
+.drawerFooter {
+  margin: var(--space-s) var(--space-m);
+  padding-block: var(--space-m);
+  border-block-start: 1px solid var(--line);
+}
+
 .saveNotice {
   margin-block-end: var(--space-m);
   color: var(--wrong);
@@ -200,7 +162,8 @@
   .sidebarInner {
     position: sticky;
     inset-block-start: 0;
-    max-block-size: 100dvh;
+    /* Many classes scroll by themselves, and don't make the page taller. */
+    max-block-size: calc(100dvh - var(--desk-toolbar) - 1px);
     overflow: auto;
     padding: var(--space-m) var(--space-s);
   }
@@ -249,12 +212,12 @@
   }
 
   /* The height goes to what the teacher works with. */
-  .content {
-    padding-block: var(--space-m);
+  .desk > * {
+    --desk-toolbar: 3.25rem;
   }
 
-  .classTitle {
-    margin-block-end: var(--space-xs);
+  .content {
+    padding-block: var(--space-s) var(--space-control);
   }
 
   .desktopControl {
@@ -263,5 +226,40 @@
 
   .mobileControl {
     display: none;
+  }
+}
+
+/* The tabs share their row with "Fortryd": see plan-drawing.module.css. */
+@container teacher-content (min-width: 64rem) {
+  .content {
+    --tab-row: 3.125rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Above the tabs, so nothing comes between them and the room. */
+  .saveNotice {
+    order: -1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .content {
+      --tab-row: 2.5rem;
+    }
+  }
+}
+
+/*
+ * The room is square, so it is the height that decides how large it gets. Everything above it shares one
+ * row, and the page is no wider than the room and a good panel, so nothing stands empty.
+ */
+@container teacher-content (min-width: 80rem) {
+  .content {
+    --tall: calc(
+      100svh - var(--desk-toolbar) - 1px - var(--tab-row) - 2 * var(--space-s) -
+        var(--space-control)
+    );
+    inline-size: min(100%, max(70rem, var(--tall) + 30rem));
+    padding-inline: var(--space-l);
   }
 }

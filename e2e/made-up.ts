@@ -106,6 +106,11 @@ export const crowdedClass = () =>
     ),
   );
 
+export const withClassName = (address: string, name: string): Promise<void> =>
+  inDatabase(async (sql) => {
+    await sql`update classes set name = ${name} where id = ${Number(address.split("/").at(-1))}`;
+  });
+
 /** Gives the students of a class the longest names that are common, so the drawing is tried hard. */
 export function withLongNames(address: string): Promise<void> {
   const long = [

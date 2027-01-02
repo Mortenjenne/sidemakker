@@ -14,6 +14,7 @@ export const daTeacher = {
   foldClasses: "Fold klasselisten sammen",
   noStudents: "Der er ingen elever i klassen endnu.",
   logOut: "Log ud",
+  loggedInAs: "Logget ind som",
   classMenu: (name: string) => `Mere om ${name}`,
   deletion: {
     start: "Slet klassen",

@@ -5,11 +5,11 @@ import { teacherTexts } from "../../../../../texts/teacher";
 import { SeatDrawing } from "../../../../_components/seat-drawing";
 import type { Arranging } from "../_lib/use-arranging";
 import { useFits } from "../_lib/use-fits";
+import { Metres } from "./metres";
 import { RoomFigure } from "./room-figure";
 import { Seat } from "./seat";
 
 const texts = teacherTexts.moving;
-const metres = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 2 });
 
 export type TableWithNames = PlannerData["tables"][number] & {
   names: readonly [string | null, string | null];
@@ -38,9 +38,9 @@ export function PlanDrawing(props: Props) {
     <RoomFigure
       room={room}
       title={teacherTexts.title}
-      // They share a place, so the room never moves on the screen. It names nobody, because the class
-      // may be watching.
-      line={isBroken ? teacherTexts.breaksRules : texts.scale(sizeOf(room))}
+      isTitleHidden
+      // It names nobody, because the class may be watching.
+      line={isBroken ? teacherTexts.breaksRules : null}
       isWrong={isBroken}
       onUndo={onUndo}
       help={texts.steer}
@@ -50,17 +50,7 @@ export function PlanDrawing(props: Props) {
         "data-fits": fits,
         "data-whole": isWhole,
       }}
-      button={
-        !fits && (
-          <button
-            type="button"
-            className="press workspace-action secondary"
-            onClick={() => setWhole(!isWhole)}
-          >
-            {isWhole ? texts.largerNames : texts.wholeRoom}
-          </button>
-        )
-      }
+      button={!fits && <HowMuch isWhole={isWhole} onChange={setWhole} />}
     >
       <SeatDrawing
         {...{ room, tables, scroller }}
@@ -72,10 +62,22 @@ export function PlanDrawing(props: Props) {
             onStop={() => setVisited(place)}
           />
         )}
-      />
+      >
+        <Metres room={room} />
+      </SeatDrawing>
     </RoomFigure>
   );
 }
 
-const sizeOf = ({ width, depth }: PlannerData["room"]) =>
-  `${metres.format(width / 100)} × ${metres.format(depth / 100)} m`;
+type HowMuchProps = { isWhole: boolean; onChange: (isWhole: boolean) => void };
+
+/** Between the whole room, and names that are large enough to read. */
+const HowMuch = ({ isWhole, onChange }: HowMuchProps) => (
+  <button
+    type="button"
+    className="press workspace-action secondary"
+    onClick={() => onChange(!isWhole)}
+  >
+    {isWhole ? texts.largerNames : texts.wholeRoom}
+  </button>
+);

@@ -11,13 +11,13 @@ import { Planner } from "./_components/planner";
 
 /** The seating plan of one class. */
 export default async function PlanPage({ params }: PageProps<"/teacher/classes/[classId]">) {
-  const { teacherId, folded } = await visit();
+  const { teacherId, who, folded } = await visit();
   const classId = await classIdIn(params);
   const loaded = await inTime(loadPlanner(database(), teacherId, classId)).catch(openingFailed);
   if (!loaded) notFound();
   const { classes, ...planner } = loaded;
   return (
-    <ClassDesk classes={classes} active={activeClass(classes, classId)} folded={folded}>
+    <ClassDesk classes={classes} active={activeClass(classes, classId)} who={who} folded={folded}>
       <style>{seatDrawingStyles}</style>
       <Planner key={planner.classId} page={randomUUID()} address={appAddress()} {...planner} />
     </ClassDesk>
