@@ -96,7 +96,7 @@ They start fresh and don't see each other's findings. The first two are the `two
 What runs is in `.github/workflows` and in `pnpm check`. New checks are added together with the first feature they can test.
 
 - **Every commit, in seconds:** formatting, lint, types, which parts may know each other, everything the student page is made of, tests, and a search for passwords, keys and private words. `.private-words` never leaves the user's computer, so neither the cloud nor GitHub can search for those words. Nothing searches the text of issues.
-- **Pull request, at most 5 minutes, blocks main:** the same, and tests against a real Postgres, a build, journeys in Chrome in phone and computer size, a rehearsal of going live, going back and restoring a backup, CodeQL, and a check of new packages. The journeys are split over three machines. Slower tests move to the night.
+- **Pull request, at most 5 minutes, blocks main:** the same, and tests against a real Postgres, a build, journeys in Chrome in phone and computer size, a rehearsal of going live, going back and restoring a backup, CodeQL, and a check of new packages. The journeys are split over three machines and the rehearsal over two. Slower tests move to the night.
 - **The privacy test:** the teacher's rules are not in the student page or in the show's data.
 - **The size test:** the student page stays under its size limit, and so will the show.
 - **The speed test:** each screen is opened with 2 students and with 30, and must use the same number of database queries.
