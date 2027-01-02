@@ -91,6 +91,12 @@ export function jumpOf(i: number) {
   };
 }
 
+/** What happens when everyone is down, in seconds after the last one landed. */
+export const ENDING = { cheer: 0.4, drawing: 6.2, over: 14 };
+
+/** With only one or two, everything is seen close by. */
+export const isWholeClass = (jumps: readonly Jump[]) => jumps.length > 2;
+
 /** When the last one has landed. */
 export const endOf = (jumps: readonly Jump[]) => Math.max(...jumps.map(({ land }) => land));
 

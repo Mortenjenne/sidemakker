@@ -1,7 +1,7 @@
 // Everyone who jumps, the plane they jump from, and their names.
 import * as THREE from "three";
 import { ease } from "../movement/curves";
-import { canopyOver, endOf, jumpOf, momentOf } from "../movement/jump";
+import { ENDING, canopyOver, endOf, jumpOf, momentOf } from "../movement/jump";
 import { TIMES, planeAt } from "../movement/plane-path";
 import { nameTags } from "../name-tags";
 import { buildPlane } from "../plane/plane";
@@ -33,7 +33,7 @@ export function classInTheAir(model: THREE.Object3D, names: readonly string[], r
       plane.group.visible = t < 26;
       plane.set(ease(t, ...TIMES.door), ease(t, ...TIMES.lamp), t);
       for (const jump of jumps) {
-        const now = momentOf(jump, t, end + 0.4);
+        const now = momentOf(jump, t, end + ENDING.cheer);
         const over = now.canopy > 0 ? canopyOver(now) : AWAY;
         crowd.place(jump.i, now.position, now.turn, now.body);
         parachutes.place(jump.i, over, now.canopyTurn ?? now.turn, now.canopy);

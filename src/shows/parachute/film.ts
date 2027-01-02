@@ -8,6 +8,7 @@ import { filesAt } from "./files";
 import type { At } from "./look/shapes";
 import { picturesAreHere } from "./look/surface";
 import { direct } from "./movement/camera";
+import { ENDING } from "./movement/jump";
 import { classInTheAir } from "./people/class-in-the-air";
 import { playerOf, type Ended } from "./player";
 import { buildRoom } from "./room/room";
@@ -73,7 +74,7 @@ function setUp({ model, map }: Files, { names }: Plan, choices: Required<Choices
     stage.draw();
     choices.onWords(wordsAt(t, jumpers.jumps, names));
   }
-  return { stage, drawAt, length: jumpers.end + 14 };
+  return { stage, drawAt, length: jumpers.end + ENDING.over };
 }
 
 export type Film = ReturnType<typeof openFilm>;
@@ -94,10 +95,8 @@ export function openFilm(files: Files, plan: Plan, { level = "middle", ...choice
       isClosed ? "stopped" : player.play(part),
     skip: player.skip,
     /** Waits for the photographs, and draws a little of everything once. Then it plays smoothly. */
-    async getReady(part?: Parameters<typeof player.getReady>[0]): Promise<Ended> {
-      await picturesAreHere();
-      return isClosed ? "stopped" : player.getReady(part);
-    },
+    getReady: async (part?: Parameters<typeof player.getReady>[0]): Promise<Ended> =>
+      isClosed ? "stopped" : player.getReady(part, picturesAreHere()),
     /** How much was drawn in the last picture. */
     drawn: () => stage.renderer.info.render,
     /** Stops it for good, and gives the computer everything back. */

@@ -69,6 +69,7 @@ function wallOf(house: House, side: Side, walls: Pile) {
     i,
   } = side;
   const long = lengthOf(side);
+  // The two houses 34 metres away are drawn without windows, as they were in the tryout.
   const bays = long > 1.9 && far !== 34 ? Math.max(1, Math.round(long / 2.7)) : 0;
   const wall = (low: number, high: number, colour: THREE.Color, from: number, to: number) =>
     walls.quad([x, low, z], [x, high, z], [nx, high, nz], [nx, low, nz], colour, [

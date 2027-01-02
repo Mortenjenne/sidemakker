@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { canvasOf, worn } from "./look/canvas";
 import { ease } from "./movement/curves";
-import type { Jump } from "./movement/jump";
+import { ENDING, isWholeClass, type Jump } from "./movement/jump";
 
 function tagOf(name: string) {
   const { canvas, draw } = canvasOf(512, 112);
@@ -38,12 +38,13 @@ export function nameTags(names: readonly string[], jumps: readonly Jump[], end: 
       // Not while the camera looks at the board from behind.
       const isBehind = t > end + 1.7 && t < end + 5.6;
       // When the room becomes a drawing, the names lie down next to each other.
-      const flat = ease(t, end + 6.2, end + 9.2);
+      const flat = ease(t, end + ENDING.drawing, end + 9.2);
       for (const [i, { tag, material }] of tags.entries()) {
         const { land, seat } = jumps[i]!;
         // Seen close by, the big name at the bottom is enough until the end.
-        const shown =
-          jumps.length > 2 ? ease(t, land + 0.1, land + 0.5) : ease(t, end + 6.2, end + 7);
+        const shown = isWholeClass(jumps)
+          ? ease(t, land + 0.1, land + 0.5)
+          : ease(t, end + ENDING.drawing, end + 7);
         tag.visible = shown > 0 && !isBehind;
         material.opacity = shown;
         tag.position.set(

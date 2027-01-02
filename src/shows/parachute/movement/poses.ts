@@ -42,7 +42,6 @@ const STAND: Body = {
   legR: [0, 0.04],
   kneeL: 0.05,
   kneeR: 0.05,
-  /** How far the toes point down, both, and then each. */
   foot: 0,
   footL: 0,
   footR: 0,

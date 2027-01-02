@@ -52,15 +52,19 @@ test.each(["page", "layout", "error", "not-found"])(
 
 test("no page fetches anything from a show", () => {
   const starts = readdirSync(join(src, "app"), { recursive: true, encoding: "utf8" }).filter(
-    (file) => /(^|[\\/])(page|route|layout|error|not-found)\.tsx?$/.test(file),
+    (file) =>
+      /(^|[\\/])(page|route|layout|template|loading|default|error|global-error|not-found)\.tsx?$/.test(
+        file,
+      ),
   );
   expect(starts.length).toBeGreaterThan(10);
   for (const start of starts) {
     const files = everythingBehind(join(src, "app", start));
-    expect(
-      files.filter((file) => file.startsWith("shows/")),
-      start,
-    ).toEqual([]);
+    // Also the address of a show's file, a worker, or three.js by itself.
+    const isShow = (file: string) =>
+      file.startsWith("shows/") ||
+      /\bshows\/|["'`]three\b/.test(readFileSync(join(src, file), "utf8"));
+    expect(files.filter(isShow), start).toEqual([]);
   }
 });
 

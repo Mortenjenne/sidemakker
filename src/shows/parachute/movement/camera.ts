@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { V, ease } from "./curves";
 import { inwards } from "./glide";
-import { momentOf, type Jump } from "./jump";
+import { ENDING, isWholeClass, momentOf, type Jump } from "./jump";
 import { planeAt } from "./plane-path";
 
 const between = (a: THREE.Vector3, b: THREE.Vector3, s: number) => a.clone().lerp(b, s);
@@ -140,7 +140,7 @@ export function direct(
   jumps: readonly Jump[],
   end: number,
 ) {
-  const wide = jumps.length > 2;
+  const wide = isWholeClass(jumps);
   const [lead, last] = [jumps[0]!, jumps.at(-1)!];
   const down = lead.land - 4.6;
   const who = placeOf(lead, Math.min(t, lead.land));
@@ -155,7 +155,7 @@ export function direct(
     now = blend(now, close, ease(t, end + 0.6, end + 2.8));
   }
   // At the end the room becomes the drawing that it came from.
-  const up = ease(t, end + 6.2, end + 9.6);
+  const up = ease(t, end + ENDING.drawing, end + 9.6);
   now = blend(now, view(V(0, 13.2, 0.02), V(0, 0, 0), 50), up);
 
   camera.position.copy(now.from);

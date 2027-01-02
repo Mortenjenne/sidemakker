@@ -26,7 +26,6 @@ export function way([p0, v0]: Passing, [p1, v1]: Passing, seconds: number, t: nu
 }
 
 /** Turned so the head points along `head` and the face along `face`. */
-/** Turned so the head points along `head` and the face along `face`. */
 export function facing(head: THREE.Vector3, face: THREE.Vector3) {
   const up = head.clone().normalize();
   const side = up.clone().cross(face).normalize();

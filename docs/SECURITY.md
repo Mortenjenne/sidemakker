@@ -21,7 +21,8 @@ What we protect: the names and seats of 13-16-year-olds, the teacher's rules (th
 
 - No passwords, keys or server details in the code. They live only on the server and in GitHub's secret settings.
 - No real names or class codes, not even in old commits or screenshots.
-- The school's name, its map and the app's address are settings on the server, never in the code.
+- The school's name and the app's address are settings on the server, never in the code.
+- **The show's map and its model of the school are in the repository,** because the students should see their real school. The user approved it on 2027-01-02. Someone who knows the area could recognise the place from them, so nothing beside them may name it.
 - The first prototype shows the real school, so it stays on the user's own computer.
 
 ## Who can see what

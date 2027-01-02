@@ -102,6 +102,36 @@ test("getting ready draws moments from all of it, and ends where the film begins
   expect(drawn).toEqual([...Array.from({ length: 24 }, (_, i) => i), 0]);
 });
 
+test("getting ready waits for the photographs, and can be skipped or stopped meanwhile", async () => {
+  const { player, next, drawn, waiting } = film(23);
+  const { promise: photographs, resolve } = Promise.withResolvers<void>();
+  const skipped = player.getReady({}, photographs);
+  next(16);
+  expect(drawn).toEqual([]);
+  player.skip();
+  expect(await skipped).toBe("skipped");
+  const stopped = player.getReady({}, photographs);
+  player.stop();
+  expect(await stopped).toBe("stopped");
+
+  const ready = player.getReady({}, photographs);
+  resolve();
+  await photographs;
+  expect(drawn).toEqual([23]);
+  while (waiting.size > 0) next(16);
+  expect(await ready).toBe("ended");
+  expect(drawn.slice(1)).toEqual([...Array.from({ length: 24 }, (_, i) => i), 0]);
+});
+
+test("a photograph that is missing is told, also when nothing has been drawn", async () => {
+  const { player, next, waiting } = film();
+  const ready = player.getReady({}, Promise.reject(new Error("no bricks")));
+  await Promise.resolve();
+  next(16);
+  await expect(ready).rejects.toThrow("no bricks");
+  expect(waiting.size).toBe(0);
+});
+
 const broken = () => {
   throw new Error("no graphics card");
 };

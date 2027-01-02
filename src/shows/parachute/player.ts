@@ -76,11 +76,20 @@ export function playerOf(drawAt: (t: number) => void, length: number, clock = sc
 
     /**
      * Draws moments from all of it. The first time something is seen, the computer has to get it ready,
-     * and the film would stand still meanwhile.
+     * and the film would stand still meanwhile. It begins when `photographs` are here, and can be
+     * skipped or stopped while it waits for them.
      */
-    getReady({ from = 0, until = length }: Part = {}) {
+    getReady({ from = 0, until = length }: Part = {}, photographs?: Promise<unknown>) {
       let i = 0;
+      let isWaiting = photographs !== undefined;
+      let problem: { error: unknown } | null = null;
+      photographs?.then(
+        () => (isWaiting = false),
+        (error: unknown) => (problem = { error }),
+      );
       return run(() => {
+        if (problem) throw problem.error;
+        if (isWaiting) return false;
         const isLast = i === MOMENTS;
         drawAt(isLast ? from : from + ((until - from) * i) / (MOMENTS - 1));
         i++;

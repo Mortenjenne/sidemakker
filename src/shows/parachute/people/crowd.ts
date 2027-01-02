@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Bend, Body } from "../movement/poses";
-import { gear } from "./helmet";
+import { gear } from "./gear";
 import { suitOf } from "./suit";
 
 type Side = "L" | "R";

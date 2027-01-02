@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 // Written down from the tryout, before its code was moved here.
 import before from "./before-the-move.json";
 import { direct } from "./camera";
-import { endOf, jumpOf, momentOf, type Moment } from "./jump";
+import { ENDING, endOf, jumpOf, momentOf, type Moment } from "./jump";
 import { seatOf } from "./seats";
 
 const classOf = (count: number) => Array.from({ length: count }, (_, i) => jumpOf(i));
@@ -20,13 +20,15 @@ test.each(Object.entries(before))("everything is where it was in the tryout: %s"
   const view = [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, inside];
   then.camera.forEach((number, n) => expect(view[n], `camera ${n}`).toBeCloseTo(number, 4));
   for (const [who, numbers] of Object.entries(then.people)) {
-    const moment = momentOf(jumps[Number(who)]!, t, endOf(jumps) + 0.4);
+    const moment = momentOf(jumps[Number(who)]!, t, endOf(jumps) + ENDING.cheer);
     const { position, turn, canopy } = moment;
     const now = [...position.toArray(), ...turn.toArray(), canopy, ...joints(moment)];
     expect(now.length).toBe(numbers.length);
     numbers.forEach((number, n) => expect(now[n], `jumper ${who}, ${n}`).toBeCloseTo(number, 4));
   }
 });
+
+const canopyTurnOf = ({ turn, canopyTurn = turn }: Moment) => canopyTurn;
 
 // The show is played with 60 pictures a second.
 const STEP = 1 / 60;
@@ -37,7 +39,7 @@ const STEP = 1 / 60;
  */
 function* picturesOf<T>(end: number, at: (t: number) => T, placeOf: (one: T) => THREE.Vector3) {
   let [older, last] = [at(0), at(STEP)];
-  for (let t = 2 * STEP; t < end + 14; t += STEP) {
+  for (let t = 2 * STEP; t < end + ENDING.over; t += STEP) {
     const now = at(t);
     const expected = placeOf(last).clone().multiplyScalar(2).sub(placeOf(older));
     yield { t, now, last, off: placeOf(now).distanceTo(expected) };
@@ -56,8 +58,12 @@ test("no student jumps from one place or turn to another between two pictures", 
     );
     for (const { t, now, last, off } of moments) {
       const where = `jumper ${jump.i} at ${t.toFixed(2)}`;
-      expect(off, where).toBeLessThan(0.12);
-      expect(now.turn.angleTo(last.turn), where).toBeLessThan(0.15);
+      // Everything is slow from a little before the landing, so even a small jump would be seen.
+      const isSlow = t > jump.land - 3;
+      expect(off, where).toBeLessThan(isSlow ? 0.01 : 0.12);
+      expect(now.turn.angleTo(last.turn), where).toBeLessThan(isSlow ? 0.02 : 0.15);
+      if (now.canopy > 0 && last.canopy > 0)
+        expect(canopyTurnOf(now).angleTo(canopyTurnOf(last)), where).toBeLessThan(0.05);
       expect(Math.abs(now.canopy - last.canopy), where).toBeLessThan(0.05);
       const were = joints(last);
       const most = Math.max(...joints(now).map((joint, n) => Math.abs(joint - were[n]!)));
@@ -85,7 +91,7 @@ test("everyone ends in a chair of their own, facing the board", () => {
   const jumps = classOf(24);
   const end = endOf(jumps);
   const taken = jumps.map((jump) => {
-    const { position, turn, canopy } = momentOf(jump, end + 14, end);
+    const { position, turn, canopy } = momentOf(jump, end + ENDING.over, end);
     const seat = seatOf(jump.i);
     expect(Math.hypot(position.x - seat.x, position.z - seat.z)).toBeLessThan(0.001);
     expect(new THREE.Vector3(0, 0, 1).applyQuaternion(turn).z).toBeCloseTo(-1, 5);
