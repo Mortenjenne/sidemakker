@@ -57,6 +57,7 @@ Where things go:
 Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) under `/teacher/api`.
 
 - **When two people change the same plan at once,** the last one to save wins.
+- **Whether the students see the newest plan is found by comparing the plans,** never the times, because a server's clock can be set back. `src/server/student-copy.ts` makes the copy for publishing and for comparing. So when the copy gets a new field, such as a table's angle, every published plan counts as an old one until it is published again, unless the field is left out where it changes nothing. `saved_at` and `published_at` are only kept for the version before.
 - **Every change is safe to send twice,** so the teacher can try again after a lost answer. A new class code is asked for by naming the old one. If that is gone already, the answer is the code that the class has.
 - **A plan is one row per class, saved in one statement,** which refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
 - **The server checks the rules too,** because the page can be older than a rule. It only checks what chance made, since the teacher may break a rule by hand. So the page sends the last randomized plan along with the seats, until the server has said yes to it. The plan that is already saved may break a newer rule, and can be saved and published as it is.

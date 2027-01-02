@@ -130,6 +130,14 @@ test("students see the old plan until it is published again, and the page says s
   await tab(page, "Elever");
   await expect(newName(page)).toBeEditable();
   await expect(notice).toHaveCount(0);
+  // A removal that is undone leaves nothing to publish.
+  await button(page, "Fjern Bo").click();
+  await expect(notice).toBeVisible();
+  await button(page, "Fortryd").click();
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+  await expect(newName(page)).toBeEditable();
+  await expect(notice).toHaveCount(0);
   await button(page, "Ret Bo").click();
   await page.getByLabel("Nyt navn til Bo").fill("Birk");
   await page.keyboard.press("Enter");

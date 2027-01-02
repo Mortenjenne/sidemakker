@@ -3,6 +3,7 @@ import { newClassCode } from "./class-code";
 import { lockClass } from "./classes";
 import type { TeacherId } from "./login";
 import { saveDraft, type NewPlan } from "./planner";
+import { studentCopy } from "./student-copy";
 
 /**
  * Saves the plan and makes the copy that the students see, both or neither. Gives the class's code,
@@ -21,21 +22,9 @@ export async function publish(
       limit 1`;
     if (leftOut) return null;
     if (!(await saveDraft(tx, teacherId, plan))) return null;
-    // Only names, tables, seats and the room are copied. Nothing else may be added here.
     const [row] = await tx<{ code: string }[]>`
       insert into published (class_id, code, published_at, plan)
-      select classes.id, ${newClassCode()}, clock_timestamp(), jsonb_build_object(
-        'room', jsonb_build_object('width', rooms.width, 'depth', rooms.depth),
-        'tables', (
-          select jsonb_agg(
-            jsonb_build_object('x', spot->'x', 'y', spot->'y', 'names', jsonb_build_array(
-              (select name from students where id = drafts.seats[place * 2 - 1]),
-              (select name from students where id = drafts.seats[place * 2])
-            )) order by place
-          )
-          from jsonb_array_elements(rooms.tables) with ordinality as all_tables (spot, place)
-        )
-      )
+      select classes.id, ${newClassCode()}, clock_timestamp(), ${studentCopy(tx)}
       from classes
       join rooms on rooms.id = classes.room_id
       join drafts on drafts.class_id = classes.id
