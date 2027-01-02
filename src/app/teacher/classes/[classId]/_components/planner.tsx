@@ -86,7 +86,7 @@ export function Planner({ page, address, ...data }: Props) {
         <SolveRules
           students={data.students}
           rules={rules}
-          locked={plan.lockedSeats}
+          lockedSeats={plan.lockedSeats}
           onUnlock={() => plan.change({ type: "unlock everyone" })}
           seat={isSeated ? teacherTexts.again : teacherTexts.seat}
           onSeat={seatEveryone}

@@ -117,7 +117,8 @@ export function removeStudent(
 
 /**
  * Undoes a removal. Everyone else stays where they are, so a seat that is taken by now is not given
- * back, and then the lock on it isn't either. Neither are rules about someone who has left, or who has another partner now. Saying it twice changes nothing more.
+ * back, and then the lock on it isn't either. Neither are rules about someone who has left, or who
+ * has another partner now. Saying it twice changes nothing more.
  */
 export function restoreStudent(
   sql: Sql,

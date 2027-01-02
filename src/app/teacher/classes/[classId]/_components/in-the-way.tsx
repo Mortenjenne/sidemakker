@@ -12,14 +12,14 @@ type Props = Pick<RuleListProps, "nameOf" | "onRemove"> & {
   group: Rules | null;
   classSize: number;
   /** How many are locked, when the rules could be followed without that. */
-  locked?: number;
+  lockedCount?: number;
   heading?: ReactNode;
   /** What to say when nothing is in the way. */
   children?: ReactNode;
 };
 
 /** Why the rules can't all be followed, and the ones to choose between. */
-export function InTheWay({ group, classSize, locked = 0, heading, children, ...list }: Props) {
+export function InTheWay({ group, classSize, lockedCount = 0, heading, children, ...list }: Props) {
   const rules = group ? listByStudent(group) : [];
   const [first, ...rest] = rules;
   const inAll = first?.pair.find((id) => rest.every(({ pair }) => pair.includes(id)));
@@ -32,8 +32,8 @@ export function InTheWay({ group, classSize, locked = 0, heading, children, ...l
             {heading}
             {inAll && rest.length > 0 && <p>{texts.inAll(list.nameOf(inAll))}</p>}
             <p>
-              {locked > 0
-                ? texts.whyLocked(rules.length, locked)
+              {lockedCount > 0
+                ? texts.whyLocked(rules.length, lockedCount)
                 : texts.why(rules.length, classSize)}
             </p>
           </>

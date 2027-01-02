@@ -56,8 +56,7 @@ export function usePlan(data: PlannerData, page: string) {
     /** Saves the plan as well, but that says nothing about one that is newer, or has other locks. */
     publishPlan: async () => {
       const answer = await publishPlan(inOrder(plan));
-      const isPublished = answer !== null && answer !== "no answer";
-      if (isPublished && newestPlan.current === plan) isSavedAlready();
+      if (wasPublished(answer) && newestPlan.current === plan) isSavedAlready();
       return answer;
     },
     saveAgain: () => void savePlan(inOrder(plan)),
@@ -100,6 +99,9 @@ function useOrder(classId: number, page: string) {
   return { inOrder, wasAccepted, ...savingPlans };
 }
 
+/** The answer is the class's code when it went well. */
+const wasPublished = (answer: string | null) => answer !== null && answer !== "no answer";
+
 function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void) {
   const [publishing, setPublishing] = useState(false);
   const blockNavigation = useContext(BlockClassNavigation);
@@ -112,7 +114,7 @@ function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void)
     setPublishing(true);
     try {
       const answer = await askServer<string>(PUBLISH_PLAN, sent);
-      if (answer !== null && answer !== "no answer") wasAccepted(sent);
+      if (wasPublished(answer)) wasAccepted(sent);
       return answer;
     } finally {
       setPublishing(false);

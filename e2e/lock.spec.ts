@@ -123,6 +123,32 @@ test("when the locks are in the way I am told, and can unlock everyone", async (
   await saved(page);
 });
 
+test("the locks are only blamed when the rules can be followed without them", async ({ page }) => {
+  await smallClass(page, ["Alma", "Bo", "Clara", "Dagny"]);
+  const before = await plan(page);
+  const first = before.findIndex((name) => name !== "");
+  const [one, mate] = [before[first]!, before[first + 1]!];
+  const [other, last] = before.filter((name) => name && name !== one && name !== mate);
+  await lock(page, first);
+  await lock(page, first + 1);
+  await saved(page);
+  // One may sit with nobody, and that is wrong whoever is locked.
+  for (const name of [mate, other!, last!]) await newRule(page, "apart", [one, name]);
+  await again(page).click();
+  await button(page, "Se hvorfor").click();
+  await button(page, "Vis reglerne").click();
+  const rules = dialog(page).getByRole("listitem");
+  await expect(rules).toHaveCount(3);
+  await expect(dialog(page)).not.toContainText("låst");
+  await expect(button(page, "Lås alle op")).toHaveCount(0);
+
+  await rules.filter({ hasText: other! }).getByRole("button").click();
+  await expect(dialog(page)).toContainText("de 2 låste elever");
+  await expect(rules).toHaveCount(1);
+  await button(page, "Lås alle op").click();
+  await expect(dialog(page)).toContainText("Nu kan reglerne følges");
+});
+
 test("when everyone is locked nothing happens, and I am told why", async ({ page }) => {
   await smallClass(page, ["Alma", "Bo"]);
   const before = await plan(page);

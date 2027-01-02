@@ -1,4 +1,4 @@
-import { arrange } from "./arrange";
+import { arrange, tableOf } from "./arrange";
 import { KINDS, type Pair, type Rules, type StudentId } from "./pairs";
 
 /**
@@ -13,8 +13,8 @@ export function explain(
   locked: ReadonlyMap<StudentId, number> = new Map(),
 ): Rules | null {
   // Too few seats is another problem, and the plan tells about it.
-  const tablesInUse = [...locked.values()].map((seat) => Math.floor(seat / 2) + 1);
-  const tables = Math.max(Math.ceil(students.length / 2), ...tablesInUse);
+  const upToLocked = [...locked.values()].map((seat) => tableOf(seat) + 1);
+  const tables = Math.max(Math.ceil(students.length / 2), ...upToLocked);
   const canFollow = (some: Rules) => arrange({ students, tables, rules: some, locked }).ok;
   if (canFollow(rules)) return null;
 

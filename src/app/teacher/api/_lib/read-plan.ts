@@ -7,7 +7,8 @@ const Seats = v.pipe(v.array(v.nullable(Id)), v.maxLength(200));
 const Plan = v.object({
   classId: Whole,
   seats: Seats,
-  locked: v.pipe(v.array(Id), v.maxLength(MOST_STUDENTS)),
+  // A page that was opened before there were locks doesn't send any, and its plan must not be lost.
+  locked: v.optional(v.pipe(v.array(Id), v.maxLength(MOST_STUDENTS)), []),
   randomized: v.nullable(Seats),
   turn: v.object({
     page: Id,

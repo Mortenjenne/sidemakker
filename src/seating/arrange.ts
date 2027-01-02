@@ -66,7 +66,7 @@ function checkLocks({ students, tables, locked }: Task) {
   }
 }
 
-const tableOf = (seat: number) => Math.floor(seat / 2);
+export const tableOf = (seat: number) => Math.floor(seat / 2);
 const seatBeside = (seat: number) => seat ^ 1;
 
 function findChoices(task: Task, students: readonly StudentId[]): Choices {

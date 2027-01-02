@@ -93,12 +93,13 @@ export async function loadPlanner(
   // A plan that was saved just as a student was removed can still have them in a seat.
   const here = new Set(students.map(({ id }) => id));
   const seats = (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null));
+  const locked = draft?.locked ?? [];
   return {
     ...people,
     room: { width, depth },
     tables,
     seats,
-    locked: seats.filter((id) => id !== null && draft!.locked.includes(id)) as StudentId[],
+    locked: seats.filter((id) => id !== null).filter((id) => locked.includes(id)),
     published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
   };
 }
@@ -119,9 +120,10 @@ export type NewPlan = {
 /**
  * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
  * and to a plan with someone from another class, the same student twice, a lock on someone without a
- * seat or another number of seats than the room has. And to one that arrives after a newer one from the same page, and to a new one
- * where chance broke a rule: the page that sent it was opened before the rule was made. The plan that
- * was there before the rule may stay, and the teacher may break a rule by hand.
+ * seat or another number of seats than the room has. And to one that arrives after a newer one from
+ * the same page, and to a new one where chance broke a rule: the page that sent it was opened before
+ * the rule was made. The plan that was there before the rule may stay, and the teacher may break a
+ * rule by hand.
  */
 export async function saveDraft(
   sql: ISql,

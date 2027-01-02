@@ -23,6 +23,11 @@ test("reads a plan", async () => {
   expect(await readPlan(request(JSON.stringify(byChance)))).toEqual(byChance);
 });
 
+test("a page from before there were locks can still save its plan", async () => {
+  const { locked: _, ...old } = plan;
+  expect(await readPlan(request(JSON.stringify(old)))).toEqual({ ...plan, locked: [] });
+});
+
 test("reads the largest plan there can be, also right after it was randomized", async () => {
   const seats = Array(200).fill(id);
   const largest = { ...plan, seats, locked: Array(100).fill(id), randomized: seats };
@@ -37,7 +42,6 @@ test("says no to anything else, however odd it is", async () => {
     { ...plan, classId: 0 },
     { ...plan, seats: ["Alma"] },
     { ...plan, seats: Array(201).fill(null) },
-    { ...plan, locked: undefined },
     { ...plan, locked: [null] },
     { ...plan, locked: ["Alma"] },
     { ...plan, locked: Array(101).fill(id) },

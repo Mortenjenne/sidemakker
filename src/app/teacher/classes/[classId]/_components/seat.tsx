@@ -19,7 +19,7 @@ type Props = {
 export function Seat({ place, name, seats, arranging, isStop, onStop }: Props) {
   const { chosen, lifted, pressSeat, isLocked } = arranging;
   const student = seats[place] ?? undefined;
-  const isKept = student !== undefined && isLocked(student);
+  const isLockedHere = student !== undefined && isLocked(student);
   const sitsHere = (other?: string | null) => student !== undefined && student === other;
   const isChosen = sitsHere(chosen);
   return (
@@ -34,14 +34,14 @@ export function Seat({ place, name, seats, arranging, isStop, onStop }: Props) {
       data-target={mark(lifted?.over === place && student !== lifted.student)}
       aria-pressed={student ? isChosen : undefined}
       aria-label={name ? undefined : teacherTexts.moving.free}
-      aria-description={isKept ? teacherTexts.moving.locked : undefined}
+      aria-description={isLockedHere ? teacherTexts.moving.locked : undefined}
       aria-disabled={mark(!student && chosen === null)}
       tabIndex={isStop ? 0 : -1}
       onFocus={onStop}
       onClick={() => pressSeat(place)}
     >
       {name && <NameOnTable name={name} />}
-      {isKept && <Padlock />}
+      {isLockedHere && <Padlock />}
     </button>
   );
 }
