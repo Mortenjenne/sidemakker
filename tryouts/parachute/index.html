@@ -5,7 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Faldskærmshoppet</title>
     <script type="importmap">
-      { "imports": { "three": "/three/three.module.js", "three/addons/": "/addons/" } }
+      {
+        "imports": {
+          "three": "/three/three.module.js",
+          "three/addons/": "/addons/",
+          "film": "/film/film"
+        }
+      }
     </script>
     <style>
       * {
@@ -21,9 +27,12 @@
           1.0625rem/1.5 system-ui,
           sans-serif;
       }
-      #stage canvas {
+      #stage {
         position: fixed;
         inset: 0;
+      }
+      #stage canvas {
+        display: block;
         width: 100%;
         height: 100%;
       }
