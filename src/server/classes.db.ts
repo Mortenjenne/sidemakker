@@ -138,11 +138,16 @@ async function fullClass(name: string, names: string[]) {
   const classId = await create(owner, name, names);
   if (classId === "taken") throw new Error("The name was free");
   const { students: made } = (await loadPlanner(sql, owner, classId))!;
-  const [one, other] = made.map(({ id }) => id).toSorted();
+  // The first two share a table in the plan, so the rule has to be that they must.
+  const [one, other] = made
+    .slice(0, 2)
+    .map(({ id }) => id)
+    .toSorted();
   await sql`
-    insert into rules (class_id, one, other, kind) values (${classId}, ${one!}, ${other!}, 'apart')`;
+    insert into rules (class_id, one, other, kind) values (${classId}, ${one!}, ${other!}, 'together')`;
   const plan = planFor(classId, made);
-  const code = (await publish(sql, owner, plan))!;
+  const code = await publish(sql, owner, plan);
+  if (code === null) throw new Error("The plan follows the rule");
   return { classId, plan, code, words: [name, code, ...names, ...made.map(({ id }) => id)] };
 }
 
