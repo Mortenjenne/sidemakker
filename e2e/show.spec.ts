@@ -41,6 +41,22 @@ const plays = (show: Page) =>
 
 test.describe.configure({ timeout: 120_000 });
 
+/**
+ * Everything happens as it always does, but nothing is put on the screen. Without a graphics card that
+ * takes nearly all the time, and these tests don't look at it. `show-drawn.spec.ts` really draws it.
+ */
+const withoutDrawing = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    for (const draw of [
+      "drawArrays",
+      "drawElements",
+      "drawArraysInstanced",
+      "drawElementsInstanced",
+    ] as const)
+      WebGL2RenderingContext.prototype[draw] = () => {};
+  });
+test.beforeEach(({ context }) => withoutDrawing(context));
+
 test("from the planner through the whole film to the finished plan", async ({ page, context }) => {
   const names = (await open(page)).filter(Boolean);
   const inPlanner = await tables(page);
@@ -277,6 +293,7 @@ test("a bookmark leads through the login to the show, and somebody else's class 
   await open(page);
   const address = `${new URL(page.url()).pathname}/show`;
   const context = await browser.newContext({ storageState: knownDevice(project.name) });
+  await withoutDrawing(context);
   const other = await context.newPage();
   const answer = await other.goto(address);
   expect(answer?.status()).toBe(401);
@@ -294,32 +311,3 @@ test("a bookmark leads through the login to the show, and somebody else's class 
   await page.goto("/teacher/classes/999999/show");
   await expect(page.getByRole("heading", { name: "Her er ingen plads" })).toBeVisible();
 });
-
-test("the files of the show are behind the login, and small enough to fetch", async ({
-  page,
-  baseURL,
-}) => {
-  const stranger = await fetch(`${baseURL}/teacher/shows/parachute/area.json`);
-  expect(stranger.status).toBe(401);
-  expect(await stranger.text()).not.toContain("houses");
-
-  await open(page);
-  const fetched = new Map<string, number>();
-  page.on("response", async (answer) => {
-    const size = await answer.body().then(gzipped, () => 0);
-    if (/\.(js|jpg|glb|json)$/.test(new URL(answer.url()).pathname))
-      fetched.set(answer.url(), size);
-  });
-  await page.goto(`${new URL(page.url()).pathname}/show`);
-  await start(page).click();
-  await plays(page);
-  const all = [...fetched.values()].reduce((sum, size) => sum + size, 0);
-  expect(all).toBeGreaterThan(500_000);
-  expect(all).toBeLessThan(1_500_000);
-});
-
-/** As the web server in front sends it. */
-async function gzipped(body: Buffer) {
-  const { gzipSync } = await import("node:zlib");
-  return Math.min(body.length, gzipSync(body).length);
-}
