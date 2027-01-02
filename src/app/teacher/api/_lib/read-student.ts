@@ -12,6 +12,7 @@ const Restored = v.object({
   classId: Whole,
   student: v.object({ id: Id, name: StudentName }),
   place: v.nullable(Whole),
+  isLocked: v.boolean(),
   apart: Mates,
   // There is only one seat beside someone.
   together: v.pipe(v.array(Id), v.maxLength(1)),

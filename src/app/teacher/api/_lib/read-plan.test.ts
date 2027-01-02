@@ -2,7 +2,13 @@ import { expect, test } from "vitest";
 import { readPlan } from "./read-plan";
 
 const id = "11111111-1111-4111-8111-111111111111";
-const plan = { classId: 1, seats: [id, null], randomized: null, turn: { page: id, number: 1 } };
+const plan = {
+  classId: 1,
+  seats: [id, null],
+  locked: [id],
+  randomized: null,
+  turn: { page: id, number: 1 },
+};
 
 const request = (body: string, type = "application/json") =>
   new Request("http://localhost/teacher/api/save-plan", {
@@ -19,7 +25,7 @@ test("reads a plan", async () => {
 
 test("reads the largest plan there can be, also right after it was randomized", async () => {
   const seats = Array(200).fill(id);
-  const largest = { ...plan, seats, randomized: seats };
+  const largest = { ...plan, seats, locked: Array(100).fill(id), randomized: seats };
   expect(await readPlan(request(JSON.stringify(largest)))).toEqual(largest);
 });
 
@@ -31,6 +37,10 @@ test("says no to anything else, however odd it is", async () => {
     { ...plan, classId: 0 },
     { ...plan, seats: ["Alma"] },
     { ...plan, seats: Array(201).fill(null) },
+    { ...plan, locked: undefined },
+    { ...plan, locked: [null] },
+    { ...plan, locked: ["Alma"] },
+    { ...plan, locked: Array(101).fill(id) },
     { ...plan, randomized: undefined },
     { ...plan, randomized: ["Alma"] },
     { ...plan, turn: undefined },

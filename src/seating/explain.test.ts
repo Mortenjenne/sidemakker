@@ -103,3 +103,25 @@ test("a class of 30 with many rules is explained in less than half a second", ()
     expect(performance.now() - start).toBeLessThan(500);
   }
 });
+
+test("locks can be what makes a rule impossible, and then only the rules they touch are shown", () => {
+  const rules: Rules = {
+    apart: [
+      ["s0", "s1"],
+      ["s2", "s3"],
+    ],
+    together: [["s4", "s5"]],
+  };
+  expect(explain(names(6), rules)).toBe(null);
+  const neighbours = new Map([
+    ["s0", 8],
+    ["s1", 9],
+  ]);
+  expect(explain(names(6), rules, neighbours)).toEqual({ apart: [["s0", "s1"]], together: [] });
+  const split = new Map([
+    ["s4", 0],
+    ["s5", 2],
+  ]);
+  expect(explain(names(6), rules, split)).toEqual({ apart: [], together: [["s4", "s5"]] });
+  expect(explain(names(6), rules, new Map([["s4", 11]]))).toBe(null);
+});

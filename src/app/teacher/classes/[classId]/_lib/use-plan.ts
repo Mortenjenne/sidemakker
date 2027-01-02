@@ -1,23 +1,23 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { arrange } from "../../../../../seating/arrange";
+import { arrange, type Arrangement } from "../../../../../seating/arrange";
 import { neighbours } from "../../../../../seating/pairs";
 import type { NewPlan, PlannerData, Seats } from "../../../../../server/planner";
 import { PUBLISH_PLAN, SAVE_PLAN } from "../../../_lib/addresses";
 import { askServer } from "../../../_lib/ask-server";
 import { BlockClassNavigation } from "../../../_lib/class-navigation";
 import { BY_HAND, EVERYONE, glide } from "./glide";
-import { type Change, changePlan, openPlan, type Plan } from "./plan";
+import { type Change, changePlan, lockedSeats, openPlan, type Plan } from "./plan";
 import type { Problem } from "./tell-problem";
 import { useSaving, type Saving } from "./use-saving";
 
 /** The plan on the screen, what the teacher can do to it, and how saving it goes. */
 export function usePlan(data: PlannerData, page: string) {
-  const { classId, students, rules, tables } = data;
-  const [atFirst] = useState(() => openPlan(data.seats, tables.length));
+  const { classId, tables } = data;
+  const [atFirst] = useState(() => openPlan(data.seats, data.locked, tables.length));
   const [plan, setPlan] = useState(atFirst);
   const [presses, setPresses] = useState(0);
   const { inOrder, wasAccepted, saving, savePlan, isSavedAlready } = useOrder(classId, page);
-  const newestSeats = useRef(plan.seats);
+  const newestPlan = useRef(plan);
 
   const publishPlan = usePlanPublishing(saving, wasAccepted);
 
@@ -31,18 +31,13 @@ export function usePlan(data: PlannerData, page: string) {
     const moved = next.seats.filter((student, seat) => student !== plan.seats[seat]);
     glide(show, moved.length > 2 ? EVERYONE : BY_HAND);
     if (next === plan) return;
-    newestSeats.current = next.seats;
+    newestPlan.current = next;
     void savePlan(inOrder(next));
   }
 
   /** Gives the reason when it can't be done. Then nobody is moved. */
   function seatEveryone(): Problem | null {
-    const result = arrange({
-      students: students.map(({ id }) => id),
-      tables: tables.length,
-      rules,
-      previous: neighbours(plan.seats),
-    });
+    const result = randomize(plan, data);
     if (!result.ok) return result;
     setPresses(presses + 1);
     change({ type: "seat everyone", seats: result.seats });
@@ -51,18 +46,35 @@ export function usePlan(data: PlannerData, page: string) {
 
   return {
     seats: plan.seats,
+    locked: plan.locked,
+    lockedSeats: lockedSeats(plan),
     canUndo: plan.before !== null,
     change,
     presses,
     saving,
     seatEveryone,
-    publishPlan: () => publishPlan(inOrder(plan)),
-    saveAgain: () => void savePlan(inOrder(plan)),
-    /** Publishing saves the plan as well, but says nothing about a newer one. */
-    wasPublished: (seats: Seats) => {
-      if (seats === newestSeats.current) isSavedAlready();
+    /** Saves the plan as well, but that says nothing about one that is newer, or has other locks. */
+    publishPlan: async () => {
+      const answer = await publishPlan(inOrder(plan));
+      const isPublished = answer !== null && answer !== "no answer";
+      if (isPublished && newestPlan.current === plan) isSavedAlready();
+      return answer;
     },
+    saveAgain: () => void savePlan(inOrder(plan)),
   };
+}
+
+/** Gives everyone who isn't locked a seat by chance. */
+function randomize(plan: Plan, { students, rules, tables }: PlannerData): Arrangement | Problem {
+  const result = arrange({
+    students: students.map(({ id }) => id),
+    tables: tables.length,
+    rules,
+    previous: neighbours(plan.seats),
+    locked: lockedSeats(plan),
+  });
+  const isEveryoneLocked = students.length > 0 && plan.locked.length === students.length;
+  return result.ok && isEveryoneLocked ? { ok: false, reason: "locked" } : result;
 }
 
 /** Saves the plans of this page in order, and remembers what the server has said yes to. */
@@ -71,9 +83,10 @@ function useOrder(classId: number, page: string) {
   const [accepted] = useState(() => new WeakSet<Seats>());
 
   /** The plan as it is sent, with its place in the order. */
-  const inOrder = ({ seats, randomized }: Plan): NewPlan => ({
+  const inOrder = ({ seats, locked, randomized }: Plan): NewPlan => ({
     classId,
     seats,
+    locked: [...locked],
     randomized: randomized && !accepted.has(randomized) ? randomized : null,
     turn: { page, number: ++saves.current },
   });

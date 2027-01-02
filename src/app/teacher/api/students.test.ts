@@ -34,6 +34,7 @@ const back = {
   classId: 1,
   student: { id: studentId, name: "Bo" },
   place: 3,
+  isLocked: true,
   apart: [mate],
   together: [],
 };
@@ -88,6 +89,7 @@ test("nothing is done with what makes no sense", async () => {
     [remove, { ...gone, classId: "1" }] as const,
     [restore, { ...back, place: 0 }] as const,
     [restore, { ...back, place: 1.5 }] as const,
+    [restore, { ...back, isLocked: "yes" }] as const,
     [restore, { ...back, apart: Array(101).fill(mate) }] as const,
     [restore, { ...back, together: [mate, studentId] }] as const,
   ];

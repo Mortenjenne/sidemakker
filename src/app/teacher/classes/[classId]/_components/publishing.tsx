@@ -17,8 +17,6 @@ type Props = {
   publishPlan: () => Promise<string | null>;
   /** What the students could see when the page was opened. */
   published: PlannerData["published"];
-  /** Publishing saves the plan as well. */
-  onPublished: (seats: Seats) => void;
 };
 
 /** How it went the last time, and with which plan. It says nothing about a newer one. */
@@ -26,7 +24,7 @@ type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknow
 type Went = Attempt["went"] | "not tried";
 
 function usePublication(props: Props) {
-  const { classId, seats, publishPlan, published, onPublished } = props;
+  const { classId, seats, publishPlan, published } = props;
   const [code, setCode] = useState(published?.code ?? null);
   const newCode = useNewCode(classId, code, setCode);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
@@ -62,7 +60,6 @@ function usePublication(props: Props) {
       setAttempt({ seats, went: "well" });
       setVisible(seats);
     });
-    onPublished(seats);
     toast.success(teacherTexts.publishSuccess, { id: "publication" });
     // The button is gone now, and the keyboard needs somewhere to be.
     if (hadFocus) link.current?.focus();

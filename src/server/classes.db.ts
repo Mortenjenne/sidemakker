@@ -130,6 +130,7 @@ async function rowsAbout(classId: number, words: string[]): Promise<Record<strin
 const planFor = (classId: number, seated: { id: string }[]) => ({
   classId,
   seats: Array.from({ length: 24 }, (_, i) => seated[i]?.id ?? null),
+  locked: [],
   randomized: null,
   turn: { page: randomUUID(), number: 1 },
 });

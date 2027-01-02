@@ -17,6 +17,8 @@ export type PlannerData = {
   tables: Spot[];
   /** Empty when the class has no plan yet. */
   seats: Seats;
+  /** Those who keep their seat when the rest are randomized. All of them have one. */
+  locked: StudentId[];
   /** Null until the class has a published plan. */
   published: { code: string; isNewest: boolean } | null;
 };
@@ -79,8 +81,8 @@ export async function loadPlanner(
     sql<{ width: number; depth: number; tables: Spot[] }[]>`
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${chosen})`,
-    sql<{ seats: Seats; code: string | null; isNewest: boolean }[]>`
-      select seats, code, published_at >= saved_at as "isNewest"
+    sql<{ seats: Seats; locked: StudentId[]; code: string | null; isNewest: boolean }[]>`
+      select seats, locked, code, published_at >= saved_at as "isNewest"
       from drafts left join published using (class_id)
       where class_id = ${chosen}`,
   ]);
@@ -90,11 +92,13 @@ export async function loadPlanner(
   const { width, depth, tables } = room;
   // A plan that was saved just as a student was removed can still have them in a seat.
   const here = new Set(students.map(({ id }) => id));
+  const seats = (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null));
   return {
     ...people,
     room: { width, depth },
     tables,
-    seats: (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null)),
+    seats,
+    locked: seats.filter((id) => id !== null && draft!.locked.includes(id)) as StudentId[],
     published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
   };
 }
@@ -102,6 +106,7 @@ export async function loadPlanner(
 export type NewPlan = {
   classId: number;
   seats: Seats;
+  locked: StudentId[];
   /**
    * The plan that chance made and the teacher then may have changed by hand. Null when the server has
    * said yes to it already, or when chance had no part in it. Only this one has to follow the rules.
@@ -113,19 +118,19 @@ export type NewPlan = {
 
 /**
  * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
- * and to a plan with someone from another class, the same student twice or another number of seats
- * than the room has. And to one that arrives after a newer one from the same page, and to a new one
+ * and to a plan with someone from another class, the same student twice, a lock on someone without a
+ * seat or another number of seats than the room has. And to one that arrives after a newer one from the same page, and to a new one
  * where chance broke a rule: the page that sent it was opened before the rule was made. The plan that
  * was there before the rule may stay, and the teacher may break a rule by hand.
  */
 export async function saveDraft(
   sql: ISql,
   teacherId: TeacherId,
-  { classId, seats, randomized, turn }: NewPlan,
+  { classId, seats, locked, randomized, turn }: NewPlan,
 ): Promise<boolean> {
   const saved = await sql`
-    insert into drafts (class_id, seats, page, number)
-    select classes.id, ${seats}::uuid[], ${turn.page}::uuid, ${turn.number}
+    insert into drafts (class_id, seats, locked, page, number)
+    select classes.id, ${seats}::uuid[], ${locked}::uuid[], ${turn.page}::uuid, ${turn.number}
     from classes join rooms on rooms.id = classes.room_id
     where classes.id = ${classId} and classes.teacher_id = ${teacherId}
       and jsonb_array_length(rooms.tables) * 2 = ${seats.length}
@@ -133,6 +138,7 @@ export async function saveDraft(
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
+      and ${locked}::uuid[] <@ ${seats}::uuid[]
       and (
         ${randomized}::uuid[] is null
         or exists (
@@ -148,8 +154,9 @@ export async function saveDraft(
         )
       )
     on conflict (class_id) do update set
-      seats = excluded.seats, page = excluded.page, number = excluded.number,
-      -- The same plan once more is not a newer plan than the one that is published.
+      seats = excluded.seats, locked = excluded.locked,
+      page = excluded.page, number = excluded.number,
+      -- The same plan once more, or with other locks, is not a newer plan than the one that is published.
       saved_at = case
         when drafts.seats = excluded.seats then drafts.saved_at else clock_timestamp() end
       where drafts.page <> excluded.page or drafts.number < excluded.number

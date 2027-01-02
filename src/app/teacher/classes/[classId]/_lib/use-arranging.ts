@@ -16,7 +16,8 @@ export type Arranging = ReturnType<typeof useArranging>;
 export function useArranging(plan: ReturnType<typeof usePlan>, students: Student[]) {
   const area = useRef<HTMLElement>(null);
   const nameOf = (wanted: StudentId | null) => students.find(({ id }) => id === wanted)?.name ?? "";
-  const { chosen, choose, cancel, forget, news, tell } = useChosen(nameOf);
+  const choosing = useChosen(nameOf);
+  const { chosen, choose, cancel, forget, news, tell } = choosing;
   const { lifted, flying, stopDrag } = useDrag(area, {
     onDrop: (student, seat, putDown) => {
       const isBack = seat === null || plan.seats[seat] === student;
@@ -40,9 +41,7 @@ export function useArranging(plan: ReturnType<typeof usePlan>, students: Student
       putDown();
       forget();
     });
-    if (isSwap) return tell(texts.swapped(nameOf(student), nameOf(other)));
-    const moved = texts.moved(nameOf(student), Math.floor(seat / 2) + 1);
-    tell(other === null ? moved : `${moved} ${texts.waits(nameOf(other))}`);
+    tell(newsOfMove(nameOf(student), nameOf(other), seat, isSwap));
   }
 
   /** A seat, or the name on it. */
@@ -70,5 +69,32 @@ export function useArranging(plan: ReturnType<typeof usePlan>, students: Student
   useUndoKey(undo);
 
   const buttons = { pressSeat, pressWaiting, cancel, takeOff, undo };
-  return { area, chosen, lifted, flying, news, nameOf, stopDrag, ...buttons };
+  const locks = locking(plan, choosing, nameOf);
+  return { area, chosen, lifted, flying, news, nameOf, stopDrag, ...locks, ...buttons };
+}
+
+/** `other` is whoever sat there, or an empty text. */
+function newsOfMove(name: string, other: string, seat: number, isSwap: boolean): string {
+  if (isSwap) return texts.swapped(name, other);
+  const moved = texts.moved(name, Math.floor(seat / 2) + 1);
+  return other ? `${moved} ${texts.waits(other)}` : moved;
+}
+
+/** Who is locked, and the button that locks or unlocks the one who is chosen. */
+function locking(
+  { locked, change }: ReturnType<typeof usePlan>,
+  { chosen, forget, tell }: ReturnType<typeof useChosen>,
+  nameOf: (student: StudentId) => string,
+) {
+  const isLocked = (student: StudentId) => locked.includes(student);
+
+  /** Nobody is chosen afterwards, or the next name that is pressed would swap with this one. */
+  function toggleLock() {
+    if (chosen === null) return;
+    const wasLocked = isLocked(chosen);
+    change({ type: wasLocked ? "unlock" : "lock", student: chosen }, forget);
+    tell(wasLocked ? texts.isUnlocked(nameOf(chosen)) : texts.isLocked(nameOf(chosen)));
+  }
+
+  return { isLocked, toggleLock };
 }

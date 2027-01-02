@@ -4,6 +4,7 @@ import { withRulesOf } from "./removed";
 const gone = (id: string, apart: string[] = [], together: string[] = []) => ({
   student: { id, name: id },
   place: null,
+  isLocked: false,
   apart,
   together,
 });

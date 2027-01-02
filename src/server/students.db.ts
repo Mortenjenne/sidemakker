@@ -25,9 +25,10 @@ afterAll(() => sql.end());
 
 const NAMES = ["Alma", "Bo", "Clara", "Emma K", "Emma S"];
 let number = 0;
-const plan = (classId: number, seats: Seats) => ({
+const plan = (classId: number, seats: Seats, locked: string[] = []) => ({
   classId,
   seats,
+  locked,
   randomized: null,
   turn: { page: randomUUID(), number: ++number },
 });
@@ -123,12 +124,41 @@ test("undo moves nobody: when the seat is taken, the student waits for another",
   expect(after.rules.together).toEqual([]);
 });
 
+test("a lock goes with the student, and the undo brings it back together with the seat", async () => {
+  const { classId, id, seats } = await newClass();
+  await saveDraft(sql, me, plan(classId, seats, [id("Bo"), id("Clara")]));
+  const removed = (await removeStudent(sql, me, { classId, studentId: id("Bo") }))!;
+  expect(removed.isLocked).toBe(true);
+  expect((await look(classId)).locked).toEqual([id("Clara")]);
+  for (let i = 0; i < 2; i++) {
+    expect(await restoreStudent(sql, me, { classId, ...removed })).toBe(true);
+    expect((await look(classId)).locked).toEqual([id("Bo"), id("Clara")]);
+  }
+  const alma = (await removeStudent(sql, me, { classId, studentId: id("Alma") }))!;
+  await restoreStudent(sql, me, { classId, ...alma });
+  expect((await look(classId)).locked).toEqual([id("Bo"), id("Clara")]);
+});
+
+test("when a locked student's seat is taken before the undo, the student waits without a lock", async () => {
+  const { classId, id, seats } = await newClass();
+  await saveDraft(sql, me, plan(classId, seats, [id("Bo")]));
+  const removed = (await removeStudent(sql, me, { classId, studentId: id("Bo") }))!;
+  const taken = without(seats, id("Bo"));
+  [taken[0], taken[1]] = [null, taken[0]!];
+  await saveDraft(sql, me, plan(classId, taken, [id("Clara")]));
+  expect(await restoreStudent(sql, me, { classId, ...removed })).toBe(true);
+  expect((await look(classId)).seats).toEqual(taken);
+  const [draft] = await sql`select locked from drafts where class_id = ${classId}`;
+  expect(draft?.["locked"]).toEqual([id("Clara")]);
+});
+
 test("undo can't bring in anything from another class", async () => {
   const { classId, id, seats } = await newClass();
   const other = await newClass();
   const stranger = {
     student: { id: other.id("Bo"), name: "Birk" },
     place: 10,
+    isLocked: true,
     apart: [id("Alma")],
     together: [],
   };
@@ -142,6 +172,7 @@ test("undo can't bring in anything from another class", async () => {
   const after = await look(classId);
   expect(after.rules.apart).toEqual([]);
   expect(after.seats).toEqual(seats);
+  expect(after.locked).toEqual([]);
 });
 
 test("a name that is in the class already is refused, also for undo and for two at once", async () => {
@@ -262,7 +293,13 @@ test("a colleague can't change my class, and neither can a student of another cl
   const { classId, id } = await withRules();
   const other = await newClass();
   const before = await look(classId);
-  const removed = { student: { id: randomUUID(), name: "Liv" }, place: 9, apart: [], together: [] };
+  const removed = {
+    student: { id: randomUUID(), name: "Liv" },
+    place: 9,
+    isLocked: false,
+    apart: [],
+    together: [],
+  };
   expect(await addStudent(sql, colleague, { classId, name: "Liv" })).toBe(null);
   expect(await renameStudent(sql, colleague, { classId, studentId: id("Bo"), name: "Liv" })).toBe(
     null,
