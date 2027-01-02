@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly
+  # One for each branch, so trying a branch never takes the place of the night on main.
+  group: nightly-${{ github.ref }}
 
 jobs:
   tests:

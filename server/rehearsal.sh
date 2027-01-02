@@ -43,6 +43,11 @@ build_bad_change() {
   printf 'FROM %s\nUSER root\nRUN echo "select * from missing;" > db/migrations/999-bad.sql\nUSER node\n' "$NAME:$B" |
     docker build --quiet --tag "$NAME:$BAD_CHANGE" - >/dev/null
 }
+# Makes the teacher's account, or gives it a new password.
+set_password() { docker exec -i "$NAME" node scripts/teacher.mjs; }
+email=laerer@example.com
+# A made-up key. The phone is connected anew with each password, so the same code can be used again.
+phone=MADEUPMADEUPMADEUPMADEUPMADEUPMA
 in_db() { docker exec -i "$NAME-db" psql -U postgres -v ON_ERROR_STOP=1 -qtA "$@"; }
 
 step "A server with a database, another app and another program"
@@ -117,10 +122,6 @@ if [ "$part" != staying-live ]; then
   [[ $(running) == *"$A"* ]] || fail "version A isn't live"
 
   step "The teacher gets an account from the command, a new device needs a code, and a new password logs it out"
-  set_password() { docker exec -i "$NAME" node scripts/teacher.mjs; }
-  email=laerer@example.com
-  # A made-up key. The phone is connected anew with each password, so the same code can be used again.
-  phone=MADEUPMADEUPMADEUPMADEUPMADEUPMA
   send() {
     curl --silent --output /dev/null --max-time 10 --cookie "$work/cookies" --cookie-jar "$work/cookies" \
       --header "Origin: http://$RANGE.10:3000" "${@:2}" "http://$RANGE.10:3000/teacher/$1"
@@ -195,8 +196,9 @@ if [ "$part" != staying-live ]; then
   must_fail server/deploy.sh "$BAD_CHANGE"
   [ "$(docker inspect --format '{{.State.StartedAt}}' "$NAME")" = "$started" ] || fail "the running version was restarted"
 else
-  step "Version A is live already"
+  step "Version A is live already, with a teacher, so that the backup below has an account in it"
   server/deploy.sh "$A"
+  set_password <<<"$email"$'\n'"den første made-up sætning"$'\n'"$phone"
   build_bad_change
 fi
 
@@ -278,7 +280,8 @@ sleep 1
 server/check.sh "$B"
 
 step "The newest backup can be opened again, and is unreadable without the key"
-count() { in_db -d "$1" -c 'select (select count(*) from students), (select count(*) from rules), (select count(*) from migrations)'; }
+count() { in_db -d "$1" -c 'select (select count(*) from students), (select count(*) from rules), (select count(*) from teacher), (select count(*) from migrations)'; }
+[ "$(in_db -d sidemakker -c 'select count(*) from teacher')" = 1 ] || fail "there is no account to restore"
 server/backup.sh
 in_db -c 'create database restored' >/dev/null
 server/open-backup.sh | docker exec -i "$NAME-db" pg_restore -U postgres -d restored
