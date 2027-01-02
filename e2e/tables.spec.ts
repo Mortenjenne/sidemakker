@@ -67,7 +67,7 @@ test.describe("with a finger", () => {
     const to = { x: from.x - 50, y: from.y + 38 };
     const lifted = page.locator("[data-lifted]");
     await finger.down(from);
-    await expect(lifted).toHaveText("5");
+    await expect(lifted).toHaveAttribute("data-table", "5");
     await finger.move(from, to);
     await finger.down(to, { x: 30, y: 200 });
     await expect(lifted).toHaveCount(0);
@@ -75,7 +75,7 @@ test.describe("with a finger", () => {
     expectSpots(await spots(page), before);
 
     await finger.down(from);
-    await expect(lifted).toHaveText("5");
+    await expect(lifted).toHaveAttribute("data-table", "5");
     await finger.move(from, to);
     const isSaved = movesSaved(page);
     await finger.up();

@@ -15,6 +15,7 @@
 }
 
 .top {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 2;
@@ -32,7 +33,51 @@
   transition: box-shadow var(--motion-quick) ease;
 }
 
-/* The chairs. Free, because nobody is moved here. */
+/* Too small to be read on a phone, where the names of the chosen table are by the arrows. */
+.name {
+  display: none;
+}
+
+@container (min-width: 26.5rem) {
+  .top[data-named] {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    padding-inline: 5%;
+  }
+
+  .top[data-named] .name {
+    display: block;
+    justify-self: start;
+  }
+
+  .top[data-named] .name + .name {
+    justify-self: end;
+  }
+
+  .name b {
+    display: block;
+    font-size: min(
+      var(--largest-name, 1.25rem),
+      var(--width) * 0.19,
+      var(--width) * 0.9 / max(var(--letters), 1)
+    );
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  /* Between the chairs, as in the plan. */
+  .top[data-named] .number {
+    position: absolute;
+    inset: calc(100% + 3px) 0 auto;
+    color: var(--quiet);
+    font-size: 0.75rem;
+    letter-spacing: normal;
+    line-height: 1.5;
+    text-align: center;
+  }
+}
+
+/* The chairs. */
 .table i {
   position: absolute;
   inset: 64% auto auto 9%;
@@ -40,6 +85,11 @@
   block-size: 15%;
   border-radius: 3px 3px 7px 7px;
   box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.table i[data-taken] {
+  background: var(--brand);
+  box-shadow: inset 0 -1px rgb(23 27 32 / 24%);
 }
 
 .table i:last-child {
@@ -68,6 +118,18 @@
   cursor: grabbing;
 }
 
+/* It clicks into place beside another table. */
+@media not (prefers-reduced-motion: reduce) {
+  .table[data-snapped] {
+    transition: translate 110ms var(--ease-out);
+  }
+}
+
+/* The name of a student in the air is faint at the table. Here the names are in the air too. */
+.table.table[data-lifted] b {
+  opacity: 1;
+}
+
 .table[data-lifted] .top {
   background: var(--wall);
   box-shadow: var(--lifted-name);
@@ -79,4 +141,30 @@
   border-radius: 4px;
   background: var(--navigation-selected);
   box-shadow: inset 0 0 0 2px var(--navigation);
+}
+
+/* One frame around tables that stand together. */
+.edge,
+.inside {
+  aspect-ratio: 120 / 105;
+}
+
+.edge {
+  border-radius: 2px;
+  box-shadow: 0 0 0 4px var(--navigation);
+}
+
+.inside {
+  background: var(--navigation-selected);
+}
+
+/* As long as from one table to the other, and never thinner than it can be seen. */
+.line {
+  position: absolute;
+  inset-block-start: var(--y);
+  inset-inline-start: var(--x);
+  inline-size: max(2px, var(--wide));
+  block-size: max(2px, var(--deep));
+  background: var(--navigation);
+  translate: -50% -50%;
 }

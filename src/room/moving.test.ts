@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { dropSpot, type Direction, isSameRoom, moveTable, stepSpot } from "./moving";
+import {
+  dropSpot,
+  type Direction,
+  heldSpot,
+  isSameRoom,
+  moveTable,
+  stepSpot,
+  tablesBeside,
+  tablesInLine,
+} from "./moving";
 import { insideRoom, nearestFree, overlaps } from "./placing";
 import type { Spot } from "./room";
 
@@ -38,12 +47,26 @@ test("a table that is dropped close to another stands right against it, and in l
     { x: 303, y: 307 },
   ];
   // Beside it on both sides, behind it and in front of it.
-  expect(dropSpot(two, 1, { x: 440, y: 320 }, room)).toEqual({ x: 423, y: 307 });
-  expect(dropSpot(two, 1, { x: 170, y: 295 }, room)).toEqual({ x: 183, y: 307 });
-  expect(dropSpot(two, 1, { x: 310, y: 425 }, room)).toEqual({ x: 303, y: 412 });
-  expect(dropSpot(two, 1, { x: 290, y: 190 }, room)).toEqual({ x: 303, y: 202 });
+  expect(dropSpot(two, 1, { x: 431, y: 320 }, room)).toEqual({ x: 423, y: 307 });
+  expect(dropSpot(two, 1, { x: 175, y: 295 }, room)).toEqual({ x: 183, y: 307 });
+  expect(dropSpot(two, 1, { x: 310, y: 420 }, room)).toEqual({ x: 303, y: 412 });
+  expect(dropSpot(two, 1, { x: 290, y: 194 }, room)).toEqual({ x: 303, y: 202 });
   // On top of it, mostly to the right.
   expect(dropSpot(two, 1, { x: 360, y: 315 }, room)).toEqual({ x: 423, y: 307 });
+});
+
+test("a little space between two tables stays as it is, and the table only comes in line", () => {
+  const two = [
+    { x: 600, y: 600 },
+    { x: 303, y: 307 },
+  ];
+  // 12 and 30 cm beside it, and 15 cm behind it.
+  expect(dropSpot(two, 1, { x: 435, y: 312 }, room)).toEqual({ x: 435, y: 307 });
+  expect(dropSpot(two, 1, { x: 153, y: 300 }, room)).toEqual({ x: 153, y: 307 });
+  expect(dropSpot(two, 1, { x: 309, y: 427 }, room)).toEqual({ x: 303, y: 427 });
+  expect(tablesInLine(two, 1, { x: 435, y: 307 })).toEqual([2]);
+  expect(tablesInLine(two, 1, { x: 423, y: 307 })).toEqual([]);
+  expect(tablesInLine(two, 1, { x: 435, y: 312 })).toEqual([]);
 });
 
 test("further away it stays where it is dropped, and it never snaps to a spot that is taken", () => {
@@ -51,10 +74,38 @@ test("further away it stays where it is dropped, and it never snaps to a spot th
     { x: 600, y: 600 },
     { x: 303, y: 307 },
   ];
-  expect(dropSpot(two, 1, { x: 470, y: 305 }, room)).toEqual({ x: 470, y: 305 });
+  expect(dropSpot(two, 1, { x: 470, y: 325 }, room)).toEqual({ x: 470, y: 325 });
+  expect(dropSpot(two, 1, { x: 560, y: 305 }, room)).toEqual({ x: 560, y: 305 });
   const three = [...two, { x: 423, y: 307 }];
   const spot = dropSpot(three, 1, { x: 400, y: 310 }, room)!;
   expect(moveTable(three, 1, spot, room)).not.toBe(null);
+});
+
+test("tables stand together when they touch and are in line, and not when they only are close", () => {
+  const tables = [
+    { x: 303, y: 307 },
+    { x: 423, y: 307 },
+    { x: 303, y: 412 },
+    { x: 183, y: 308 },
+    { x: 600, y: 600 },
+  ];
+  expect(tablesBeside(tables, 1, tables[0]!)).toEqual([2, 3]);
+  expect(tablesBeside(tables, 5, tables[4]!)).toEqual([]);
+  expect(tablesBeside(tables, 5, { x: 423, y: 412 })).toEqual([2, 3]);
+});
+
+test("a table in the air is pulled into place close to another, and follows the hand everywhere else", () => {
+  const two = [
+    { x: 600, y: 600 },
+    { x: 303, y: 307 },
+  ];
+  expect(heldSpot(two, 1, { x: 431, y: 320 }, { x: 423, y: 307 })).toEqual({ x: 423, y: 307 });
+  expect(heldSpot(two, 1, { x: 450, y: 312 }, { x: 450, y: 307 })).toEqual({ x: 450, y: 307 });
+  // Pulled away, on top of the other one, or near nothing.
+  expect(heldSpot(two, 1, { x: 470, y: 325 }, { x: 470, y: 325 })).toBe(null);
+  expect(heldSpot(two, 1, { x: 360, y: 315 }, { x: 423, y: 307 })).toBe(null);
+  expect(heldSpot(two, 1, { x: 55, y: 600 }, { x: 60, y: 600 })).toBe(null);
+  expect(heldSpot(two, 1, { x: 400, y: 400 }, null)).toBe(null);
 });
 
 test("dropped far outside the room, it still lands at the free spot that is nearest", () => {

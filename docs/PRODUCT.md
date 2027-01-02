@@ -152,7 +152,7 @@ Decided before tickets 31 to 35, on 2027-01-02:
 - **"Fortryd" is a button that stays by the plan.** It takes back the last change, a move or "Bland igen". One step, until the page is left.
 - **A lock only holds against "Bland igen".** A locked student who is moved or swapped by hand is locked to the new seat, and one who goes to the waiting list loses the lock.
 - **When tables stand close on a phone, the room is drawn wider than the screen and scrolls sideways,** for the teacher and the students, so the names can be read. All tables have the same size. The teacher has a button that shows the whole room.
-- **Tables are arranged in a mode of their own:** "Ret bordene", and "Færdig" to leave it. There they have their true size and large numbers, and no names.
+- **Tables are arranged in a mode of their own:** "Ret bordene", and "Færdig" to leave it. There they have their true size, and the names of the class that is open (the names were asked for by the user on 2027-01-02).
 - **A table keeps its number.** When one is removed there is a gap, and the next new table fills it.
 - **"Drej" turns a table 45 degrees clockwise.** If there is no space, it goes to the nearest free spot. While the table stays chosen, every turn starts from where it stood before the first one, so eight turns always bring it back.
 - **An arrow moves a table 10 cm,** and goes on while it is held down. It stops at a wall or another table. Only a table that is dropped looks for the nearest free spot.
@@ -175,15 +175,19 @@ Chosen by Claude while planning, for the user to judge:
 
 Asked for by the user while trying ticket 33, on 2027-01-02:
 
-- **A table that is dropped close to another snaps to it:** right against it and in line, because tables often stand in groups. An outline shows where the table lands while it is dragged. Nothing turns red, because tables can't end up on top of each other.
+- **A table that is dragged close to another is pulled into place,** right against it and in line, because tables often stand in groups. It can be seen before the table is dropped: it jumps into place, and one frame goes around the tables that will stand together.
+- **A little space between two tables can be made by dragging.** The gap stays as it is, and the table only comes in line with its neighbour. Thin lines show it.
+- **Nothing turns red,** because tables can't end up on top of each other.
 
 Chosen by Claude while building ticket 33, for the user to judge:
 
-- **"Close" is 25 cm.** For a small gap between two tables, the arrows move one of them out again.
+- **A gap of up to 10 cm closes, and a larger one stays.** For a smaller gap the arrows can move one of them out again.
+- **On a phone the tables show only their numbers,** because names would be too small to read there. The names of the chosen table are by the arrows.
+- **"Ret bordene" stays a mode of its own, and every move is saved at once.** In the plan, a drag moves a student. Ready-made setups, if they are built later, belong in the mode too.
 - **The last step of an arrow is shorter,** so a table can stand right against a wall or another table.
 - **Holding an arrow down is one move,** so "Fortryd" takes all of it back.
 - **A table that was dragged stays chosen,** so the arrows can take it the last bit.
-- **In "Ret bordene", "Fortryd" only takes back moves of tables,** because the students aren't on the screen. Afterwards it is about the last change, whatever it was.
+- **In "Ret bordene", "Fortryd" only takes back moves of tables,** because that is all that can be changed there. Afterwards it is about the last change, whatever it was.
 - **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand. So do moves made after it that weren't saved yet. If it happens while publishing, nothing is published until the teacher has seen the room.
 - **"Ret bordene" can't be opened while a plan is being published.**
 

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { dropSpot, isSameSpot } from "../../../../../room/moving";
+import { dropSpot, heldSpot, isSameSpot, tablesBeside } from "../../../../../room/moving";
 import type { Room, Spot } from "../../../../../room/room";
 import { watchDrags } from "./dragging";
 
@@ -26,6 +26,7 @@ export function useTableDrag(area: RefObject<HTMLElement | null>, room: Room, wo
 
   function putDown() {
     held.current?.element.style.removeProperty("translate");
+    held.current?.element.removeAttribute("data-snapped");
     held.current = null;
     setLifted(null);
   }
@@ -39,9 +40,11 @@ export function useTableDrag(area: RefObject<HTMLElement | null>, room: Room, wo
   const onFollow = useEffectEvent((x: number, y: number) => {
     if (!held.current) return;
     const { table } = held.current;
-    const at = follow(held.current, work.now()[table - 1]!, room, x, y);
+    const stands = work.now()[table - 1]!;
+    const { at, scale } = heldAt(held.current, stands, room, x, y);
     const landing = dropSpot(work.now(), table, at, room);
     held.current.landing = landing;
+    show(held.current, work.now(), at, scale);
     setLifted((before) =>
       before?.landing && landing && isSameSpot(before.landing, landing)
         ? before
@@ -73,14 +76,23 @@ export function useTableDrag(area: RefObject<HTMLElement | null>, room: Room, wo
   return { lifted, stopDrag: () => stop.current() };
 }
 
-/** Keeps the table under the pointer, and gives the spot it is above. */
-function follow(held: Held, stands: Spot, room: Room, x: number, y: number): Spot {
+/** The spot in the room that the table is held above. */
+function heldAt(held: Held, stands: Spot, room: Room, x: number, y: number) {
   const { point, scale } = pointIn(held.element.closest<HTMLElement>(".walls")!, room, x, y);
   held.grip ??= { x: point.x - stands.x, y: point.y - stands.y };
-  const at = { x: point.x - held.grip.x, y: point.y - held.grip.y };
-  // Without React, so it keeps up.
-  held.element.style.translate = `${(at.x - stands.x) * scale}px ${(at.y - stands.y) * scale}px`;
-  return at;
+  return { at: { x: point.x - held.grip.x, y: point.y - held.grip.y }, scale };
+}
+
+/** Keeps the table under the pointer, or where it is pulled to. Without React, so it keeps up. */
+function show({ element, table, landing }: Held, tables: readonly Spot[], at: Spot, scale: number) {
+  const pulledTo = heldSpot(tables, table, at, landing);
+  const { x, y } = pulledTo ?? at;
+  const stands = tables[table - 1]!;
+  element.style.translate = `${(x - stands.x) * scale}px ${(y - stands.y) * scale}px`;
+  const isTogether = pulledTo !== null && tablesBeside(tables, table, pulledTo).length > 0;
+  // A tiny tick in the finger, on the phones that can.
+  if (isTogether && !element.hasAttribute("data-snapped")) navigator.vibrate?.(8);
+  element.toggleAttribute("data-snapped", isTogether);
 }
 
 /** A point on the screen as a place in the room, and how many pixels a centimetre is. */

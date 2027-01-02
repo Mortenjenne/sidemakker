@@ -84,7 +84,7 @@ export function Planner({ page, address, ...data }: Props) {
         onKeyDown={(event) => mode.onKey(event) || steer(event)}
       >
         {mode.isOn ? (
-          <TablesDrawing {...{ mode, onUndo }} room={data.room} tables={standing.spots} />
+          <TablesDrawing {...{ tables, mode, onUndo }} room={data.room} />
         ) : (
           <PlanDrawing
             {...{ tables, arranging, onUndo }}
@@ -93,7 +93,7 @@ export function Planner({ page, address, ...data }: Props) {
             rules={rules.rules}
           />
         )}
-        {mode.isOn && <TablesPanel {...{ mode, standing }} />}
+        {mode.isOn && <TablesPanel {...{ tables, mode, standing }} />}
         <ClassPanel {...{ data, address, seating, tables, mode, onMoveTables }} />
         <p className={styles.news} aria-live="polite">
           <span key={news.count}>{news.text}</span>

@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { type Direction, isSameSpot, stepSpot } from "../../../../../room/moving";
+import { type Direction, isSameSpot, stepSpot, tablesBeside } from "../../../../../room/moving";
 import type { Room, Spot } from "../../../../../room/room";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { glideTables } from "./glide";
@@ -44,7 +44,7 @@ export function useTableMode(
     if (isBack || !standing.move(table, to, { also: putDown })) return glideTables(putDown);
     // So the arrows can take it the last bit.
     setChosen(table);
-    tell(texts.moved(table));
+    tell(texts.moved(table, tablesBeside(standing.now(), table, to)));
   }
 
   /** The button that was pressed is gone afterwards, and the keyboard needs somewhere to be. */
@@ -96,7 +96,11 @@ function useChosenTable(room: Room, standing: Tables, tell: (text: string) => vo
     const isMoved = to !== null && standing.move(chosen, to, { isMore });
     // Once is enough while an arrow is held down.
     if (!isMore || (!isMoved && !isStuck.current)) {
-      tell(isMoved ? texts.moved(chosen) : texts.blocked(chosen));
+      tell(
+        isMoved
+          ? texts.moved(chosen, tablesBeside(standing.now(), chosen, to))
+          : texts.blocked(chosen),
+      );
     }
     isStuck.current = !isMoved;
     return isMoved;

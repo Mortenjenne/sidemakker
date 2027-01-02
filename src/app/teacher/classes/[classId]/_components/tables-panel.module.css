@@ -14,6 +14,10 @@
 
 .name {
   grid-column: 1 / -1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
   line-height: 1.25rem;

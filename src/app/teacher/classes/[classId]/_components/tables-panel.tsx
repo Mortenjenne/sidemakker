@@ -8,17 +8,21 @@ import type { Tables } from "../_lib/use-tables";
 import bar from "./action-bar.module.css";
 import answer from "./answer.module.css";
 import planner from "./planner.module.css";
+import type { TableWithNames } from "./plan-drawing";
 import { SaveFailed } from "./save-failed";
 import styles from "./tables-panel.module.css";
 
 const texts = teacherTexts.tables;
 const DIRECTIONS: Direction[] = ["left", "up", "down", "right"];
 
+type Props = { tables: readonly TableWithNames[]; mode: TableMode; standing: Tables };
+
 /** Beside the drawing while the tables are moved: the arrows, and the way back to the students. */
-export function TablesPanel({ mode, standing }: { mode: TableMode; standing: Tables }) {
+export function TablesPanel({ tables, mode, standing }: Props) {
   const { chosen, step, closer, close } = mode;
   const { saving, isLast, saveWaiting } = standing;
   const name = chosen === null ? texts.choose : everyones.plan.table(chosen);
+  const names = chosen === null ? [] : tables[chosen - 1]!.names.filter((each) => each !== null);
   return (
     <div className={planner.class}>
       <p className={styles.how}>{texts.how}</p>
@@ -35,7 +39,7 @@ export function TablesPanel({ mode, standing }: { mode: TableMode; standing: Tab
         )}
       </div>
       <div className={`${bar.bar} ${styles.bar}`}>
-        <p className={styles.name}>{name}</p>
+        <p className={styles.name}>{[name, texts.names(names)].filter(Boolean).join(" · ")}</p>
         <div className={styles.arrows} role="group" aria-label={name}>
           {DIRECTIONS.map((direction) => (
             <Arrow
