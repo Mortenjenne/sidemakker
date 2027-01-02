@@ -13,6 +13,7 @@ const strokes = {
   rename: "M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4",
   remove: "M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5m4-5v5",
   more: "M4 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0m7 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0m7 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0",
+  next: "m9 6 6 6-6 6",
   logout: "M10 4H5v16h5m5-12 4 4-4 4m-6-4h10",
   undo: "M4 9h10a5.5 5.5 0 0 1 0 11H8M4 9l4.5-4.5M4 9l4.5 4.5",
   tables: "M3 5h8v5H3z M13 5h8v5h-8z M3 14h8v5H3z M13 14h8v5h-8z",

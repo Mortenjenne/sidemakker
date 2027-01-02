@@ -17,13 +17,13 @@ test("works with the keyboard alone, and the button stays where it is", async ({
   };
   await tabTo(page.getByRole("button", { name: "Klasser", exact: true }));
   if (!hasTouch) await page.keyboard.press("Enter");
+  await tabTo(page.getByRole("button", { name: "Mere om Copy" }));
   await tabTo(page.getByRole("button", { name: "Log ud" }));
   if (!hasTouch) {
     const links = page.getByRole("navigation", { name: "Klasser" }).getByRole("link");
     for (const link of await links.all()) await tabTo(link);
     await tabTo(page.getByRole("link", { name: "Ny klasse" }));
   }
-  await tabTo(page.getByRole("button", { name: "Mere om Copy" }));
   for (const name of ["Plan", "Elever", "Regler"])
     await tabTo(page.getByRole("link", { name, exact: true }));
   // All the names together are one stop.

@@ -8,8 +8,10 @@ import styles from "./plan-drawing.module.css";
 type Props = {
   room: Room;
   title: string;
-  /** The line under the title. It is read aloud when it changes. */
-  line: string;
+  /** True if it is clear without the title, so only a screen reader says it. */
+  isTitleHidden?: boolean;
+  /** The line under the title, if there is something to say. It is read aloud when it changes. */
+  line: string | null;
   /** True if the line is about something that is wrong. */
   isWrong?: boolean;
   /** Null when there is nothing to take back. The button stays, so nothing moves. */
@@ -25,13 +27,14 @@ type Props = {
 
 /** What is around the teacher's drawing of the room, for the students as well as for the tables. */
 export function RoomFigure(props: Props) {
-  const { room, title, line, isWrong = false, onUndo, help, state, children, button } = props;
+  const { room, title, isTitleHidden, line, isWrong = false, onUndo } = props;
+  const { help, state, children, button } = props;
   const marks = Object.fromEntries(Object.entries(state).map(([name, isOn]) => [name, mark(isOn)]));
   return (
     <figure className={styles.room}>
       <figcaption className={styles.caption}>
         <div>
-          <h2>{title}</h2>
+          <h2 className={isTitleHidden ? styles.heard : undefined}>{title}</h2>
           <p aria-live="polite" className={isWrong ? styles.broken : undefined}>
             {line}
           </p>

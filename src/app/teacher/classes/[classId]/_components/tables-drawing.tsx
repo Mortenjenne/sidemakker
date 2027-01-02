@@ -13,6 +13,7 @@ import { tableClass, NameOnTable, placeIn, Walls } from "../../../../_components
 import { nameShares } from "../../../../_lib/name-share";
 import { mark } from "../_lib/mark";
 import type { TableMode } from "../_lib/use-table-mode";
+import { Metres } from "./metres";
 import type { TableWithNames } from "./plan-drawing";
 import { RoomFigure } from "./room-figure";
 import styles from "./tables-drawing.module.css";
@@ -60,6 +61,7 @@ export function TablesDrawing({ room, tables, mode, onUndo, canMove }: Props) {
               onFocus={() => setVisited(i + 1)}
             />
           ))}
+          <Metres room={room} />
         </Walls>
       </div>
     </RoomFigure>

@@ -1,0 +1,73 @@
+/* One switch with three places, round at the ends as the buttons are. */
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-block-end: var(--space-m);
+  padding: 3px;
+  border-radius: var(--corner-button);
+  background: var(--button-quiet);
+}
+
+.tabs a {
+  flex: 1;
+  display: inline-flex;
+  gap: var(--space-s);
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-s);
+  border: 1px solid transparent;
+  border-radius: var(--corner-button);
+  color: var(--quiet);
+  font-size: var(--text-note);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  background: var(--wall);
+  box-shadow: 0 1px 3px rgb(20 28 40 / 14%);
+  color: var(--navigation);
+}
+
+/* At once, because the next page may take a moment. */
+.tabs a:not([aria-current]):active {
+  background: var(--button-quiet-down);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .tabs a:not([aria-current], :active):hover {
+    background: var(--button-quiet-over);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .tabs a[aria-current] {
+    border-color: var(--ink);
+  }
+}
+
+@container teacher-content (min-width: 56rem) {
+  .tabs {
+    inline-size: fit-content;
+    margin-block-end: var(--space-s);
+  }
+
+  /* Here the page is a list that scrolls, so there is space for some air. */
+  .tabs:not([data-tab="plan"]) {
+    margin-block-end: var(--space-m);
+  }
+
+  .tabs a {
+    padding-inline: var(--space-m);
+  }
+
+  /* Lower for a mouse only. A finger on a big screen needs the whole height. */
+  @media (hover: hover) and (pointer: fine) {
+    .tabs a {
+      min-block-size: 2.125rem;
+    }
+  }
+}

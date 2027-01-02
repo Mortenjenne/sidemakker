@@ -1,0 +1,45 @@
+/* Only where there is space for it beside the room. */
+.wall {
+  display: none;
+}
+
+@container teacher-content (min-width: 48rem) {
+  .wall {
+    display: block;
+    position: absolute;
+    color: var(--quiet);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .wall span {
+    position: absolute;
+  }
+
+  .across {
+    inset: calc(100% + var(--thick) + var(--space-xs)) 0 auto;
+  }
+
+  .across span {
+    inset-inline-start: var(--at);
+    translate: -50%;
+  }
+
+  /* Ends with the wall, and not outside it. */
+  .across span:last-child {
+    translate: calc(-100% + var(--thick));
+  }
+
+  .down {
+    inset: 0 calc(100% + var(--thick) + 5px) 0 auto;
+  }
+
+  .down span {
+    inset-block-start: var(--at);
+    inset-inline-end: 0;
+    translate: 0 -50%;
+  }
+}

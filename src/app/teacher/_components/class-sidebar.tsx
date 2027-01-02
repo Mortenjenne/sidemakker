@@ -3,6 +3,7 @@ import type { ClassSummary } from "../../../server/classes";
 import { teacherTexts } from "../../../texts/teacher";
 import styles from "./class-desk.module.css";
 import { DeskIcon } from "./desk-icon";
+import { Who } from "./top-bar";
 import { classAddress, NEW_CLASS } from "../_lib/addresses";
 
 type ListProps = {
@@ -23,7 +24,9 @@ export function ClassSidebar({ folded, ...list }: ListProps & { folded: boolean 
   );
 }
 
-export function ClassDrawer({ drawer, ...list }: ListProps & { drawer: Ref<HTMLDialogElement> }) {
+type DrawerProps = ListProps & { who: string; drawer: Ref<HTMLDialogElement> };
+
+export function ClassDrawer({ who, drawer, ...list }: DrawerProps) {
   return (
     <dialog
       ref={drawer}
@@ -40,6 +43,9 @@ export function ClassDrawer({ drawer, ...list }: ListProps & { drawer: Ref<HTMLD
         </form>
       </div>
       <ClassLinks {...list} />
+      <div className={styles.drawerFooter}>
+        <Who who={who} />
+      </div>
     </dialog>
   );
 }

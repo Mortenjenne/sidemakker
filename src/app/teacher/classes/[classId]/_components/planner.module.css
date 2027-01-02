@@ -110,8 +110,10 @@
   }
 
   .planner {
-    grid-template-columns: minmax(0, 1fr) clamp(13rem, 21cqw, 17rem);
-    gap: clamp(var(--space-m), 2.4cqw, var(--space-l));
+    --planner-columns: minmax(0, 1fr) clamp(13rem, 21cqw, 17rem);
+    --planner-gap: clamp(var(--space-m), 2.4cqw, var(--space-l));
+    grid-template-columns: var(--planner-columns);
+    gap: var(--planner-gap);
   }
 
   .class {
@@ -121,6 +123,22 @@
     min-inline-size: 0;
   }
 }
+
+@container teacher-content (min-width: 80rem) {
+  .planner {
+    /* The room with its measures, but never less than dense tables need. The panel gets the rest. */
+    --planner-columns: max(36rem, var(--tall) + 1.375rem) minmax(0, 1fr);
+    --planner-gap: var(--space-l);
+  }
+}
+
+@container teacher-content (min-width: 64rem) {
+  /* Above the tabs, because "Fortryd" stands right above the room. */
+  .stale {
+    order: -1;
+  }
+}
+
 .stale {
   display: flex;
   flex-wrap: wrap;

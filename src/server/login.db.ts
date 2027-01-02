@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { setTeacher } from "../../scripts/teacher.mjs";
 import { confirmDevice } from "./confirm";
-import { findTeacher, logIn, logOut } from "./login";
+import { findLogin, findTeacher, logIn, logOut } from "./login";
 import { codeAt, logInWithCode, newTeacher } from "./new-teacher";
 
 const EMAIL = "laerer@example.com";
@@ -184,6 +184,10 @@ test("each teacher is recognised as themselves, and only with their own password
   const idOf = (email: string) => ids.find((teacher) => teacher.email === email)?.id;
   expect(await findTeacher(sql, mine)).toBe(idOf(EMAIL));
   expect(await findTeacher(sql, theirs.key)).toBe(idOf(other.email));
+  expect(await findLogin(sql, theirs.key)).toEqual({
+    teacherId: idOf(other.email),
+    email: other.email,
+  });
 
   const mixed = { email: other.email, password: PASSWORD };
   expect(await logIn(sql, mixed, `caller-${caller++}`, null)).toBe("wrong");

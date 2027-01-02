@@ -1,13 +1,29 @@
+/* On a phone: the app and the way out, and then the class. */
 .bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-s);
+  column-gap: var(--space-s);
   min-block-size: var(--desk-toolbar);
   padding-inline: var(--desk-edge);
   padding-block-start: env(safe-area-inset-top);
   border-block-end: 1px solid var(--line);
   background: var(--paper);
+}
+
+.bar[data-open="true"] {
+  border-block-end: 0;
+}
+
+.leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-block-size: var(--desk-toolbar);
+}
+
+.bar form {
+  grid-area: 1 / 2;
 }
 
 .quiet {
@@ -23,37 +39,91 @@
   color: var(--quiet);
   font: inherit;
   font-size: var(--text-note);
-  font-weight: 550;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
   cursor: pointer;
 }
 
+.place {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.trail {
+  display: none;
+}
+
+.className {
+  min-inline-size: 0;
+  font-size: 1.75rem;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.who {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--quiet);
+  font-size: var(--text-note);
+  font-weight: var(--weight-medium);
+}
+
+.who span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Heard, and not seen. */
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quiet:active {
+  background: var(--button-quiet-down);
+  color: var(--ink);
+}
+
 @media (hover: hover) {
-  .quiet:hover {
+  .quiet:not(:active):hover {
     background: var(--surface-hover);
     color: var(--ink);
   }
 }
 
-.leading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-s);
-}
-
+/* On a computer all of it is in one row, because the height is for the room. */
 @container teacher-content (min-width: 56rem) {
+  .bar,
+  .bar[data-open="true"] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-m);
+    border-block-end: 1px solid var(--line);
+  }
+
   .bar[data-classes="true"] {
-    align-items: stretch;
+    grid-template-columns: var(--desk-sidebar-width) minmax(0, 1fr) auto;
     padding-inline-start: 0;
   }
 
-  .bar[data-classes="true"] form {
-    align-self: center;
+  .bar form {
+    grid-area: 1 / 3;
+    justify-self: end;
   }
 
   .bar[data-classes="true"] .leading {
-    flex: none;
     justify-content: space-between;
-    inline-size: var(--desk-sidebar-width);
     padding-inline: var(--space-control) var(--space-xs);
     border-inline-end: 1px solid var(--line);
     background: var(--sidebar);
@@ -66,5 +136,45 @@
 
   .leading:has([aria-expanded="false"]) :global(.brand) {
     display: none;
+  }
+
+  .place {
+    grid-area: 1 / 2;
+    gap: var(--space-s);
+  }
+
+  /* The name of the class is what matters, so the teacher's own gives way first. */
+  .trail {
+    flex: 0 50 auto;
+    display: flex;
+    gap: var(--space-s);
+    align-items: center;
+    /* The icon, "Klasser" and the arrows are always there. */
+    min-inline-size: 8.25rem;
+    color: var(--quiet);
+    font-size: var(--text-note);
+    font-weight: var(--weight-medium);
+  }
+
+  .trail > :not(.who) {
+    flex: none;
+  }
+
+  .trail > svg {
+    inline-size: 14px;
+    color: var(--line-field);
+  }
+
+  .trail .here {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
+  .className {
+    overflow: hidden;
+    font-size: var(--text-heading-small);
+    letter-spacing: -0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

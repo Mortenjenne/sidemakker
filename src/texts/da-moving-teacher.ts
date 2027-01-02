@@ -3,7 +3,6 @@ export const daMoving = {
   undo: "Fortryd",
   how: "Træk et navn til en plads, eller tryk på navnet og så på pladsen.",
   undoKey: "Ctrl + Z",
-  scale: (size: string) => `${size}. Hver rude er 1 m.`,
   waiting: "Uden plads",
   undone: "Ændringen er fortrudt.",
   steer: "Brug piletasterne til at gå mellem navne og pladser.",

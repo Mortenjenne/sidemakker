@@ -2,7 +2,16 @@ import { callerOf } from "./caller";
 import { database, inTime } from "./database";
 import { type CodeProblem, confirmDevice, MINUTES_TO_CONFIRM } from "./confirm";
 import { LONGEST_EMAIL } from "./email";
-import { findTeacher, logIn, type LoginProblem, logOut, type TeacherId, type Typed } from "./login";
+import {
+  findLogin,
+  findTeacher,
+  logIn,
+  type Login,
+  type LoginProblem,
+  logOut,
+  type TeacherId,
+  type Typed,
+} from "./login";
 import { logFailure } from "./log";
 
 /** As long as a browser keeps a cookie at most. The database decides when a device is forgotten. */
@@ -43,6 +52,12 @@ function keyIn(headers: Headers, which: Cookie = ""): string | null {
 export async function teacherFrom(headers: Headers): Promise<TeacherId | null> {
   const key = keyIn(headers);
   return key === null ? null : inTime(findTeacher(database(), key));
+}
+
+/** The same teacher with their email, for the top of their own pages. */
+export async function loginFrom(headers: Headers): Promise<Login | null> {
+  const key = keyIn(headers);
+  return key === null ? null : inTime(findLogin(database(), key));
 }
 
 /** Gives the cookies for this device, which is logged in or has to type a code. Or says why not. */

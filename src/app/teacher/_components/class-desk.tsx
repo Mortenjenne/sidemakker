@@ -13,11 +13,11 @@ import { toast } from "sonner";
 import type { ClassSummary } from "../../../server/classes";
 import { teacherTexts } from "../../../texts/teacher";
 import styles from "./class-desk.module.css";
-import { ClassMenu } from "./class-menu";
 import { ClassDrawer, ClassSidebar } from "./class-sidebar";
+import { ClassTabs } from "./class-tabs";
 import { DeskIcon } from "./desk-icon";
 import { BlockClassNavigation } from "../_lib/class-navigation";
-import { classAddress, LAST_CLASS, SIDEBAR, type Tab, TEACHER } from "../_lib/addresses";
+import { LAST_CLASS, SIDEBAR, type Tab, TEACHER } from "../_lib/addresses";
 import { takeDeleted } from "../_lib/leaving";
 import { TopBar } from "./top-bar";
 
@@ -25,6 +25,7 @@ type Props = {
   classes: ClassSummary[];
   active?: ClassSummary;
   tab?: Tab;
+  who: string;
   folded: boolean;
   /** True on the page where a class is made. */
   isNew?: boolean;
@@ -35,6 +36,7 @@ export function ClassDesk({
   classes,
   active,
   tab = "plan",
+  who,
   folded,
   isNew = false,
   children,
@@ -52,6 +54,7 @@ export function ClassDesk({
   return (
     <div className={styles.desk} onClick={keepUnsavedPlan}>
       <TopBar
+        {...{ who, active }}
         controls={
           hasClasses && (
             <ClassControls folded={closed} fold={fold} open={() => drawer.current?.showModal()} />
@@ -72,7 +75,7 @@ export function ClassDesk({
           </BlockClassNavigation.Provider>
         </div>
       </div>
-      {hasClasses && <ClassDrawer {...list} drawer={drawer} />}
+      {hasClasses && <ClassDrawer {...list} who={who} drawer={drawer} />}
     </div>
   );
 }
@@ -160,36 +163,6 @@ function ClassControls({
         <DeskIcon name="menu" />
       </button>
     </>
-  );
-}
-
-const TABS: { tab: Tab; name: string }[] = [
-  { tab: "plan", name: teacherTexts.planTab },
-  { tab: "students", name: teacherTexts.studentsTab },
-  { tab: "rules", name: teacherTexts.rulesTab },
-];
-
-function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary }) {
-  return (
-    <div className={styles.classBar}>
-      <div className={styles.classTitle}>
-        <h1 className={styles.className}>{active.name}</h1>
-        <ClassMenu key={active.id} active={active} />
-      </div>
-      <nav className={styles.tabs} aria-label={teacherTexts.classTabs}>
-        {TABS.map((each) => (
-          <a
-            key={each.tab}
-            data-class-navigation
-            href={classAddress(active.id, each.tab)}
-            aria-current={tab === each.tab ? "page" : undefined}
-          >
-            <DeskIcon name={each.tab} />
-            {each.name}
-          </a>
-        ))}
-      </nav>
-    </div>
   );
 }
 

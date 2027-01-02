@@ -89,6 +89,11 @@ Recommended by Claude, and approved with the plan the same day:
 - **Rules are on a tab of their own,** so they are never on the screen together with the plan by accident. Only the box that explains why they can't be followed shows some of them over the plan, and only after the teacher has pressed "Vis reglerne".
 - **On a phone** the sidebar is closed and opens over the page.
 
+Asked for by the user on 2027-01-02, and the details chosen by Claude, for the user to judge:
+
+- **The bar at the top says who is logged in and where they are.** Only the part of the email before the @ is shown, because the class can see the bar on the big screen.
+- **"Log ud" stays in sight,** and isn't put in a menu, because teachers share computers.
+
 ### Making a class
 
 Decided in ticket 25, on 2027-01-01:
@@ -183,7 +188,7 @@ Decided before tickets 31 to 35, on 2027-01-02:
 Chosen by Claude while planning, for the user to judge:
 
 - **The room stays still on the screen when the quiet line about the rules comes or goes,** or the next tap would hit the wrong name.
-- **The quiet line takes the place of the room's size,** under the heading. So nothing moves, and it is always beside the plan.
+- **The quiet line has a place of its own,** above the panel on a computer, and beside "Fortryd" on a phone. So nothing moves, and it is always beside the plan. The place is empty when the rules are followed: the user found that the heading "Hvem sidder hvor?" and the room's size brought no value there (2027-01-02). A screen reader still says the heading.
 - **A name that is dropped outside the room goes back.** So does one that is interrupted, by a second finger or Escape.
 - **Pressing a name on the waiting list while another is chosen** chooses that one instead. Only a seat gives a swap.
 - **Ctrl + Z takes back the last change too,** like the button.

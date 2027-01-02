@@ -22,12 +22,14 @@ type Props = {
   seat?: (place: number, name: Name) => ReactNode;
   /** The part that scrolls sideways when the tables stand close. */
   scroller?: Ref<HTMLDivElement>;
+  /** What else the teacher sees in the room, and the students don't. */
+  children?: ReactNode;
 };
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
 /** The room from above, with the names on the tables. The board is at the top. */
-export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props) {
+export function SeatDrawing({ room, tables, seat = plainSeat, scroller, children }: Props) {
   const readable = readableWidth(room, tables);
   const grow = tableGrowth(room, tables);
   const shares = nameShares(tables, grow);
@@ -57,6 +59,7 @@ export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props)
               </span>
             </div>
           ))}
+          {children}
         </Walls>
       </div>
     </div>
