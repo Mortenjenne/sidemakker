@@ -27,8 +27,8 @@ Build only tickets that the user has started, one branch for each.
 
 1. `pnpm workon NUMBER` makes the branch and moves the card.
 2. Build it with the `implement` skill, test first. Run only new and affected tests: the gate runs the rest.
-3. Try the finished build yourself, in phone and computer size.
-4. Have it reviewed once by fresh agents. A risky change gets a security review too. Fix what matters and check the fixes.
+3. Try the finished build yourself, in phone and computer size, and improve it until you would hand it over.
+4. Only then, have it reviewed once by fresh agents, never after each change. A risky change gets a security review too. Fix what matters and check the fixes yourself.
 5. `pnpm deliver` opens the pull request and follows it until it is green and can be merged. Stop there and give the user the link.
 
 **Agents never merge to main.** The user tries the change and merges it.

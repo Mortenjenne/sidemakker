@@ -56,11 +56,42 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # The database, and the finished app in a real browser. The runner already has Chrome.
-  app:
+  # Apart from the journeys below, because these tests don't have to wait for the build.
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    services:
+      # A new, empty database for every run. It holds only made-up data and nobody else can reach it.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:db
+
+  # The finished app in a real browser. The runner already has Chrome. Each part has a third of the
+  # journeys, and a machine and a database of its own. All parts finish, so every failure is seen.
+  journeys:
     needs: [build]
     runs-on: ubuntu-24.04
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     services:
       # A new, empty database for every run. It holds only made-up data and nobody else can reach it.
       postgres:
@@ -85,14 +116,17 @@ jobs:
         with:
           name: build
       - run: tar -xzf build.tar.gz
-      - run: pnpm test:db
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
-  # Going live, going back and the backups, in containers on this machine. Nothing is published.
+  # Going live, going back and the backups, in containers on two machines. Nothing is published.
   rehearsal:
     needs: [build]
     runs-on: ubuntu-24.04
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [going-live, staying-live]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,14 +138,14 @@ jobs:
         with:
           name: build
       - run: tar -xzf build.tar.gz
-      - run: sudo --preserve-env=PATH server/rehearsal.sh
-      # Only when the user has switched it on: keeps exactly what was tested, for going live.
-      - if: github.event_name == 'push' && vars.GO_LIVE == 'yes'
+      - run: sudo --preserve-env=PATH server/rehearsal.sh ${{ matrix.part }}
+      # Only when the user has switched it on, and from one of the two: keeps exactly what was tested, for going live.
+      - if: github.event_name == 'push' && vars.GO_LIVE == 'yes' && matrix.part == 'staying-live'
         shell: bash
         run: |
           docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag "sidemakker:$GITHUB_SHA" .
           docker save "sidemakker:$GITHUB_SHA" | gzip > image.tar.gz
-      - if: github.event_name == 'push' && vars.GO_LIVE == 'yes'
+      - if: github.event_name == 'push' && vars.GO_LIVE == 'yes' && matrix.part == 'staying-live'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image
@@ -167,7 +201,7 @@ jobs:
   # The one check that GitHub requires before anything reaches main.
   gate:
     if: always()
-    needs: [checks, build, app, rehearsal, codeql, packages, red-night]
+    needs: [checks, build, database, journeys, rehearsal, codeql, packages, red-night]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
