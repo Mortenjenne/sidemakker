@@ -59,7 +59,7 @@ Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) unde
 - **When two people change the same plan at once,** the last one to save wins.
 - **Every change is safe to send twice,** so the teacher can try again after a lost answer. A new class code is asked for by naming the old one. If that is gone already, the answer is the code that the class has.
 - **A plan is one row per class, saved in one statement,** which refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
-- **The server checks the rules too,** with the same code as the page, because the page can be older than a rule. The plan that is already saved may break a newer rule, and can be saved and published as it is.
+- **The server checks the rules too,** because the page can be older than a rule. It only checks what chance made, since the teacher may break a rule by hand. So the page sends the last randomized plan along with the seats, until the server has said yes to it. The plan that is already saved may break a newer rule, and can be saved and published as it is.
 - **Changes to the students or rules of a class wait for each other,** so two windows can't give a student two partners.
 - **Students have a random id,** so a name can be corrected without losing the plan, and saving a plan sends no names.
 - **If the answer to a removal is lost, there is no undo.** That is the price of deleting the student at once.
@@ -94,7 +94,8 @@ The login page still missed the goal in one round. The health check wasn't chang
 
 ## Good to know
 
-- **On a phone, a table in true size is too small for a name.** The positions are true, but the tables are drawn larger, as far as the space between them allows. Rooms with less space need another look when the real drawings arrive.
+- **On a phone, a table in true size is too small for a name.** The positions are true, but there the tables are drawn larger, as far as the space between them allows. On a computer they have their true size. Where that isn't enough, the room is drawn wider than the phone and scrolls sideways, so a table is about 80 pixels wide or more (`src/app/_lib/readable-width.ts`). It is CSS alone, because the student page has no JavaScript.
+- **Dragging is our own code,** in `_lib/dragging.ts`, without React. Tapping, dragging and the keyboard all end in the same change in `plan.ts`.
 - **Names glide with the browser's own animations,** from where they are on the screen, so pressing again midway makes no jump. View transitions can't be redirected midway.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again.
 

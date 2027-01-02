@@ -78,3 +78,22 @@ export function publishedPlan(): Promise<string> {
     return code;
   });
 }
+
+/** A full class in a room where the tables stand as three groups of four, and touch each other. */
+export function crowdedClass(): Promise<string> {
+  return inDatabase(async (sql) => {
+    const classId = await copyClass(sql, "Eksempel", "Crowded");
+    const tables = [150, 400, 650].flatMap((x, group) =>
+      [-60, 60].flatMap((aside) =>
+        [-52.5, 52.5].map((behind) => ({ x: x + aside, y: 200 + group * 200 + behind })),
+      ),
+    );
+    await sql`
+      with room as (
+        insert into rooms (name, width, depth, tables)
+        values ('Crowded', 800, 800, ${sql.json(tables)}) returning id
+      )
+      update classes set room_id = (select id from room) where id = ${classId}`;
+    return `/teacher/classes/${classId}`;
+  });
+}

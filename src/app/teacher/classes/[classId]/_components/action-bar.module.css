@@ -1,0 +1,113 @@
+/*
+ * On a phone the button lies on frosted glass at the bottom, at the same place under the thumb
+ * before and after everyone is seated. The rest of the page scrolls beneath it.
+ */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto calc(-1 * var(--edge)) calc(-1 * var(--seat-bar-bottom));
+  padding: var(--seat-bar-gap) var(--edge) var(--seat-bar-bottom);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+.hint {
+  display: none;
+}
+
+.bar :global(.press) {
+  width: 100%;
+  min-height: var(--seat-button-height);
+  display: inline-flex;
+  justify-content: center;
+  gap: var(--space-s);
+  padding-inline: var(--space-m);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .bar {
+    background: var(--paper);
+    backdrop-filter: none;
+  }
+}
+
+@container teacher-content (min-width: 48rem) {
+  .bar {
+    position: static;
+    order: -1;
+    margin: 0;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    /* As high for a chosen student as without, or the names below would move between two presses. */
+    min-block-size: 6.5rem;
+  }
+
+  .hint {
+    display: block;
+    margin-block-start: var(--space-s);
+    color: var(--quiet);
+    font-size: var(--text-small);
+    line-height: 1.25rem;
+  }
+}
+
+/* As high as the button it takes the place of, so nothing above it moves. */
+.chosen {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-block-size: var(--seat-button-height);
+}
+
+.chosen p {
+  flex: 1;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.chosen :is(strong, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosen strong {
+  font-weight: var(--weight-strong);
+}
+
+.chosen span {
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.bar .chosen button {
+  flex: none;
+  inline-size: auto;
+  min-block-size: var(--target-size);
+}
+
+@container teacher-content (min-width: 48rem) {
+  .chosen {
+    flex-wrap: wrap;
+    align-content: start;
+  }
+
+  .chosen p {
+    flex: 1 0 100%;
+  }
+
+  .bar .chosen button {
+    flex: 1 0 auto;
+    padding-inline: var(--space-control);
+  }
+}
+
+@container teacher-content (48rem <= width < 80rem) {
+  .bar .chosen button {
+    padding-inline: var(--space-s);
+    font-size: var(--text-small);
+  }
+}

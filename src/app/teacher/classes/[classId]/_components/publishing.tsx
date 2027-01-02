@@ -14,11 +14,9 @@ type Props = {
   /** False while someone waits for a seat. What was published can still be shared. */
   canPublish: boolean;
   seats: Seats;
-  publishPlan: (seats: Seats) => Promise<string | null>;
+  publishPlan: () => Promise<string | null>;
   /** What the students could see when the page was opened. */
   published: PlannerData["published"];
-  /** True if the plan has changed since the page was opened. */
-  hasChanged: boolean;
   /** Publishing saves the plan as well. */
   onPublished: (seats: Seats) => void;
 };
@@ -28,24 +26,27 @@ type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknow
 type Went = Attempt["went"] | "not tried";
 
 function usePublication(props: Props) {
-  const { classId, seats, publishPlan, published, hasChanged, onPublished } = props;
+  const { classId, seats, publishPlan, published, onPublished } = props;
   const [code, setCode] = useState(published?.code ?? null);
   const newCode = useNewCode(classId, code, setCode);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  /** The plan that the students see. Null if it isn't one from this page, or if nobody knows. */
+  const [visible, setVisible] = useState(published?.isNewest ? seats : null);
   const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
 
-  const wasNewest = !hasChanged && (published?.isNewest ?? false);
-  const went: Went = attempt?.seats === seats ? attempt.went : wasNewest ? "well" : "not tried";
+  const isVisible = visible === seats;
+  const went: Went = attempt?.seats === seats ? attempt.went : isVisible ? "well" : "not tried";
   const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
     if (isWaiting || newCode.isWaiting) return;
     setAttempt({ seats, went: "on its way" });
-    const answer = await publishPlan(seats);
+    const answer = await publishPlan();
     // Without an answer it may have worked all the same, so don't say that it didn't.
     if (answer === "no answer") {
       setAttempt({ seats, went: "unknown" });
+      setVisible(null);
       toast.error(teacherTexts.publishNoReply, { id: "publication" });
       return;
     }
@@ -59,6 +60,7 @@ function usePublication(props: Props) {
       setCode(answer);
       newCode.settle();
       setAttempt({ seats, went: "well" });
+      setVisible(seats);
     });
     onPublished(seats);
     toast.success(teacherTexts.publishSuccess, { id: "publication" });
@@ -72,7 +74,6 @@ function usePublication(props: Props) {
 /** Tells what the students can see, and lets the teacher show them the plan on the screen. */
 export function Publishing(props: Props) {
   const { code, newCode, went, isWaiting, ...publication } = usePublication(props);
-  if (!props.canPublish && code === null) return null;
   return (
     <section className={styles.publication} aria-label={teacherTexts.publish}>
       {/* "has-code" has no style of its own. The browser tests find the code by it. */}

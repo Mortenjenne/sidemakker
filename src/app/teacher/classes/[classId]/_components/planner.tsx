@@ -1,17 +1,18 @@
 "use client";
 
-import { useRef, useState, type ComponentProps } from "react";
-import { followsRules, type Rules, type Seats } from "../../../../../seating/pairs";
+import { useRef, useState, type Ref } from "react";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
-import { SeatDrawing } from "../../../../_components/seat-drawing";
 import { Notifications } from "../../../_components/notifications";
+import { ActionBar } from "./action-bar";
 import { Answer } from "./answer";
+import { PlanDrawing, type TableWithNames } from "./plan-drawing";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
-import { SeatButton } from "./seat-button";
 import { SolveRules } from "./solve-rules";
 import { tellProblem } from "../_lib/tell-problem";
+import { steer } from "../_lib/steer";
+import { useArranging } from "../_lib/use-arranging";
 import { usePlan } from "../_lib/use-plan";
 import { useRules } from "../_lib/use-rules";
 import { WaitingList } from "./waiting-list";
@@ -30,11 +31,15 @@ const ABOVE_THE_BUTTON = "calc(var(--target-large) + var(--space-l) + env(safe-a
 function useSeating(data: PlannerData, page: string) {
   const rules = useRules(data.classId, data.students, data.rules);
   const plan = usePlan({ ...data, rules: rules.rules }, page);
+  const arranging = useArranging(plan, data.students);
   const [isSolving, setSolving] = useState(false);
   const mainButton = useRef<HTMLButtonElement>(null);
   const { seats } = plan;
-  const seatEveryone = () =>
-    tellProblem(plan.seatEveryone(), seats.length, data.students.length, () => setSolving(true));
+  function seatEveryone() {
+    arranging.stopDrag();
+    const problem = plan.seatEveryone();
+    tellProblem(problem, seats.length, data.students.length, () => setSolving(true));
+  }
   const waiting = data.students.filter(({ id }) => !seats.includes(id));
   const isSeated = waiting.length < data.students.length;
   function stopSolving() {
@@ -42,19 +47,40 @@ function useSeating(data: PlannerData, page: string) {
     // The message that opened the box is gone, and the keyboard needs somewhere to be.
     mainButton.current?.focus();
   }
-  return { rules, plan, waiting, isSeated, seatEveryone, isSolving, stopSolving, mainButton };
+  return {
+    rules,
+    plan,
+    arranging,
+    waiting,
+    isSeated,
+    seatEveryone,
+    isSolving,
+    stopSolving,
+    mainButton,
+  };
 }
 
 export function Planner({ page, address, ...data }: Props) {
   const seating = useSeating(data, page);
-  const { rules, plan, isSeated, seatEveryone, isSolving, stopSolving } = seating;
+  const { rules, plan, arranging, isSeated, seatEveryone, isSolving, stopSolving } = seating;
+  const { lifted, news } = arranging;
   const tables = tablesWithNames(data, plan.seats);
 
   return (
     <>
-      <main className={styles.planner}>
-        <PlanDrawing room={data.room} tables={tables} />
+      <main ref={arranging.area} className={styles.planner} onKeyDown={steer}>
+        <PlanDrawing
+          {...{ tables, arranging }}
+          room={data.room}
+          seats={plan.seats}
+          rules={rules.rules}
+          canUndo={plan.canUndo}
+        />
         <ClassPanel data={data} address={address} seating={seating} tables={tables} />
+        <p className={styles.news} aria-live="polite">
+          <span key={news.count}>{news.text}</span>
+        </p>
+        {lifted && <Flying ref={arranging.flying} name={arranging.nameOf(lifted.student)} />}
       </main>
       {isSolving && (
         <SolveRules
@@ -70,15 +96,26 @@ export function Planner({ page, address, ...data }: Props) {
   );
 }
 
+/** The name that follows the pointer. In the top layer, so nothing it passes can cut it off. */
+function Flying({ ref, name }: { ref: Ref<HTMLDivElement>; name: string }) {
+  return (
+    <div ref={ref} className={styles.flying} popover="manual" aria-hidden>
+      <div className={styles.tag}>
+        <span data-glides>{name}</span>
+      </div>
+    </div>
+  );
+}
+
 type PanelProps = Pick<Props, "address"> & {
   data: PlannerData;
   seating: ReturnType<typeof useSeating>;
-  tables: ReturnType<typeof tablesWithNames>;
+  tables: TableWithNames[];
 };
 
 /** Beside the drawing: how it went, and what the teacher can do. */
 function ClassPanel({ data, address, seating, tables }: PanelProps) {
-  const { rules, plan, waiting, isSeated, seatEveryone, mainButton } = seating;
+  const { plan, arranging, waiting, isSeated, seatEveryone, mainButton } = seating;
   const canPublish = isSeated && waiting.length === 0;
 
   function saveAgain() {
@@ -97,7 +134,8 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         tables={tables}
         onSaveAgain={saveAgain}
       />
-      <BrokenRules seats={plan.seats} rules={rules.rules} />
+      <p className={styles.hint}>{teacherTexts.moving.how}</p>
+      {waiting.length > 0 && <WaitingList students={waiting} arranging={arranging} />}
       <Publishing
         classId={data.classId}
         address={address}
@@ -105,48 +143,28 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         seats={plan.seats}
         publishPlan={plan.publishPlan}
         published={data.published}
-        hasChanged={plan.hasChanged}
         onPublished={plan.wasPublished}
       />
-      {waiting.length > 0 && <WaitingList students={waiting} />}
-      <SeatButton
+      <ActionBar
         ref={mainButton}
-        isSeated={isSeated}
+        {...{ isSeated, arranging }}
         secondary={canPublish}
-        onPress={seatEveryone}
+        onSeatEveryone={seatEveryone}
+        hasSeat={!waiting.some(({ id }) => id === arranging.chosen)}
+        onDone={() => mainButton.current?.focus()}
       />
     </div>
   );
 }
 
-/** Names nobody, because the class may be watching. */
-function BrokenRules({ seats, rules }: { seats: Seats; rules: Rules }) {
-  if (followsRules(seats, rules)) return null;
-  return <p className={styles.broken}>{teacherTexts.breaksRules}</p>;
-}
-
-function tablesWithNames({ students, tables }: PlannerData, seats: PlannerData["seats"]) {
+function tablesWithNames(
+  { students, tables }: PlannerData,
+  seats: PlannerData["seats"],
+): TableWithNames[] {
   const names = new Map(students.map(({ id, name }) => [id, name]));
   const nameAt = (seat: number) => names.get(seats[seat] ?? "") ?? null;
   return tables.map((spot, i) => ({
     ...spot,
     names: [nameAt(i * 2), nameAt(i * 2 + 1)] as const,
   }));
-}
-
-const metres = new Intl.NumberFormat("da-DK", { maximumFractionDigits: 2 });
-
-function PlanDrawing({ room, tables }: ComponentProps<typeof SeatDrawing>) {
-  const size = `${metres.format(room.width / 100)} × ${metres.format(room.depth / 100)} m`;
-  return (
-    <figure className={styles.room}>
-      <figcaption className={styles.caption}>
-        <h2>{teacherTexts.title}</h2>
-        <span>{size}</span>
-      </figcaption>
-      <div className={styles.sheet}>
-        <SeatDrawing room={room} tables={tables} />
-      </div>
-    </figure>
-  );
 }

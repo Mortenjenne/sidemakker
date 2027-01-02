@@ -80,7 +80,7 @@ beforeEach(async () => {
   if (classId === "taken") throw new Error("The name was free");
   mine = { classId, className };
   const { seats, turn } = (await aboutMyClass()).question;
-  await publish(sql, owner, { classId, seats, turn });
+  await publish(sql, owner, { classId, seats, randomized: null, turn });
 });
 
 function headersWith(key: string | null) {
@@ -104,6 +104,7 @@ async function aboutMyClass() {
       classId,
       className,
       seats: Array.from({ length: 24 }, (_, i) => students[i]?.id ?? null),
+      randomized: null,
       turn: { page: randomUUID(), number: 1 },
       studentId: students[0]!.id,
       name,

@@ -98,7 +98,7 @@ test("a screen reader gets every name once, in order, with the table", async ({ 
   await expect(items).toHaveCount(24);
   await expect(items.first()).toHaveText("Alma Bord 1 med Noah");
   await expect(items.last()).toHaveText("Åse Bord 5 med Emil");
-  await expect(page.locator("div:has(> .drawing)")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("div:has(> .drawing-space)")).toHaveAttribute("aria-hidden", "true");
 });
 
 test("the page is one small piece of HTML without JavaScript", async ({ page }) => {

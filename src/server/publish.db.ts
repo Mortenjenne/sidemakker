@@ -32,6 +32,7 @@ let number = 0;
 const inOrder = (classId: number, seats: Seats) => ({
   classId,
   seats,
+  randomized: null,
   turn: { page, number: ++number },
 });
 const publishFor = (classId: number, seats: Seats) => publish(sql, me, inOrder(classId, seats));

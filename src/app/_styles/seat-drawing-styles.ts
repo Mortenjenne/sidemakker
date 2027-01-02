@@ -1,7 +1,21 @@
 /** As text, because the student page is sent without any files of its own. */
 export const seatDrawingStyles = /* CSS */ `
+.drawing-space,
 .drawing {
   container-type: inline-size;
+}
+/* Where the tables stand close, the names need more space than a phone has. */
+@container (width < 52rem) {
+  .crowded > .sideways {
+    /* Space for the shadow, which would be cut off where it scrolls. */
+    margin-bottom: -66px;
+    padding-bottom: 66px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+  }
+  .crowded .drawing {
+    min-width: var(--readable);
+  }
 }
 .board {
   width: 44%;
@@ -17,14 +31,19 @@ export const seatDrawingStyles = /* CSS */ `
 }
 /* Placed without a transform, so that nothing in the room gets a layer of its own. */
 .desk {
-  --width: max(
-    var(--life-size) * 1cqw,
-    min(var(--life-size) * var(--grow) * 1cqw, max(8.75rem, 20cqw))
-  );
+  /* True to the room, measured between the walls. Only larger where a name couldn't be read. */
+  --smallest: 5.5rem;
+  --true: calc((100cqw - 2 * var(--thick)) * var(--life-size));
+  --width: max(var(--true), min(var(--true) * var(--grow), var(--smallest)));
   position: absolute;
   left: calc(var(--x) - var(--width) / 2);
   top: calc(var(--y) - var(--width) * 0.4375);
   width: var(--width);
+}
+@container (min-width: 30rem) {
+  .desk {
+    --smallest: 5rem;
+  }
 }
 .top {
   position: relative;
@@ -48,7 +67,7 @@ export const seatDrawingStyles = /* CSS */ `
 .name b {
   position: relative;
   z-index: 1;
-  font-size: min(1.25rem, var(--width) * 0.19, var(--width) * 0.9 / max(var(--letters), 1));
+  font-size: min(var(--largest-name, 1.25rem), var(--width) * 0.19, var(--width) * 0.9 / max(var(--letters), 1));
   font-weight: 600;
   letter-spacing: -0.02em;
   white-space: nowrap;

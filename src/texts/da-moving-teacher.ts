@@ -1,0 +1,21 @@
+/** Moving students by hand. Only for the teacher's page, as the rest of their texts. */
+export const daMoving = {
+  undo: "Fortryd",
+  how: "Træk et navn til en plads, eller tryk på navnet og så på pladsen.",
+  undoKey: "Ctrl + Z",
+  scale: (size: string) => `${size}. Hver rude er 1 m.`,
+  waiting: "Uden plads",
+  undone: "Ændringen er fortrudt.",
+  steer: "Brug piletasterne til at gå mellem navne og pladser.",
+  free: "Ledig plads",
+  chosen: (name: string) => `${name} er valgt.`,
+  chooseSeat: "Vælg en plads",
+  takeOff: "Tag af pladsen",
+  cancel: "Annuller",
+  cancelled: "Ingen er valgt.",
+  moved: (name: string, table: number) => `${name} sidder ved bord ${table}.`,
+  swapped: (one: string, other: string) => `${one} og ${other} har byttet plads.`,
+  waits: (name: string) => `${name} venter på en plads.`,
+  wholeRoom: "Vis hele rummet",
+  largerNames: "Vis større navne",
+};
