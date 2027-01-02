@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { drawn, type Draw } from "../look/canvas";
 import { many, type Place } from "../look/shapes";
-import { ROOM } from "../movement/seats";
+import type { Size } from "../movement/seats";
 
 const CRAYONS = ["#e2473b", "#2f7fc4", "#f2b632", "#3f9b57", "#8a55b0", "#ef7fae", "#f07f2e"];
 
@@ -97,14 +97,18 @@ const drawing = (kind: number) =>
 /** The string hangs a little between its nails. */
 const hang = (n: number) => 2.5 - Math.sin((n % 1) * Math.PI) * 0.13;
 
-export function onTheWalls(group: THREE.Group) {
-  const x = ROOM / 2 - 0.022;
-  for (let i = 0; i < 16; i++) {
+/** As many flags as there is space for along a wall. */
+const flags = (long: number) => Array.from({ length: Math.floor((long - 0.3) / 0.24) + 1 });
+
+export function onTheWalls(group: THREE.Group, { width, depth }: Size) {
+  const x = width / 2 - 0.022;
+  const inRow = Math.min(8, Math.floor((depth - 1.6) / 0.78));
+  for (let i = 0; i < inRow * 2; i++) {
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.43), drawing(i));
     paper.position.set(
       x,
-      2.02 - Math.floor(i / 8) * 0.5 + ((i * 7) % 3) * 0.015,
-      -2.9 + (i % 8) * 0.78,
+      2.02 - Math.floor(i / inRow) * 0.5 + ((i * 7) % 3) * 0.015,
+      -depth / 2 + 1.1 + (i % inRow) * 0.78,
     );
     paper.rotation.set(0, -Math.PI / 2, 0);
     paper.rotateZ((((i * 5) % 7) - 3) * 0.012);
@@ -117,15 +121,15 @@ export function onTheWalls(group: THREE.Group) {
     new THREE.Vector2(0, -0.17),
   ]);
   const cloth = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
-  const back = Array.from({ length: 33 }, (_, i): Place => [
-    -3.85 + i * 0.24,
+  const back = flags(width).map((_, i): Place => [
+    -width / 2 + 0.15 + i * 0.24,
     hang(i / 11),
-    -ROOM / 2 + 0.03,
+    -depth / 2 + 0.03,
   ]);
-  const side = Array.from({ length: 33 }, (_, i): Place => [
+  const side = flags(depth).map((_, i): Place => [
     x,
     hang(i / 11),
-    -3.85 + i * 0.24,
+    -depth / 2 + 0.15 + i * 0.24,
     Math.PI / 2,
   ]);
   many(group, new THREE.ShapeGeometry(flag), cloth, [...back, ...side], CRAYONS);

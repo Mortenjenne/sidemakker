@@ -8,7 +8,7 @@ import { SEAT_HEIGHT } from "./seats";
 /** How high the hips are in a chair. */
 export const SITTING = SEAT_HEIGHT + 0.1;
 
-export function seated({ i, land, seat }: Jump, t: number, everyone: number): Moment {
+export function seated({ i, land, seat, faces }: Jump, t: number, everyone: number): Moment {
   const since = t - land;
   // The chair gives a little under the weight.
   const give = Math.exp(-since * 5) * Math.sin(since * 14) * 0.035;
@@ -24,7 +24,7 @@ export function seated({ i, land, seat }: Jump, t: number, everyone: number): Mo
   body.neck += Math.sin(t * 0.8 + i * 1.7) * 0.05;
   return {
     position: seat.clone().setY(SITTING - give),
-    turn: facing(UP, V(0, 0, -1)),
+    turn: facing(UP, V(Math.cos(faces), 0, Math.sin(faces))),
     body,
     canopy: 0,
   };

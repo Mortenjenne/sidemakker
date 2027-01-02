@@ -50,7 +50,9 @@ test.each(["page", "layout", "error", "not-found"])(
   },
 );
 
-test("no page fetches anything from a show", () => {
+const SHOW_PAGE = "teacher/classes/[classId]/show/page.tsx";
+
+test("only the page of the show fetches anything from one", () => {
   const starts = readdirSync(join(src, "app"), { recursive: true, encoding: "utf8" }).filter(
     (file) =>
       /(^|[\\/])(page|route|layout|template|loading|default|error|global-error|not-found)\.tsx?$/.test(
@@ -58,7 +60,9 @@ test("no page fetches anything from a show", () => {
       ),
   );
   expect(starts.length).toBeGreaterThan(10);
-  for (const start of starts) {
+  const others = starts.filter((start) => start.replaceAll("\\", "/") !== SHOW_PAGE);
+  expect(others).toHaveLength(starts.length - 1);
+  for (const start of others) {
     const files = everythingBehind(join(src, "app", start));
     // Also the address of a show's file, a worker, or three.js by itself.
     const isShow = (file: string) =>
@@ -66,6 +70,24 @@ test("no page fetches anything from a show", () => {
       /\bshows\/|["'`]three\b/.test(readFileSync(join(src, file), "utf8"));
     expect(files.filter(isShow), start).toEqual([]);
   }
+});
+
+test("what the browser gets on the show's page can't reach the teacher's rules", () => {
+  const files = everythingBehind(
+    join(src, "app", SHOW_PAGE.replace("page.tsx", "_components/show.tsx")),
+  );
+  expect(files).toContain("shows/parachute/film.ts");
+  const known = /^seating\/|^server\/(planner|rules)|^texts\/.*teacher|_lib\/addresses/;
+  expect(files.filter((file) => known.test(file))).toEqual([]);
+});
+
+test("the film is only fetched when it is used", () => {
+  const folder = join(src, "app", SHOW_PAGE.replace("page.tsx", "_lib"));
+  const names = readdirSync(folder).map((file) => readFileSync(join(folder, file), "utf8"));
+  // Types are gone when it is built, and `import()` waits until someone asks.
+  const atOnce = /^import (?!type)[^;]*shows\//m;
+  expect(names.filter((text) => text.includes("shows/parachute/film")).length).toBeGreaterThan(0);
+  expect(names.filter((text) => atOnce.test(text))).toEqual([]);
 });
 
 test("an import is found however it is written", () => {

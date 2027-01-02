@@ -31,13 +31,6 @@
   display: none;
 }
 
-.class .moveTables {
-  display: inline-flex;
-  gap: var(--space-s);
-  justify-self: start;
-  align-self: start;
-}
-
 .hint {
   color: var(--quiet);
   font-size: var(--text-small);

@@ -167,6 +167,8 @@ export const daTeacher = {
   publishNoReply: "Intet svar på udgivelsen",
   publishRefused: "Kunne ikke udgive planen",
   open: "Se siden",
+  /** Opens what the class watches. It doesn't say which show it is, because there will be more. */
+  showClass: "Vis for klassen",
   share: {
     show: "Vis QR-kode",
     view: "QR-kode til klassens plan",

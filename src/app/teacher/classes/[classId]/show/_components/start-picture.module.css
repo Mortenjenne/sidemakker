@@ -1,0 +1,110 @@
+/* The evening that the film begins in, just before the first light from the city. */
+.picture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  background:
+    radial-gradient(
+      120% 46% at 50% 108%,
+      rgb(255 158 92 / 78%),
+      rgb(214 92 74 / 34%) 46%,
+      transparent 76%
+    ),
+    linear-gradient(#0c0e12 30%, #1b1d28);
+  transition:
+    opacity 500ms ease,
+    visibility 500ms;
+}
+
+.picture[data-gone] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.picture > :global(.brand) {
+  position: absolute;
+  inset-block-start: max(4vh, env(safe-area-inset-top));
+  inset-inline-start: max(4vw, env(safe-area-inset-left));
+  color: #fff;
+}
+
+/* The mark is one yellow and one black seat. Here the black one would be lost. */
+.picture > :global(.brand)::before {
+  background:
+    linear-gradient(var(--brand), var(--brand)) 0 0 / 12px 12px no-repeat,
+    linear-gradient(#fff, #fff) 100% 0 / 12px 12px no-repeat;
+}
+
+.middle {
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  inline-size: min(100%, 92vw);
+  padding: var(--space-l);
+  text-align: center;
+}
+
+/* Read from the back of the classroom. */
+.middle h1 {
+  max-inline-size: 100%;
+  font-size: clamp(2.75rem, 17vmin, 13rem);
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  max-inline-size: 30ch;
+  margin-block-start: 3vmin;
+  font-size: clamp(1.125rem, 3.2vmin, 2rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.message:empty {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-control);
+  margin-block-start: 6vmin;
+}
+
+.picture .start,
+.picture .other {
+  min-inline-size: 11rem;
+  min-block-size: 4rem;
+  padding-inline: var(--space-xl);
+  border-radius: 2rem;
+  background: #fff;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 1.375rem;
+}
+
+.picture .other {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.picture .start[aria-disabled="true"] {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .picture .start:hover:not([aria-disabled="true"]) {
+    background: #e6e9ec;
+  }
+
+  .picture .other:hover {
+    background: rgb(255 255 255 / 24%);
+  }
+}
+
+.picture :focus-visible {
+  outline-color: #fff;
+}

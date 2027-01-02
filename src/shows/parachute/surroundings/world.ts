@@ -5,6 +5,7 @@ import type { AreaMap } from "../city/map";
 import type { Detail } from "../detail";
 import { GROUND, HAZE, SUN } from "../look/light";
 import { surface } from "../look/surface";
+import type { Size } from "../movement/seats";
 import { schoolMaterials } from "../school/materials";
 import { buildSchool } from "../school/school";
 import { clouds } from "./clouds";
@@ -47,6 +48,7 @@ export function buildWorld(
   scene: THREE.Scene,
   map: AreaMap,
   detail: Detail,
+  size: Size,
   renderer: THREE.WebGLRenderer,
 ) {
   // The map ends at `reach`, so the air is thick enough to hide everything before that.
@@ -62,7 +64,10 @@ export function buildWorld(
   // What is made first is drawn first. Where the school touches the street, the school must win.
   const materials = schoolMaterials();
   const { group: area, time } = buildArea(map, detail);
-  scene.add(dome, ground(), area, buildSchool(materials), clouds(detail.clouds));
+  // The wall with the board is towards the street, however deep the classroom is.
+  const outside = new THREE.Group().add(ground(), area, buildSchool(materials, size));
+  outside.position.z = 4 - size.depth / 2;
+  scene.add(dome, outside, clouds(detail.clouds));
   const sky = new THREE.HemisphereLight(0xb9b4e8, 0x6a4a3c, 0.9);
   scene.add(sky);
   const sun = sunlight(detail);

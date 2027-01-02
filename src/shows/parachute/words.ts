@@ -6,13 +6,16 @@ export type Words = {
   inAir: number;
   /** Those who have just landed: one or two at the same table. */
   landed: readonly string[];
+  /** The number of their table. */
+  table: number | null;
 };
 
-/** `names` are in the same order as `jumps`, which is the order they land in. */
-export function wordsAt(t: number, jumps: readonly Jump[], names: readonly string[]): Words {
+/** `jumps` are in the order they land. */
+export function wordsAt(t: number, jumps: readonly Jump[]): Words {
   const inAir = jumps.filter(({ exit, land }) => t >= exit && t < land).length;
   // A little early, so the name is there when they touch the chair.
   const last = jumps.findLast(({ land }) => t >= land - 0.25);
-  if (!last || t >= last.land + 2.6) return { inAir, landed: [] };
-  return { inAir, landed: names.slice(Math.floor(last.i / 2) * 2, last.i + 1) };
+  if (!last || t >= last.land + 2.6) return { inAir, landed: [], table: null };
+  const landed = jumps.filter(({ pair, i }) => pair === last.pair && i <= last.i);
+  return { inAir, landed: landed.map(({ name }) => name), table: last.number };
 }

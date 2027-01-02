@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { random } from "../look/random";
+import { UP, V } from "../movement/curves";
 import { joined, many, oak, steel, tube, type At, type Place } from "../look/shapes";
 
 const TABLE = { width: 1.2, depth: 0.6, height: 0.72 };
@@ -26,13 +27,12 @@ function steelFrame() {
 function belongings(parent: THREE.Object3D, places: readonly Place[]) {
   const next = random(77);
   const on = (y: number, spread: number) =>
-    places.flatMap(([x, , z]) =>
-      [-1, 1].map((side): Place => [
-        x + side * (0.3 + next() * spread) - 0.04,
-        TABLE.height + y,
-        z - 0.06 - next() * 0.14,
-        next() * 0.7 - 0.35,
-      ]),
+    places.flatMap(([x, , z, turn = 0]) =>
+      [-1, 1].map((side): Place => {
+        const along = side * (0.3 + next() * spread) - 0.04;
+        const at = V(along, 0, -0.06 - next() * 0.14).applyAxisAngle(UP, turn);
+        return [x + at.x, TABLE.height + y, z + at.z, turn + next() * 0.7 - 0.35];
+      }),
     );
   const book = new RoundedBoxGeometry(0.16, 0.022, 0.22, 1, 0.004);
   many(

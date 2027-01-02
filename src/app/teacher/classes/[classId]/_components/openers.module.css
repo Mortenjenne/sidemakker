@@ -1,0 +1,16 @@
+.openers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.openers .opener {
+  display: inline-flex;
+  gap: var(--space-s);
+}
+
+/* While the plan is being saved. */
+.openers .opener[aria-disabled="true"] {
+  color: var(--line-field);
+  cursor: default;
+}

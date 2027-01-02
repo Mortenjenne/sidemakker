@@ -65,6 +65,13 @@ Decided before ticket 20, on 2027-01-02:
 - **The film shows the class's real school and what is around it,** because that is what makes it special for the students (the user on 2027-01-02). The school's name is never written.
 - **The jump is improved over and over,** until the user says that it is good.
 
+Chosen by Claude in ticket 20, not confirmed:
+
+- **"Vis for klassen" is there when everyone has a seat,** and waits until the plan is saved.
+- **The number of the table is written under the names** of those who land, as "Bord 4".
+- **Esc while the show gets ready** goes back to the start picture, because there is no film to skip yet.
+- **"Luk" closes the tab.** If the browser won't allow it, the planner opens in the tab instead.
+
 ### Room
 
 - **A teacher's classes share the same rooms.** A room is set up once and any of that teacher's classes can use it. A seating plan belongs to one class in one room.

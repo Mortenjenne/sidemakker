@@ -26,6 +26,8 @@ for (const [start, folder] of [
   ["/addons/", join(three, "examples/jsm")],
   ["/", join(root, "public")],
   ["/film/", join(root, "src/shows/parachute")],
+  // Where the film gets how a table stands from.
+  ["/room/", join(root, "src/room")],
 ]) {
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !TYPES[extname(entry.name)]) continue;

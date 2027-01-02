@@ -37,6 +37,10 @@ const GLASS: Outline = [
   [-1.05, 1.42],
 ];
 
+/** How far out a car's shadow can be seen. */
+const NEAR = 70;
+const isNear = ([x, , z]: Place) => Math.hypot(x, z) < NEAR;
+
 /** Small cars: a painted body and roof, dark windows, wheels, and lamps in front and behind. */
 export function parked(group: THREE.Group, cars: readonly Place[]) {
   const paint = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.3 });
@@ -49,7 +53,10 @@ export function parked(group: THREE.Group, cars: readonly Place[]) {
       new THREE.CylinderGeometry(0.31, 0.31, 0.2, 10).rotateZ(Math.PI / 2).translate(x, 0.31, z),
     ),
   );
-  many(group, joined([body, roof]), paint, cars, COLOURS);
+  const painted = joined([body, roof]);
+  many(group, painted, paint, cars.filter(isNear), COLOURS);
+  const far = cars.filter((car) => !isNear(car));
+  many(group, painted, paint, far, COLOURS).castShadow = false;
   many(group, joined([glass, ...wheels]), dark, cars).castShadow = false;
   const red = new THREE.MeshStandardMaterial({ color: 0x8f1712, roughness: 0.4 });
   const clear = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.2 });

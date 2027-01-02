@@ -9,7 +9,8 @@
         "imports": {
           "three": "/three/three.module.js",
           "three/addons/": "/addons/",
-          "film": "/film/film"
+          "film": "/film/film",
+          "film/": "/film/"
         }
       }
     </script>
@@ -170,6 +171,11 @@
         <button id="one" disabled>Ét hop</button>
         <button id="class" disabled>Hele klassen, 24 hop</button>
         <button id="measure" disabled>Mål computeren (et minut)</button>
+        <select id="room" aria-label="Borde">
+          <option value="rows" selected>Rækker</option>
+          <option value="horseshoe">Hestesko</option>
+          <option value="groups">Grupper af fire</option>
+        </select>
         <select id="level" aria-label="Detaljer">
           <option value="lav">Få detaljer</option>
           <option value="mellem" selected>Mellem</option>

@@ -1,0 +1,35 @@
+/* The same room in its other mood: dark, as a stage. */
+.show {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0c0e12;
+  color: #fff;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.screen canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The map's licence asks for this line. */
+.map {
+  position: absolute;
+  inset-inline-end: max(var(--space-control), env(safe-area-inset-right));
+  inset-block-end: max(var(--space-s), env(safe-area-inset-bottom));
+  color: rgb(255 255 255 / 85%);
+  font-size: 0.75rem;
+  text-decoration: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+
+.show[data-stage="finished"] .map {
+  color: var(--quiet);
+  text-shadow: none;
+}

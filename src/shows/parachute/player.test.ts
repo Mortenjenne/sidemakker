@@ -102,6 +102,19 @@ test("getting ready draws moments from all of it, and ends where the film begins
   expect(drawn).toEqual([...Array.from({ length: 24 }, (_, i) => i), 0]);
 });
 
+test("a slow computer doesn't get ready forever: after six seconds it begins", async () => {
+  const { player, next, drawn, waiting } = film(23);
+  const { promise: photographs, resolve } = Promise.withResolvers<void>();
+  const ready = player.getReady({}, photographs);
+  // Waiting for the photographs says nothing about how fast it draws.
+  next(9000);
+  resolve();
+  await photographs;
+  while (waiting.size > 0) next(2500);
+  expect(await ready).toBe("ended");
+  expect(drawn).toEqual([0, 1, 2, 0]);
+});
+
 test("getting ready waits for the photographs, and can be skipped or stopped meanwhile", async () => {
   const { player, next, drawn, waiting } = film(23);
   const { promise: photographs, resolve } = Promise.withResolvers<void>();

@@ -84,7 +84,14 @@
       }
     },
     {
-      "files": ["src/app/plan/**", "src/app/_*/**", "src/server/published-plan*", "src/shows/**"],
+      "files": [
+        "src/app/plan/**",
+        "src/app/_*/**",
+        "src/server/published-plan*",
+        "src/shows/**",
+        "src/server/show*",
+        "src/app/teacher/classes/*/show/**"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",

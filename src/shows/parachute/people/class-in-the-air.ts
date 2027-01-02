@@ -1,7 +1,7 @@
 // Everyone who jumps, the plane they jump from, and their names.
 import * as THREE from "three";
 import { ease } from "../movement/curves";
-import { ENDING, canopyOver, endOf, jumpOf, momentOf } from "../movement/jump";
+import { ENDING, canopyOver, endOf, momentOf, type Jump } from "../movement/jump";
 import { TIMES, planeAt } from "../movement/plane-path";
 import { nameTags } from "../name-tags";
 import { buildPlane } from "../plane/plane";
@@ -15,16 +15,14 @@ const colourOf = (i: number) =>
   new THREE.Color().setHSL((0.135 + i * 0.381966) % 1, 0.86, i % 2 ? 0.5 : 0.53);
 
 /** `round` is how round their helmets are. */
-export function classInTheAir(model: THREE.Object3D, names: readonly string[], round: number) {
+export function classInTheAir(model: THREE.Object3D, jumps: readonly Jump[], round: number) {
   const plane = buildPlane();
-  const jumps = names.map((_, i) => jumpOf(i));
   const colours = jumps.map(({ i }) => colourOf(i));
   const crowd = new Crowd(model, colours, round);
   const parachutes = new Parachutes(colours);
   const end = endOf(jumps);
-  const tags = nameTags(names, jumps, end);
+  const tags = nameTags(jumps, end);
   return {
-    jumps,
     end,
     objects: [plane.group, crowd.group, parachutes.group, tags.group],
     drawAt(t: number) {

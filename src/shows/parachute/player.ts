@@ -19,6 +19,8 @@ type Part = {
 
 /** How many moments are drawn before the film is played. */
 const MOMENTS = 24;
+/** A slow computer begins after this many milliseconds, with fewer of them. The class is waiting. */
+const PATIENCE = 6000;
 
 const screen: Clock = {
   request: (next) => requestAnimationFrame(next),
@@ -77,20 +79,22 @@ export function playerOf(drawAt: (t: number) => void, length: number, clock = sc
     /**
      * Draws moments from all of it. The first time something is seen, the computer has to get it ready,
      * and the film would stand still meanwhile. It begins when `photographs` are here, and can be
-     * skipped or stopped while it waits for them.
+     * skipped or stopped while it waits for them. A slow computer doesn't get through all of it.
      */
     getReady({ from = 0, until = length }: Part = {}, photographs?: Promise<unknown>) {
       let i = 0;
       let isWaiting = photographs !== undefined;
+      let start: number | null = null;
       let problem: { error: unknown } | null = null;
       photographs?.then(
         () => (isWaiting = false),
         (error: unknown) => (problem = { error }),
       );
-      return run(() => {
+      return run((now) => {
         if (problem) throw problem.error;
         if (isWaiting) return false;
-        const isLast = i === MOMENTS;
+        start ??= now;
+        const isLast = i === MOMENTS || now - start > PATIENCE;
         drawAt(isLast ? from : from + ((until - from) * i) / (MOMENTS - 1));
         i++;
         return isLast;

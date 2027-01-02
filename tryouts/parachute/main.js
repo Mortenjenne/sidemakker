@@ -2,6 +2,7 @@
 import { fetchFiles, openFilm } from "film";
 import { FrameTimer } from "./frame-timer.js";
 import { NAMES } from "./names.js";
+import { planOf } from "./rooms.js";
 
 const LEVELS = { lav: "low", mellem: "middle", høj: "high" };
 /** The part with most to draw: everyone in the air over the city, and the first ones landing. */
@@ -14,11 +15,11 @@ let film = null;
 
 function open(count, level) {
   stop();
-  film = openFilm(
-    files,
-    { names: NAMES.slice(0, count) },
-    { place: find("stage"), level: LEVELS[level], onWords: (words) => tell(words, count) },
-  );
+  film = openFilm(files, planOf(find("room").value, NAMES.slice(0, count)), {
+    place: find("stage"),
+    level: LEVELS[level],
+    onWords: (words) => tell(words, count),
+  });
   return film;
 }
 
@@ -108,6 +109,7 @@ for (const button of document.querySelectorAll("button")) button.disabled = fals
 
 // ?t=12&n=24 shows a single moment, for looking closely at it. With &from=-60,2,30&to=-60,-10,90 it is
 // seen from one place to another, in metres.
+if (settings.has("room")) find("room").value = settings.get("room");
 if (settings.has("t")) {
   const place = (name) => (settings.get(name) ?? "0,0,0").split(",").map(Number);
   const view = settings.has("from") ? { from: place("from"), to: place("to") } : undefined;

@@ -81,6 +81,10 @@ All of this can be seen in the tryout in `tryouts/parachute`. The user judged it
 - **Start low.** The plane flies at about 400 metres, so the ground is always detailed and the haze hides where the map ends.
 - **Real bodies, real bricks and one evening sky made the difference.** Figures of simple shapes looked like dolls whatever they did. A free model of a person with a skeleton, photographs of bricks and tiles, and light taken from the same sky as the picture did more than any amount of detail.
 - **The last picture is the seating plan.** The class cheers in front of the board, the camera rises, and the room becomes the drawing that the app shows.
+- **The camera must see over the wall behind the back row.** With rows nobody noticed, but in a horseshoe the back row landed out of sight. So it looks steeply down at the landings and at the cheer.
+- **The small names are away while the class cheers.** Seen from low behind, they hide each other and the class.
+- **The start picture is dark, with the last light at the bottom,** and has only the name of the class and "Start". On the finished plan the room gets the height of the screen, with the name of the class and the buttons beside it. On a phone they are above and below, and the whole room fits the screen.
+- **Only a button on top of the film is glass.** "Til slutningen" is dark frosted glass, like the bar under the planner on a phone. Glass needs something behind it, so "Start", "Se igen" and "Luk" are solid and easier to read from the back row. The user asked about glass on 2027-01-02, and the choice of button is Claude's.
 - **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
 
 ## What makes an app like this feel cheap

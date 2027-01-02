@@ -2,10 +2,12 @@
 // Then the camera stays behind and above the students, like in a battle royale game, over the houses and
 // the lake and all the way down to their seats.
 import * as THREE from "three";
+import type { Room } from "../../../room/room";
 import { V, ease } from "./curves";
 import { inwards } from "./glide";
 import { ENDING, isWholeClass, momentOf, type Jump } from "./jump";
 import { planeAt } from "./plane-path";
+import { sizeOf } from "./seats";
 
 const between = (a: THREE.Vector3, b: THREE.Vector3, s: number) => a.clone().lerp(b, s);
 
@@ -111,13 +113,13 @@ function follow(t: number, lead: Jump, who: THREE.Vector3, wide: boolean) {
 }
 
 /** Over the class in its room, or close to the only one there is. */
-function landing(t: number, lead: Jump, start: number, end: number, wide: boolean) {
+function landing(t: number, lead: Jump, start: number, end: number, size: number | null) {
   const { seat } = lead;
-  if (wide) {
+  if (size !== null) {
     const s = ease(t, start, end);
     return view(
-      between(V(4.2, 8.6, 8.2), V(-1.2, 7.4, 7.2), s),
-      between(V(0, 0.6, -1.4), V(0, 0.2, -0.9), s),
+      between(V(3.4, 9.8, 7.4), V(-1, 9.6, 5.6), s).multiplyScalar(size),
+      between(V(0, 0.2, 0.2), V(0, 0, 0.5), s).multiplyScalar(size),
       58,
     );
   }
@@ -127,6 +129,29 @@ function landing(t: number, lead: Jump, start: number, end: number, wide: boolea
     seat.clone().add(V(0.1, 0.42 + 2.6 * (1 - ease(t, start, lead.land)), 0)),
     50,
   );
+}
+
+/** Where the room is on the screen when it has become a drawing, as parts of the width and the height. */
+export type PlaceOnScreen = { x: number; y: number; width: number };
+const IN_THE_MIDDLE: PlaceOnScreen = { x: 0.5, y: 0.5, width: 0 };
+
+/** Straight down on the floor, so that it lies exactly where the drawing of it is. */
+function fromAbove(room: Room, { x, y, width }: PlaceOnScreen, aspect: number) {
+  const fov = 50;
+  const { width: across, depth } = sizeOf(room);
+  // How many metres the screen is high and wide. Without a drawing there is a little air around.
+  const high = width > 0 ? across / width / aspect : Math.max(depth, across / aspect) * 1.5;
+  const wide = high * aspect;
+  const [left, top] = [(0.5 - x) * wide, (0.5 - y) * high];
+  const far = high / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  return view(V(left, far, top + 0.02), V(left, 0, top), fov);
+}
+
+/** A narrow screen, such as a phone, sees as much from side to side as it can without looking bent. */
+function wideEnough(fov: number, aspect: number) {
+  const half = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const wide = THREE.MathUtils.radToDeg(Math.atan(half * Math.max(1, 1.5 / aspect))) * 2;
+  return Math.max(fov, Math.min(86, wide));
 }
 
 /**
@@ -139,8 +164,12 @@ export function direct(
   t: number,
   jumps: readonly Jump[],
   end: number,
+  room: Room,
+  place: PlaceOnScreen = IN_THE_MIDDLE,
 ) {
   const wide = isWholeClass(jumps);
+  // These views were made for a room of 8 x 8 metres.
+  const size = Math.max(room.width, room.depth) / 800;
   const [lead, last] = [jumps[0]!, jumps.at(-1)!];
   const down = lead.land - 4.6;
   const who = placeOf(lead, Math.min(t, lead.land));
@@ -148,19 +177,25 @@ export function direct(
   let now = theFall(Math.min(t, lead.open + 4), jumps, last);
   if (t > lead.open)
     now = blend(now, follow(t, lead, who, wide), ease(t, lead.open + 0.3, lead.open + 4));
-  if (t > down) now = blend(now, landing(t, lead, down, end, wide), ease(t, down, down + 3.6));
+  if (t > down)
+    now = blend(now, landing(t, lead, down, end, wide ? size : null), ease(t, down, down + 3.6));
   if (wide) {
-    // Down behind the class while it cheers: the board, the lake and the sunset.
-    const close = view(V(1.4, 4.9, 5.5), V(-0.5, 1.2, -4), 60);
+    // Down behind the class while it cheers: everyone, the board and the lake. It stays
+    // so high that the wall doesn't hide the back row.
+    const close = view(
+      V(0.6, 7.2, 4.9).multiplyScalar(size),
+      V(-0.2, 0.4, -1.5).multiplyScalar(size),
+      74,
+    );
     now = blend(now, close, ease(t, end + 0.6, end + 2.8));
   }
   // At the end the room becomes the drawing that it came from.
-  const up = ease(t, end + ENDING.drawing, end + 9.6);
-  now = blend(now, view(V(0, 13.2, 0.02), V(0, 0, 0), 50), up);
+  const up = ease(t, end + ENDING.drawing, end + ENDING.flat);
+  now = blend(now, fromAbove(room, place, camera.aspect), up);
 
   camera.position.copy(now.from);
   camera.up.set(0, 1 - up * 0.999, -up).normalize();
-  camera.fov = now.fov;
+  camera.fov = now.fov + (wideEnough(now.fov, camera.aspect) - now.fov) * (1 - up);
   camera.lookAt(now.to);
   camera.updateProjectionMatrix();
   return 1 - ease(t, last.exit - 0.7, last.exit + 0.5);

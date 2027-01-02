@@ -1,0 +1,112 @@
+.film {
+  position: absolute;
+  inset: 0;
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.film[data-awake] {
+  cursor: auto;
+}
+
+/* Out of sight until someone taps, but the keyboard can always reach it. */
+.film .skip {
+  position: absolute;
+  inset-block-start: max(4vh, env(safe-area-inset-top));
+  inset-inline-start: max(3vw, env(safe-area-inset-left));
+  min-block-size: 3.5rem;
+  border-radius: 1.75rem;
+  background: rgb(12 14 18 / 46%);
+  backdrop-filter: blur(18px) saturate(170%);
+  /* Light along the edge, as on a pane of glass. */
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 8px 28px rgb(0 0 0 / 28%);
+  color: #fff;
+  font-size: 1.25rem;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms ease,
+    transform var(--motion-quick) var(--ease-out);
+}
+
+.film[data-awake] .skip,
+.film .skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.film .skip:focus-visible {
+  outline-color: #fff;
+}
+
+.inAir {
+  position: absolute;
+  inset-block-start: max(4vh, env(safe-area-inset-top));
+  inset-inline-end: max(3vw, env(safe-area-inset-right));
+  font-size: max(1.25rem, 4.5vmin);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 55%);
+}
+
+/* Large enough for the back row: about a seventh of the height of the screen. */
+.landed {
+  position: absolute;
+  inset-inline: 3vw;
+  inset-block-end: 4.5vh;
+  text-align: center;
+  text-shadow:
+    0 3px 34px rgb(0 0 0 / 75%),
+    0 1px 3px rgb(0 0 0 / 60%);
+  opacity: 0;
+  transform: translateY(12%);
+  transition:
+    opacity 260ms ease,
+    transform 420ms var(--ease-out);
+}
+
+.landed[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.names {
+  font-size: min(14vh, 8.5vw);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.names span {
+  display: inline-block;
+}
+
+.names i {
+  margin-inline: 0.3em;
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.table {
+  font-size: max(1.125rem, 4.2vmin);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .film .skip {
+    background: rgb(12 14 18 / 92%);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landed {
+    transform: none;
+  }
+}
