@@ -119,6 +119,35 @@ test("a table in a corner turns all the way around, and comes back to where it s
   expect((await angles(page))[0]).toBe(45);
 });
 
+test("turns and moves that couldn't be saved are all saved afterwards", async ({ page }) => {
+  await page.goto((await classesInOwnRoom()).one);
+  await arrange(page);
+  await page.route("**/move-table", (route) => route.abort());
+  await table(page, 1).click();
+  await turn(page).click();
+  await expect(page.getByText("Bordene blev ikke gemt.")).toBeVisible();
+  await turn(page).click();
+  // A move says nothing about the angle, and must not make the turn before it disappear.
+  await button(page, "Til højre").click();
+  const moved = await spots(page);
+  await page.unroute("**/move-table");
+  await button(page, "Gem igen").click();
+  await expect(page.getByRole("status").filter({ hasText: "Gemt." })).toBeVisible();
+  await page.reload();
+  await arrange(page);
+  expect((await angles(page))[0]).toBe(90);
+  expectSpots(await spots(page), moved);
+});
+
+test("on a phone that is held sideways, the names have the same space", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  const address = await classWithTables("Sideways", GROUPS);
+  await withLongNames(address);
+  await seatEveryone(page, address);
+  await settled(page);
+  expect((await names(page)).smallest).toBeGreaterThan(9.5);
+});
+
 test("a turned table clicks into place at the end of another, flush with its edge", async ({
   page,
   hasTouch,

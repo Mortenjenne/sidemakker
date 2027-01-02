@@ -1,6 +1,6 @@
-import { angleOf, othersThan } from "./moving";
+import { othersThan } from "./moving";
 import { isFree, nearestFree, type PlacedTable } from "./placing";
-import type { Room, Spot, Standing } from "./room";
+import { angleOf, type Room, type Spot, type Standing } from "./room";
 
 /** How far "Drej" turns a table, in degrees clockwise. */
 const TURN = 45;

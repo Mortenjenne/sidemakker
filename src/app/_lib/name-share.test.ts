@@ -91,3 +91,11 @@ test("however tables are turned and dropped, no names at two tables touch", () =
     });
   }
 });
+
+test("names are still there if two tables overlap, as an older version could leave them", () => {
+  const tables = [
+    { x: 405, y: 292.5, angle: 135 },
+    { x: 400, y: 400 },
+  ];
+  expect(Math.min(...nameShares(tables, 1))).toBeGreaterThanOrEqual(0.3);
+});

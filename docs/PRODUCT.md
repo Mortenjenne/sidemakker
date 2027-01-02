@@ -202,6 +202,7 @@ Chosen by Claude while building ticket 34, for the user to judge:
 - **The two arms of a horseshoe come in line across the room,** when they face each other and are up to 5 metres apart.
 - **A long name on a turned table may take two lines,** and may reach a little past the edge at 90 degrees too.
 - **On a phone, a room with turned tables is drawn wider,** so the names can be read. On a computer the whole room stays on the screen, so there the longest names in groups of four get small on a small laptop.
+- **When a table is moved while it is chosen, the next turns start from its new spot.**
 - **If a table can't be turned anywhere in the room, the page says so** and nothing changes.
 
 Chosen by Claude while building ticket 32, for the user to judge:

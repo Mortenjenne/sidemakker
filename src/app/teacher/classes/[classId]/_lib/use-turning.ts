@@ -12,24 +12,24 @@ const texts = teacherTexts.tables;
 type Turning = { table: number; from: Spot; stood: Standing[] };
 
 /** "Drej". Every turn starts from where the table stood before the first one, until it is moved. */
-export function useTurning(room: Room, standing: Tables, tell: (text: string) => void) {
+export function useTurning(room: Room, tables: Tables, tell: (text: string) => void) {
   const turning = useRef<Turning | null>(null);
 
   function turn(table: number) {
-    const stands = standing.now()[table - 1]!;
+    const stands = tables.now()[table - 1]!;
     const goingOn =
       turning.current?.table === table &&
       turning.current.stood.some((way) => standsTheSame(way, stands))
         ? turning.current
         : { table, from: stands, stood: [stands] };
     turning.current = goingOn;
-    const to = turnSpot(standing.now(), table, goingOn.from, room);
-    if (!to || !standing.move(table, to)) {
+    const to = turnSpot(tables.now(), table, goingOn.from, room);
+    if (!to || !tables.move(table, to)) {
       toast.error(texts.noSpaceToTurn(table), { id: "tables" });
       return;
     }
     goingOn.stood.push(to);
-    const beside = tablesBeside(standing.now(), table, to);
+    const beside = tablesBeside(tables.now(), table, to);
     tell(texts.turned(table, !isSameSpot(to, goingOn.from), beside));
   }
 

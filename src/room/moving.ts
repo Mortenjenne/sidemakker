@@ -1,5 +1,5 @@
 import { isFree, nearestFree, overlaps } from "./placing";
-import type { Room, Spot, Standing } from "./room";
+import { angleOf, distance, type Room, type Spot, type Standing } from "./room";
 import {
   isTogether,
   onHalves,
@@ -24,10 +24,9 @@ const TOWARDS: Record<Direction, Spot> = {
   down: { x: 0, y: 1 },
 };
 
-export const angleOf = ({ angle = 0 }: Standing) => angle;
-const standing = ({ x, y, angle = 0 }: Standing) => ({ x, y, angle });
+const withAngle = ({ x, y, angle = 0 }: Standing) => ({ x, y, angle });
 export const othersThan = (tables: readonly Standing[], table: number) =>
-  tables.filter((_, i) => i !== table - 1).map(standing);
+  tables.filter((_, i) => i !== table - 1).map(withAngle);
 
 /**
  * The tables after one has moved, or turned if `to` has an angle. Null if there is no such table, or
@@ -41,7 +40,7 @@ export function moveTable<Table extends Standing>(
 ): Table[] | null {
   const moving = tables[table - 1];
   if (!moving) return null;
-  const { x, y, angle } = standing({ angle: angleOf(moving), ...to });
+  const { x, y, angle } = withAngle({ angle: angleOf(moving), ...to });
   if (!isFree({ x, y, angle }, othersThan(tables, table), room)) return null;
   const { angle: _, ...rest } = moving;
   const moved = { ...rest, x, y, ...(angle === 0 ? {} : { angle }) };
@@ -91,8 +90,6 @@ export function dropSpot(
   return { x, y };
 }
 
-const distance = (one: Spot, other: Spot) => Math.hypot(one.x - other.x, one.y - other.y);
-
 /** One of the tables as it would stand in another spot. */
 const standingAt = (tables: readonly Standing[], table: number, { x, y }: Spot) => ({
   x,
@@ -106,17 +103,18 @@ export const tablesBeside = (tables: readonly Standing[], table: number, at: Spo
     i !== table - 1 && isTogether(standingAt(tables, table, at), other) ? [i + 1] : [],
   );
 
-/** The tables that one in this spot would be in line with, with a gap between them. */
-export const tablesInLine = (tables: readonly Standing[], table: number, at: Spot): number[] =>
-  tables.flatMap((other, i) =>
-    i !== table - 1 && sharedLine(standingAt(tables, table, at), other) ? [i + 1] : [],
-  );
+/** What one in this spot would be in line with, with a gap between them: each table, and the line. */
+const inLine = (tables: readonly Standing[], table: number, at: Spot) =>
+  tables.flatMap((other, i) => {
+    const line = i === table - 1 ? null : sharedLine(standingAt(tables, table, at), other);
+    return line ? [{ table: i + 1, line }] : [];
+  });
 
-/** The lines that it shares with those. */
+export const tablesInLine = (tables: readonly Standing[], table: number, at: Spot): number[] =>
+  inLine(tables, table, at).map((other) => other.table);
+
 export const linesTo = (tables: readonly Standing[], table: number, at: Spot) =>
-  tablesInLine(tables, table, at).map((other) =>
-    sharedLine(standingAt(tables, table, at), tables[other - 1]!)!,
-  );
+  inLine(tables, table, at).map(({ line }) => line);
 
 /**
  * Where a table in the air is pulled to, like a magnet, when it is held close to where it would stand

@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { ANGLES } from "../../../../room/room";
 import type { TableMove } from "../../../../server/room";
 import { Whole } from "./fields";
 import { readJson } from "./read-json";
@@ -7,7 +8,7 @@ import { readJson } from "./read-json";
 const Centimetres = v.pipe(v.number(), v.minValue(0), v.maxValue(10_000), v.multipleOf(0.5));
 
 /** In degrees clockwise. Left out for a table that is only moved, and then it keeps the one it has. */
-const Angle = v.picklist([0, 45, 90, 135, 180, 225, 270, 315]);
+const Angle = v.picklist(ANGLES);
 
 const Move = v.object({
   classId: Whole,

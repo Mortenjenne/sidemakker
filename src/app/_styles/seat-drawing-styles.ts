@@ -1,3 +1,5 @@
+import { COMPUTER } from "../_lib/readable-width";
+
 /** As text, because the student page is sent without any files of its own. */
 export const seatDrawingStyles = /* CSS */ `
 .drawing-space,
@@ -17,9 +19,12 @@ export const seatDrawingStyles = /* CSS */ `
     min-width: var(--readable);
   }
 }
-@container (30rem <= width < 52rem) {
-  .crowded .drawing {
-    min-width: var(--readable-large);
+/* Not on a phone that is held sideways. */
+@media (min-height: ${COMPUTER}rem) {
+  @container (${COMPUTER}rem <= width < 52rem) {
+    .crowded .drawing {
+      min-width: var(--readable-large);
+    }
   }
 }
 .board {

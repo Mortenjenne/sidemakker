@@ -3,7 +3,7 @@ import { linesTo, tablesBeside } from "../../../../../room/moving";
 import type { Room, Spot, Standing } from "../../../../../room/room";
 import { texts } from "../../../../../texts";
 import { teacherTexts } from "../../../../../texts/teacher";
-import { deskClass, NameOnTable, placeIn, Walls } from "../../../../_components/seat-drawing";
+import { tableClass, NameOnTable, placeIn, Walls } from "../../../../_components/seat-drawing";
 import { nameShares } from "../../../../_lib/name-share";
 import { mark } from "../_lib/mark";
 import type { TableMode } from "../_lib/use-table-mode";
@@ -37,7 +37,7 @@ export function TablesDrawing({ room, tables, mode, onUndo }: Props) {
         <Walls room={room} grow={1}>
           {landing && (
             <div
-              className={`${deskClass(landing)} ${styles.landing}`}
+              className={`${tableClass(landing)} ${styles.landing}`}
               style={placeIn(room, landing)}
             />
           )}
@@ -49,7 +49,7 @@ export function TablesDrawing({ room, tables, mode, onUndo }: Props) {
               <button
                 key={table}
                 type="button"
-                className={`${deskClass(standing)} ${styles.table}`}
+                className={`${tableClass(standing)} ${styles.table}`}
                 style={placeIn(room, standing, shares[i])}
                 data-table={table}
                 data-steer
@@ -111,7 +111,7 @@ function Together({ room, tables }: { room: Room; tables: readonly Standing[] })
     tables.map((standing, i) => (
       <div
         key={`${part} ${i}`}
-        className={`${deskClass(standing)} ${styles[part]}`}
+        className={`${tableClass(standing)} ${styles[part]}`}
         style={placeIn(room, standing)}
         data-together={mark(part === "edge")}
       />

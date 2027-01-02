@@ -39,7 +39,7 @@ export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props)
           {tables.map(({ names, ...standing }, i) => (
             <div
               key={i}
-              className={deskClass(standing)}
+              className={tableClass(standing)}
               role="group"
               aria-label={texts.plan.table(i + 1)}
               style={placeIn(room, standing, shares[i])}
@@ -94,7 +94,7 @@ export const placeIn = (room: Room, { x, y, angle }: Standing, share?: number) =
   }) as CSSProperties;
 
 /** "aside" is for those where the names stand over each their half, instead of across the table. */
-export const deskClass = ({ angle = 0 }: Standing) =>
+export const tableClass = ({ angle = 0 }: Standing) =>
   ["desk", angle !== 0 && "turned", angle % 180 !== 0 && "aside"].filter(Boolean).join(" ");
 
 /** A name in a size that fits the table. On a turned one it may take two lines. */

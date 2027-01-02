@@ -15,6 +15,13 @@ export type Towards = readonly [x: number, y: number];
 
 /** A table of 120 x 60 with room for the two chairs behind it. */
 export const FOOTPRINT = { width: 120, depth: 105 };
+/** The table top in it. Its middle is further towards the board than that of the whole. */
+export const TOP = { width: 120, depth: 60, middle: -22.5 };
+/** The ways a table can be turned, in degrees clockwise. */
+export const ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
+export const angleOf = ({ angle = 0 }: Standing) => angle;
+export const distance = (one: Spot, other: Spot) => Math.hypot(one.x - other.x, one.y - other.y);
 
 /** The directions of a table's long and short side. */
 export function sidesOf({ angle = 0 }: Standing): [Towards, Towards] {
@@ -23,6 +30,15 @@ export function sidesOf({ angle = 0 }: Standing): [Towards, Towards] {
     [Math.cos(turned), Math.sin(turned)],
     [-Math.sin(turned), Math.cos(turned)],
   ];
+}
+
+/** A spot that is told as seen from a table, which then faces upwards, as a spot in the room. */
+export function inRoom(table: Standing, { x, y }: Spot): Spot {
+  const [along, across] = sidesOf(table);
+  return {
+    x: table.x + x * along[0] + y * across[0],
+    y: table.y + x * along[1] + y * across[1],
+  };
 }
 
 /**

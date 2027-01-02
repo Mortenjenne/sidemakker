@@ -1,4 +1,13 @@
-import { FOOTPRINT, sidesOf, type Spot, type Standing } from "./room";
+import {
+  angleOf,
+  distance,
+  FOOTPRINT,
+  inRoom,
+  sidesOf,
+  type Spot,
+  type Standing,
+  TOP,
+} from "./room";
 
 /**
  * Where tables fit together. What is put in line are the table tops, because that is what is seen. A
@@ -22,27 +31,15 @@ const ROUNDED = 0.75;
 const EXACT = 0.01;
 
 const SIDES = { width: FOOTPRINT.width / 2, depth: FOOTPRINT.depth / 2 };
-const TOP = { middle: -22.5, width: 60, depth: 30 };
+const HALF_TOP = { width: TOP.width / 2, depth: TOP.depth / 2 };
 /** The middle first, because that is the line to show when tables of the same kind share all three. */
 const ALIGNED = [0, -1, 1];
-
-const angleOf = ({ angle = 0 }: Standing) => angle;
-const distance = (one: Spot, other: Spot) => Math.hypot(one.x - other.x, one.y - other.y);
 
 /** A spot seen from a table, which is in the middle and faces upwards. */
 function seenFrom(table: Standing, { x, y }: Spot): Spot {
   const [along, across] = sidesOf(table);
   const [right, down] = [x - table.x, y - table.y];
   return { x: right * along[0] + down * along[1], y: right * across[0] + down * across[1] };
-}
-
-/** And back to the room again. */
-function inRoom(table: Standing, { x, y }: Spot): Spot {
-  const [along, across] = sidesOf(table);
-  return {
-    x: table.x + x * along[0] + y * across[0],
-    y: table.y + x * along[1] + y * across[1],
-  };
 }
 
 /** The sides where a table can touch this one, and how it can be in line there. All as seen from it. */
@@ -68,17 +65,19 @@ function sidesFor(other: Standing, angle: number): Side[] {
   const isAcross = between % 180 !== 0;
   const size = isAcross ? { width: SIDES.depth, depth: SIDES.width } : SIDES;
   const middle = inRoom({ x: 0, y: 0, angle: between }, { x: 0, y: TOP.middle });
-  const half = isAcross ? { x: TOP.depth, y: TOP.width } : { x: TOP.width, y: TOP.depth };
+  const half = isAcross
+    ? { x: HALF_TOP.depth, y: HALF_TOP.width }
+    : { x: HALF_TOP.width, y: HALF_TOP.depth };
   return [
     {
       axis: "x",
       touch: SIDES.width + size.width,
-      lines: linesAlong(TOP.middle, TOP.depth, middle.y, half.y),
+      lines: linesAlong(TOP.middle, HALF_TOP.depth, middle.y, half.y),
     },
     {
       axis: "y",
       touch: SIDES.depth + size.depth,
-      lines: linesAlong(0, TOP.width, middle.x, half.x),
+      lines: linesAlong(0, HALF_TOP.width, middle.x, half.x),
     },
   ];
 }

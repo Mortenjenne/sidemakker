@@ -1,4 +1,4 @@
-import { FOOTPRINT, sidesOf, type Spot, type Standing } from "../../room/room";
+import { FOOTPRINT, inRoom, type Spot, type Standing, TOP } from "../../room/room";
 
 /** On a table that faces the board, or away from it, a name can use nearly the whole width. */
 const STRAIGHT = 0.9;
@@ -10,7 +10,8 @@ const GAP = 0.04;
 const HALF_A_NAME = 20;
 /** The middle of each half of the table top, from the middle of the table and its chairs. */
 const HALVES = [-30, 30];
-const TOP = { middle: -22.5, width: 120, depth: 60 };
+/** Tables that stand as they should always leave more than this. It is for those that overlap. */
+const LEAST = 0.3;
 
 /**
  * How wide the names at each table may be, as a part of the table's width, so that they never touch
@@ -25,7 +26,7 @@ export const nameShares = (tables: readonly Standing[], grow: number): number[] 
       const name = pointOn(table, half, grow);
       return others.flatMap((other) => spaceBeside(name, other, grow));
     });
-    return Math.min(TURNED, ...limits);
+    return Math.max(LEAST, Math.min(TURNED, ...limits));
   });
 
 const isLevel = ({ angle = 0 }: Standing) => angle % 180 === 0;
@@ -47,10 +48,5 @@ function spaceBeside(name: Spot, other: Standing, grow: number): number[] {
 }
 
 /** A point on the middle line of the table top, where it is drawn. */
-function pointOn(table: Standing, aside: number, grow: number): Spot {
-  const [along, across] = sidesOf(table);
-  return {
-    x: table.x + grow * (aside * along[0] + TOP.middle * across[0]),
-    y: table.y + grow * (aside * along[1] + TOP.middle * across[1]),
-  };
-}
+const pointOn = (table: Standing, aside: number, grow: number): Spot =>
+  inRoom(table, { x: aside * grow, y: TOP.middle * grow });

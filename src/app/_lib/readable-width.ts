@@ -9,7 +9,7 @@ const SMALLEST_NAME = 3.75;
 const LARGEST_TABLE = 9;
 /** A narrower room than this fits on any phone. */
 const PHONE = 20;
-/** From this width, in rem, the drawing is on something larger. The same as in seat-drawing-styles.ts. */
+/** In rem. A drawing that is narrower is on a phone, and so is one on a screen that is lower. */
 export const COMPUTER = 30;
 
 /** How many times larger than life the tables are drawn. A little less than there is space for. */
