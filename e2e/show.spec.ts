@@ -57,6 +57,20 @@ const withoutDrawing = (context: BrowserContext) =>
   });
 test.beforeEach(({ context }) => withoutDrawing(context));
 
+/**
+ * Gives a way to go some seconds ahead in the film. Playwright's own clock would draw every picture on the
+ * way, and a slow machine never catches up.
+ */
+async function filmClock(show: Page) {
+  const ahead = await show.evaluateHandle(() => {
+    const seconds = { ahead: 0 };
+    const real = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (next) => real((now) => next(now + seconds.ahead * 1000));
+    return seconds;
+  });
+  return (seconds: number) => ahead.evaluate((clock, more) => void (clock.ahead += more), seconds);
+}
+
 test("from the planner through the whole film to the finished plan", async ({ page, context }) => {
   const names = (await open(page)).filter(Boolean);
   const inPlanner = await tables(page);
@@ -66,25 +80,20 @@ test("from the planner through the whole film to the finished plan", async ({ pa
   for (const name of names) expect(text).not.toContain(name);
   expect(text).not.toMatch(/regel|regler|lås|tilfældig|lodtrækning/i);
 
-  await show.clock.install();
+  const goAhead = await filmClock(show);
   await start(show).click();
-  await show.clock.runFor(1000);
-  for (let i = 0; i < 60 && (await show.locator("main[data-stage=playing]").count()) === 0; i++)
-    await show.clock.runFor(500);
   await plays(show);
   // To be read, but no link that a tap could hit in the middle of the film.
   await expect(show.getByText("© OpenStreetMap contributors")).toBeVisible();
   await expect(show.getByRole("link")).toHaveCount(0);
   // While everyone is in the air nobody can see the seats, and the buttons are out of the way.
-  await show.clock.fastForward(20_000);
-  await show.clock.runFor(100);
+  await goAhead(20);
   await expect(show.getByText("24 i luften")).toBeVisible();
   await expect(show.locator(".desk").first()).toBeHidden();
   await expect(finished(show)).toBeHidden();
 
   // After 33 seconds the first two are down, and they are neighbours in the plan.
-  await show.clock.fastForward(12_800);
-  await show.clock.runFor(100);
+  await goAhead(12.8);
   const landed = show.locator("[aria-live=polite] span");
   // Asked again and again, because the next two may land while we look.
   await expect(async () => {
@@ -93,8 +102,7 @@ test("from the planner through the whole film to the finished plan", async ({ pa
     expect(inPlanner.some((table) => pair.every((name) => table.names.includes(name)))).toBe(true);
   }).toPass();
 
-  await show.clock.fastForward(40_000);
-  await show.clock.runFor(1000);
+  await goAhead(40);
   await expect(finished(show)).toBeVisible();
   expect(await tables(show)).toEqual(inPlanner);
 });
