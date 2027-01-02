@@ -163,6 +163,12 @@ function ClassControls({
   );
 }
 
+const TABS: { tab: Tab; name: string }[] = [
+  { tab: "plan", name: teacherTexts.planTab },
+  { tab: "students", name: teacherTexts.studentsTab },
+  { tab: "rules", name: teacherTexts.rulesTab },
+];
+
 function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary }) {
   return (
     <div className={styles.classBar}>
@@ -171,22 +177,17 @@ function ClassTabs({ active, tab }: Pick<Props, "tab"> & { active: ClassSummary 
         <ClassMenu key={active.id} active={active} />
       </div>
       <nav className={styles.tabs} aria-label={teacherTexts.classTabs}>
-        <a
-          data-class-navigation
-          href={classAddress(active.id)}
-          aria-current={tab === "plan" ? "page" : undefined}
-        >
-          <DeskIcon name="plan" />
-          {teacherTexts.planTab}
-        </a>
-        <a
-          data-class-navigation
-          href={classAddress(active.id, "students")}
-          aria-current={tab === "students" ? "page" : undefined}
-        >
-          <DeskIcon name="students" />
-          {teacherTexts.studentsTab}
-        </a>
+        {TABS.map((each) => (
+          <a
+            key={each.tab}
+            data-class-navigation
+            href={classAddress(active.id, each.tab)}
+            aria-current={tab === each.tab ? "page" : undefined}
+          >
+            <DeskIcon name={each.tab} />
+            {each.name}
+          </a>
+        ))}
       </nav>
     </div>
   );

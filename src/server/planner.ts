@@ -36,6 +36,34 @@ const ownClass = (sql: Sql, teacherId: TeacherId, classId: number | null) => sql
   order by id limit 1
 )`;
 
+/** Everyone in one class and the rules about them, with the teacher's classes for the sidebar. */
+export async function loadPeople(
+  sql: Sql,
+  teacherId: TeacherId,
+  /** Its number, or a query for it. */
+  classId: ReturnType<typeof ownClass> | number,
+) {
+  const [people] = await sql<People[]>`
+    select id as "classId", ${classSummaries(sql, teacherId)} as classes,
+      coalesce((
+        select jsonb_agg(jsonb_build_object('id', id, 'name', name))
+        from students where class_id = classes.id
+      ), '[]') as students,
+      coalesce((
+        select jsonb_agg(jsonb_build_array(one, other))
+        from rules where class_id = classes.id and kind = 'apart'
+      ), '[]') as apart,
+      coalesce((
+        select jsonb_agg(jsonb_build_array(one, other))
+        from rules where class_id = classes.id and kind = 'together'
+      ), '[]') as together
+    from classes where id = ${classId} and teacher_id = ${teacherId}`;
+  if (!people) return null;
+  const { apart, together, students, ...rest } = people;
+  const rules: Rules = { apart, together };
+  return { ...rest, students: students.toSorted(byStudentName), rules };
+}
+
 /**
  * Null if the teacher has no such class, also when it is somebody else's. Always the same three
  * queries, sent at the same time, however large the class is.
@@ -46,22 +74,8 @@ export async function loadPlanner(
   classId: number | null,
 ): Promise<(PlannerData & { classes: ClassSummary[] }) | null> {
   const chosen = ownClass(sql, teacherId, classId);
-  const [[people], [room], [draft]] = await Promise.all([
-    sql<People[]>`
-      select id as "classId", ${classSummaries(sql, teacherId)} as classes,
-        coalesce((
-          select jsonb_agg(jsonb_build_object('id', id, 'name', name))
-          from students where class_id = classes.id
-        ), '[]') as students,
-        coalesce((
-          select jsonb_agg(jsonb_build_array(one, other))
-          from rules where class_id = classes.id and kind = 'apart'
-        ), '[]') as apart,
-        coalesce((
-          select jsonb_agg(jsonb_build_array(one, other))
-          from rules where class_id = classes.id and kind = 'together'
-        ), '[]') as together
-      from classes where id = ${chosen}`,
+  const [people, [room], [draft]] = await Promise.all([
+    loadPeople(sql, teacherId, chosen),
     sql<{ width: number; depth: number; tables: Spot[] }[]>`
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${chosen})`,
@@ -72,15 +86,12 @@ export async function loadPlanner(
   ]);
   if (!people || !room) return null;
 
-  const { classId: opened, classes, students, apart, together } = people;
+  const { students } = people;
   const { width, depth, tables } = room;
   // A plan that was saved just as a student was removed can still have them in a seat.
   const here = new Set(students.map(({ id }) => id));
   return {
-    classId: opened,
-    classes,
-    students: students.toSorted(byStudentName),
-    rules: { apart, together },
+    ...people,
     room: { width, depth },
     tables,
     seats: (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null)),
@@ -98,7 +109,9 @@ export type NewPlan = {
 /**
  * Saves the whole plan in one go, or nothing at all. Says no to a class that isn't the teacher's own,
  * and to a plan with someone from another class, the same student twice or another number of seats
- * than the room has. And to one that arrives after a newer one from the same page.
+ * than the room has. And to one that arrives after a newer one from the same page, and to a new one
+ * that breaks a rule: the page that sent it was opened before the rule was made. The plan that was
+ * there before the rule may stay.
  */
 export async function saveDraft(
   sql: ISql,
@@ -115,6 +128,18 @@ export async function saveDraft(
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])
       ) = ${seats.filter((seat) => seat !== null).length}
+      and (
+        exists (
+          select from drafts where class_id = classes.id and drafts.seats = ${seats}::uuid[]
+        )
+        -- Without a seat there is no table to compare, and then no rule is broken.
+        or not exists (
+          select from rules where class_id = classes.id and (kind = 'apart') = (
+            (array_position(${seats}::uuid[], one) - 1) / 2
+            = (array_position(${seats}::uuid[], other) - 1) / 2
+          )
+        )
+      )
     on conflict (class_id) do update set
       seats = excluded.seats, page = excluded.page, number = excluded.number,
       -- The same plan once more is not a newer plan than the one that is published.

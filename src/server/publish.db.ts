@@ -22,6 +22,8 @@ beforeAll(async () => {
   const asStudent = url.replace("//postgres@", "//sidemakker_student@");
   student = postgres(asStudent, { ...quiet, debug: () => void queries++ });
   me = await newTeacher(sql, "laerer@example.com");
+  // The plans below are in the order of the names. What rules do to a plan is tried in rules.db.ts.
+  await sql`delete from rules`;
 });
 afterAll(() => Promise.all([sql.end(), student.end()]));
 

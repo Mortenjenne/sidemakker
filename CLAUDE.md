@@ -17,6 +17,7 @@ A web app where a teacher makes seating plans and students can see where they si
 
 - Build tickets with the `implement` skill, each on its own branch. Start with `pnpm workon NUMBER` and end with `pnpm deliver`: [docs/QUALITY.md](docs/QUALITY.md#the-board) says how. Use the `ticket` skill only when the user asks for it, and in the cloud. Make releases with the `release` skill.
 - Read only the parts of the docs that the ticket touches.
+- Run only new and affected tests, never all the database tests or browser journeys. The gate runs them. Use the time on trying the app: [docs/QUALITY.md](docs/QUALITY.md#which-tests-to-run-while-building).
 - Before the pull request, also try the finished build in phone and computer size, and pass the gate. A risky change gets a `security-auditor` too: [docs/QUALITY.md](docs/QUALITY.md) says which.
 - The user is the only contributor. No "Co-Authored-By", "Generated with" or session links in commits and pull requests.
 - Never put real student names or other real student data in code, tests, fixtures, screenshots or commits. Use made-up names.

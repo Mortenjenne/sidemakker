@@ -96,6 +96,7 @@
                   "**/seating/**",
                   "**/teacher/**",
                   "**/server/planner*",
+                  "**/server/rules*",
                   "**/texts/*teacher"
                 ],
                 "message": "What students see must never be able to reach the teacher's rules. The same goes for a show."

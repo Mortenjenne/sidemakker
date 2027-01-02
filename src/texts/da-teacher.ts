@@ -5,6 +5,7 @@ export const daTeacher = {
   classTabs: "Faner for klassen",
   planTab: "Plan",
   studentsTab: "Elever",
+  rulesTab: "Regler",
   closeClasses: "Luk klasser",
   expandClasses: "Udvid klasselisten",
   foldClasses: "Fold klasselisten sammen",
@@ -83,6 +84,32 @@ export const daTeacher = {
     outdated: "Eleverne ser stadig den gamle plan. Den skifter, når du udgiver igen under Plan.",
     protectedName: "Har en elev beskyttet navn, så brug et andet navn her.",
   },
+  rules: {
+    hidden: "Kun du må se reglerne. Vis dem, når klassen ikke kan se skærmen.",
+    show: "Vis reglerne",
+    help: "Reglerne handler om, hvem der deler bord. De gælder, næste gang du blander.",
+    tooFew: "Der skal være mindst to elever i klassen, før du kan lave en regel.",
+    first: "Første elev",
+    second: "Anden elev",
+    choose: "Vælg en elev",
+    add: { apart: "Hver for sig", together: "Sammen" },
+    sentence: {
+      apart: (one: string, other: string) => `${one} og ${other} skal sidde hver for sig.`,
+      together: (one: string, other: string) => `${one} og ${other} skal sidde sammen.`,
+    },
+    none: "Der er ingen regler endnu.",
+    added: "Reglen er gemt.",
+    remove: (one: string, other: string) => `Fjern reglen om ${one} og ${other}`,
+    removed: "Reglen er fjernet.",
+    chooseTwo: "Vælg to elever først.",
+    exists: "Den regel er der allerede.",
+    opposite: (rule: string) => `Der er allerede en regel: ${rule} Fjern den først.`,
+    partner: (one: string, other: string) =>
+      `${one} skal allerede sidde sammen med ${other}, og der er kun to pladser ved et bord.`,
+    changed:
+      "Det blev ikke gemt. Klassen eller reglerne er ændret, eller du er logget ud. Genindlæs siden.",
+    noAnswer: "Der kom intet svar, så det er måske ikke gemt. Prøv igen.",
+  },
   seat: "Giv alle en plads",
   again: "Bland igen",
   waiting: (students: number) =>
@@ -134,5 +161,6 @@ export const daTeacher = {
   missing: (missing: number, seats: number, students: number) =>
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
     `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
+  breaksRules: "Planen følger ikke alle reglerne.",
   impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",
 };

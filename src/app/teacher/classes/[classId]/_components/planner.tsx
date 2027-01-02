@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ComponentProps } from "react";
+import { followsRules, type Rules, type Seats } from "../../../../../seating/pairs";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { SeatDrawing } from "../../../../_components/seat-drawing";
@@ -53,6 +54,7 @@ export function Planner({ page, address, ...data }: Props) {
             tables={seated}
             onSaveAgain={saveAgain}
           />
+          <BrokenRules seats={plan.seats} rules={data.rules} />
           <Publishing
             classId={classId}
             address={address}
@@ -75,6 +77,12 @@ export function Planner({ page, address, ...data }: Props) {
       <Notifications visibleToasts={1} mobileOffset={{ bottom: ABOVE_THE_BUTTON }} />
     </>
   );
+}
+
+/** Names nobody, because the class may be watching. */
+function BrokenRules({ seats, rules }: { seats: Seats; rules: Rules }) {
+  if (followsRules(seats, rules)) return null;
+  return <p className={styles.broken}>{teacherTexts.breaksRules}</p>;
 }
 
 function tablesWithNames({ students, tables }: PlannerData, seats: PlannerData["seats"]) {

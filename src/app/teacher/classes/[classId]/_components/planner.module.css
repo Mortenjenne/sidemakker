@@ -92,9 +92,18 @@
   pointer-events: none;
 }
 
+.broken {
+  font-weight: var(--weight-medium);
+}
+
 @container teacher-content (width < 48rem) {
   .class {
     display: contents;
+  }
+
+  /* Above the drawing, beside the button that publishes the plan. */
+  .broken {
+    order: -1;
   }
 }
 

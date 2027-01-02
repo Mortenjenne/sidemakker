@@ -9,7 +9,7 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Before you change behaviour, call the Skill tool with "tdd".
 
-Run typechecking regularly, only the tests that the change touches while you build, and the full test suite once before the review. `docs/QUALITY.md` says which, under "Which tests to run while building".
+Run typechecking regularly, and only the tests that are new or that the change touches. Never run the full suites here: the gate does. Before the review, try the finished app yourself instead, and improve its logic, use and looks. `docs/QUALITY.md` says more, under "Which tests to run while building".
 
 Once done, commit your work to the current branch. Never commit to main: make a branch for the ticket first.
 

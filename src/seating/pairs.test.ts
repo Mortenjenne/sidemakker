@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { brokenRules, neighbours, ruleProblem, splitPairs, type Rules } from "./pairs";
+import {
+  brokenRules,
+  followsRules,
+  neighbours,
+  ruleProblem,
+  splitPairs,
+  type Rules,
+} from "./pairs";
 
 test("neighbours share a table, and an empty seat is nobody", () => {
   expect(neighbours(["a", "b", "c", null, null, null, "d", "e"])).toEqual([
@@ -33,4 +40,13 @@ test("a new rule is refused when it contradicts the others", () => {
   expect(ruleProblem("together", ["b", "a"], rules)).toBe("opposite");
   expect(ruleProblem("apart", ["d", "c"], rules)).toBe("opposite");
   expect(ruleProblem("together", ["e", "c"], rules)).toBe("partner");
+});
+
+test("a plan breaks a rule only when both have a seat", () => {
+  const rules: Rules = { apart: [["a", "b"]], together: [["c", "d"]] };
+  expect(followsRules(["a", "c", "b", null], rules)).toBe(true);
+  expect(followsRules(["a", null, "d", "c"], rules)).toBe(true);
+  expect(followsRules([null, null], rules)).toBe(true);
+  expect(followsRules(["b", "a", null, null], rules)).toBe(false);
+  expect(followsRules(["a", "c", "b", "d"], rules)).toBe(false);
 });

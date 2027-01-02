@@ -34,7 +34,7 @@ function everythingBehind(start: string): string[] {
   return [...seen].map((file) => relative(src, file).replaceAll("\\", "/"));
 }
 
-const isTeachersOwn = (file: string) => /^seating\/|^server\/planner|teacher/.test(file);
+const isTeachersOwn = (file: string) => /^seating\/|^server\/(planner|rules)|teacher/.test(file);
 
 test("the student page can't reach the teacher's rules, not even through another file", () => {
   const files = everythingBehind(join(src, "app/plan/[code]/route.tsx"));
