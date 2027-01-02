@@ -28,7 +28,7 @@ There is a break of a few seconds while the versions change.
 | `key-command.sh` | The only thing that GitHub's key can start                                       |
 | `rehearsal.sh`   | Plays through all of it in containers, also what must go wrong. Not for a server |
 
-Try it yourself with Docker on Linux: `pnpm build && sudo --preserve-env=PATH server/rehearsal.sh`.
+Try it yourself with Docker on Linux: `pnpm build && sudo --preserve-env=PATH server/rehearsal.sh`. The gate runs it in two halves at the same time, `going-live` and `staying-live`.
 
 ## Before the first time
 
