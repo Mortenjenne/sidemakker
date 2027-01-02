@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Student } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { mark } from "../_lib/mark";
 import type { Arranging } from "../_lib/use-arranging";
 import styles from "./waiting-list.module.css";
 
@@ -21,8 +22,8 @@ export function WaitingList({ students, arranging }: Props) {
               type="button"
               data-student={id}
               data-steer
-              data-chosen={id === chosen || undefined}
-              data-lifted={id === lifted?.student || undefined}
+              data-chosen={mark(id === chosen)}
+              data-lifted={mark(id === lifted?.student)}
               aria-pressed={id === chosen}
               tabIndex={id === stop?.id ? 0 : -1}
               onFocus={() => setVisited(id)}

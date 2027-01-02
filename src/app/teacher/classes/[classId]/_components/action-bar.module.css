@@ -12,6 +12,10 @@
   backdrop-filter: blur(18px) saturate(170%);
 }
 
+.hint {
+  display: none;
+}
+
 .bar :global(.press) {
   width: 100%;
   min-height: var(--seat-button-height);
@@ -36,6 +40,16 @@
     padding: 0;
     background: none;
     backdrop-filter: none;
+    /* As high for a chosen student as without, or the names below would move between two presses. */
+    min-block-size: 6.5rem;
+  }
+
+  .hint {
+    display: block;
+    margin-block-start: var(--space-s);
+    color: var(--quiet);
+    font-size: var(--text-small);
+    line-height: 1.25rem;
   }
 }
 
@@ -88,5 +102,12 @@
   .bar .chosen button {
     flex: 1 0 auto;
     padding-inline: var(--space-control);
+  }
+}
+
+@container teacher-content (48rem <= width < 80rem) {
+  .bar .chosen button {
+    padding-inline: var(--space-s);
+    font-size: var(--text-small);
   }
 }

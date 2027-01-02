@@ -62,7 +62,7 @@
   background: var(--wall);
   box-shadow: var(--lifted-name);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
   line-height: 1.3;
   white-space: nowrap;
@@ -83,6 +83,11 @@
 }
 
 @container teacher-content (min-width: 48rem) {
+  /* Beside the room it stands under the button: see action-bar.module.css. */
+  .hint {
+    display: none;
+  }
+
   .planner {
     grid-template-columns: minmax(0, 1fr) clamp(13rem, 21cqw, 17rem);
     gap: clamp(var(--space-m), 2.4cqw, var(--space-l));

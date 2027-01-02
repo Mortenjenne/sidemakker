@@ -12,7 +12,8 @@ export function useFits(room: Room, tables: readonly Spot[]) {
     if (readable === null) return setFits(true);
     const look = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setFits(scroller.current!.clientWidth >= readable * rem);
+      // The width is told in whole pixels.
+      setFits(scroller.current!.clientWidth + 1 >= readable * rem);
     };
     const watching = new ResizeObserver(look);
     watching.observe(scroller.current!);

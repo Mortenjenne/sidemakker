@@ -1,7 +1,7 @@
 /** Moving students by hand. Only for the teacher's page, as the rest of their texts. */
 export const daMoving = {
   undo: "Fortryd",
-  how: "Træk et navn til en anden plads, eller tryk på navnet og så på pladsen.",
+  how: "Træk et navn til en plads, eller tryk på navnet og så på pladsen.",
   undoKey: "Ctrl + Z",
   scale: (size: string) => `${size}. Hver rude er 1 m.`,
   waiting: "Uden plads",

@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from "react";
+
 type Point = { x: number; y: number };
 
 export const ARROWS = {
@@ -23,7 +25,9 @@ export function nextTowards(places: readonly Point[], from: number, towards: Poi
 }
 
 /** Lets the arrow keys go between the seats and the names, so Tab doesn't have to pass all of them. */
-export function steer(event: { key: string; target: EventTarget; preventDefault: () => void }) {
+export function steer(event: KeyboardEvent<HTMLElement>) {
+  // With another key they belong to the browser, such as Alt and left for going back.
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!Object.hasOwn(ARROWS, event.key)) return;
   const all = [...document.querySelectorAll<HTMLElement>("[data-steer]")];
   const from = all.findIndex((place) => place === event.target);

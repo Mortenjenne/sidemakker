@@ -1,5 +1,6 @@
+import type { Locator } from "@playwright/test";
 import { crowdedClass } from "./made-up";
-import { again, button, middle, open, plan, saved, seat, swapped } from "./seats";
+import { again, button, middle, open, plan, saved, seat, settled, swapped, waiting } from "./seats";
 import { expect, test, type Page } from "./test";
 
 /** Fingers as the browser meets them, because Playwright can only tap. */
@@ -46,6 +47,10 @@ test.describe("with a mouse", () => {
     // Dropping is not a tap as well.
     await expect(page.locator("[data-chosen]")).toHaveCount(0);
 
+    await saved(page);
+    await page.reload();
+    expect(await plan(page)).toEqual(after);
+
     const outside = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
     for (const end of ["drop", "Escape"]) {
       await page.mouse.move(from.x, from.y);
@@ -58,6 +63,25 @@ test.describe("with a mouse", () => {
       expect(await plan(page)).toEqual(after);
       await expect(page.locator("[data-chosen]")).toHaveCount(0);
     }
+  });
+
+  test("someone who waits is dragged to a seat, and to one that is free", async ({ page }) => {
+    const before = await open(page);
+    await seat(page, 0).click();
+    await button(page, "Tag af pladsen").click();
+    const drag = async (from: Locator, to: Locator) => {
+      const [start, stop] = [await middle(from), await middle(to)];
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(stop.x, stop.y, { steps: 5 });
+      await page.mouse.up();
+      await settled(page);
+    };
+    await drag(button(page, before[0]!), seat(page, 6));
+    await expect(waiting(page)).toHaveText([before[6]!]);
+    await drag(button(page, before[6]!), seat(page, 0));
+    await expect(waiting(page)).toHaveCount(0);
+    expect(await plan(page)).toEqual(swapped(before, 0, 6));
   });
 
   test("Bland igen in the middle of a drag puts the name down first", async ({ page }) => {
@@ -125,6 +149,35 @@ test.describe("with a finger", () => {
       await finger.up().catch(() => {});
       expect(await plan(page)).toEqual(before);
     }
+  });
+
+  test("a name that is dropped outside the room goes back", async ({ page }) => {
+    const before = await open(page);
+    const finger = await fingers(page);
+    const from = await middle(seat(page, 2));
+    await finger.down(from);
+    await expect(inTheAir(page)).toBeVisible();
+    await finger.move(from, await middle(page.getByRole("heading", { level: 1 })));
+    await finger.up();
+    await expect(inTheAir(page)).toHaveCount(0);
+    expect(await plan(page)).toEqual(before);
+  });
+
+  test("slow taps swap two, and a slow tap on the same name cancels", async ({ page }) => {
+    const before = await open(page);
+    const finger = await fingers(page);
+    const press = async (place: number) => {
+      await finger.down(await middle(seat(page, place)));
+      await expect(inTheAir(page)).toBeVisible();
+      await finger.up();
+      await expect(inTheAir(page)).toHaveCount(0);
+    };
+    await press(2);
+    await press(2);
+    await expect(page.locator("[data-chosen]")).toHaveCount(0);
+    await press(2);
+    await press(9);
+    expect(await plan(page)).toEqual(swapped(before, 2, 9));
   });
 
   test("held and let go on the same spot is a tap", async ({ page }) => {
@@ -197,4 +250,12 @@ test("on a computer the whole room is on the screen, and choosing someone moves 
   await seat(page, 0).click();
   await expect(button(page, "Tag af pladsen")).toBeVisible();
   expect(await publish.boundingBox()).toEqual(stood);
+
+  // A second press on the same spot hits the same name.
+  await button(page, "Tag af pladsen").click();
+  const name = waiting(page).getByRole("button");
+  const lay = await name.boundingBox();
+  await name.click();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  expect(await name.boundingBox()).toEqual(lay);
 });

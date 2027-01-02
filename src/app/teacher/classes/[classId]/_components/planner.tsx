@@ -134,7 +134,7 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         tables={tables}
         onSaveAgain={saveAgain}
       />
-      {isSeated && <p className={styles.hint}>{teacherTexts.moving.how}</p>}
+      <p className={styles.hint}>{teacherTexts.moving.how}</p>
       {waiting.length > 0 && <WaitingList students={waiting} arranging={arranging} />}
       <Publishing
         classId={data.classId}
@@ -143,7 +143,6 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         seats={plan.seats}
         publishPlan={plan.publishPlan}
         published={data.published}
-        hasChanged={plan.hasChanged}
         onPublished={plan.wasPublished}
       />
       <ActionBar

@@ -20,7 +20,7 @@ test("seating everyone puts them in their new seats", () => {
   expect(plan.seats).toEqual(["bo", "alma"]);
 });
 
-test("moving to a taken seat swaps the two, and a free one leaves an empty chair", () => {
+test("moving to a taken seat swaps the two, and a free one leaves the old seat empty", () => {
   const swapped = after(seated(), { type: "move", student: "alma", to: 2 });
   expect(swapped.seats).toEqual(["clara", "bo", "alma", null]);
   const moved = after(seated(), { type: "move", student: "alma", to: 3 });

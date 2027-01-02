@@ -16,9 +16,21 @@ export function useChosen(nameOf: (student: StudentId) => string) {
     tell(`${texts.chosen(nameOf(student))} ${texts.chooseSeat}.`);
   }
 
+  /** The buttons about the student are about to go, and the keyboard needs somewhere to be. */
+  function leaveBar() {
+    if (!document.activeElement?.closest("[data-about-chosen]")) return;
+    document.querySelector<HTMLElement>(`[data-student="${chosen}"]`)?.focus();
+  }
+
   function cancel() {
+    leaveBar();
     setChosen(null);
     tell(texts.cancelled);
+  }
+
+  function forget() {
+    leaveBar();
+    setChosen(null);
   }
 
   const isOn = chosen !== null;
@@ -30,5 +42,5 @@ export function useChosen(nameOf: (student: StudentId) => string) {
     return () => window.removeEventListener("keydown", listen);
   }, [isOn]);
 
-  return { chosen, choose, cancel, forget: () => setChosen(null), news, tell };
+  return { chosen, choose, cancel, forget, news, tell };
 }

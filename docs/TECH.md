@@ -94,7 +94,7 @@ The login page still missed the goal in one round. The health check wasn't chang
 
 ## Good to know
 
-- **On a phone, a table in true size is too small for a name.** The positions are true, but there the tables are drawn larger, as far as the space between them allows. On a computer they have their true size. Where that isn't enough, the room is drawn wider than the phone and scrolls sideways, so a table is never under 80 pixels (`src/app/_lib/readable-width.ts`). It is CSS alone, because the student page has no JavaScript.
+- **On a phone, a table in true size is too small for a name.** The positions are true, but there the tables are drawn larger, as far as the space between them allows. On a computer they have their true size. Where that isn't enough, the room is drawn wider than the phone and scrolls sideways, so a table is about 80 pixels wide or more (`src/app/_lib/readable-width.ts`). It is CSS alone, because the student page has no JavaScript.
 - **Dragging is our own code,** in `_lib/dragging.ts`, without React. Tapping, dragging and the keyboard all end in the same change in `plan.ts`.
 - **Names glide with the browser's own animations,** from where they are on the screen, so pressing again midway makes no jump. View transitions can't be redirected midway.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again.

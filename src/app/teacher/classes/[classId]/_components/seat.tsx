@@ -1,5 +1,6 @@
 import { teacherTexts } from "../../../../../texts/teacher";
 import { NameOnTable } from "../../../../_components/seat-drawing";
+import { mark } from "../_lib/mark";
 import type { Arranging } from "../_lib/use-arranging";
 import type { Seats } from "../../../../../server/planner";
 
@@ -12,9 +13,6 @@ type Props = {
   isStop: boolean;
   onStop: () => void;
 };
-
-/** An attribute that is there or not. */
-const mark = (isOn: boolean) => isOn || undefined;
 
 /** One seat in the teacher's drawing, with the name of whoever sits there. */
 export function Seat({ place, name, seats, arranging, isStop, onStop }: Props) {

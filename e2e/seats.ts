@@ -14,6 +14,10 @@ export const saved = (page: Page) =>
 /** Who has each seat, in order. An empty text is a free one. */
 export const plan = (page: Page) => page.locator("[data-seat]").allTextContents();
 
+/** How far down the page the room is, however far it is scrolled. */
+export const roomTop = (page: Page) =>
+  page.locator(".walls").evaluate((room) => room.getBoundingClientRect().top + scrollY);
+
 export const settled = (page: Page) =>
   page.evaluate(() => Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
 

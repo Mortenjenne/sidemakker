@@ -18,12 +18,19 @@ export function useArranging(plan: ReturnType<typeof usePlan>, students: Student
   const nameOf = (wanted: StudentId | null) => students.find(({ id }) => id === wanted)?.name ?? "";
   const { chosen, choose, cancel, forget, news, tell } = useChosen(nameOf);
   const { lifted, flying, stopDrag } = useDrag(area, {
-    onLift: forget,
     onDrop: (student, seat, putDown) => {
-      if (seat === null) glide(putDown, BY_HAND);
-      else move(student, seat, putDown);
+      const isBack = seat === null || plan.seats[seat] === student;
+      if (!isBack) return move(student, seat, putDown);
+      glide(putDown, BY_HAND);
+      // A press that slipped a little is still a press, when it is the second one.
+      if (seat !== null && chosen !== null) pressSeat(seat);
+      else forget();
     },
-    onTap: choose,
+    onTap: (student) => {
+      const seat = plan.seats.indexOf(student);
+      if (seat < 0) pressWaiting(student);
+      else pressSeat(seat);
+    },
   });
 
   function move(student: StudentId, seat: number, putDown = () => {}) {
@@ -33,7 +40,6 @@ export function useArranging(plan: ReturnType<typeof usePlan>, students: Student
       putDown();
       forget();
     });
-    if (other === student) return;
     if (isSwap) return tell(texts.swapped(nameOf(student), nameOf(other)));
     const moved = texts.moved(nameOf(student), Math.floor(seat / 2) + 1);
     tell(other === null ? moved : `${moved} ${texts.waits(nameOf(other))}`);

@@ -14,7 +14,7 @@
 }
 
 .waiting button {
-  min-block-size: 36px;
+  min-block-size: var(--target-size);
   padding: calc(var(--space-s) / 2) var(--space-control);
   border: 1px solid var(--line);
   border-radius: var(--corner-small);

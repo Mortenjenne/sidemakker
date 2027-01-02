@@ -7,7 +7,6 @@ import { watchDrags } from "./dragging";
 export type Lifted = { student: StudentId; over: number | null };
 
 type Work = {
-  onLift: () => void;
   /** `putDown` takes the name out of the air, and belongs in the same picture as the move. */
   onDrop: (student: StudentId, seat: number | null, putDown: () => void) => void;
   onTap: (student: StudentId) => void;
@@ -22,10 +21,7 @@ export function useDrag(area: RefObject<HTMLElement | null>, work: Work) {
 
   const onLift = useEffectEvent((student: StudentId) => {
     // The name has to be in the air before it can follow.
-    flushSync(() => {
-      work.onLift();
-      setLifted({ student, over: null });
-    });
+    flushSync(() => setLifted({ student, over: null }));
     flying.current?.showPopover();
   });
   const onDrop = useEffectEvent((student: StudentId, seat: number | null) =>

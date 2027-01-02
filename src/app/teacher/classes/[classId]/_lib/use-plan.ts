@@ -55,7 +55,6 @@ export function usePlan(data: PlannerData, page: string) {
     change,
     presses,
     saving,
-    hasChanged: plan.seats !== atFirst.seats,
     seatEveryone,
     publishPlan: () => publishPlan(inOrder(plan)),
     saveAgain: () => void savePlan(inOrder(plan)),

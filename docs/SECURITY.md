@@ -72,6 +72,7 @@ Why it is our own: [ADR-0005](adr/0005-login-without-a-framework.md). What the t
 
 ### Known weaknesses
 
+- **The quiet line about the rules on a shared screen.** When the teacher moves someone by hand, it comes and goes at once. A student who watches can guess which pair a rule is about. It names nobody, and the user chose it over a message that pops up (2027-01-02).
 - **A shared computer.** For 30 days after a code was typed there, the password alone is enough on that computer, also for a student who has seen it. Someone who copies the device's key can use it elsewhere together with the password. A new password or phone stops both.
 - **Someone who has the password** can try 480 codes a day, and three codes are right at any time. That is about one chance in 700 each day, and 4% in a month without a break. It also keeps the teacher from confirming new devices for as long as it lasts. A new password stops both, and ticket 44 tells the teacher about it.
 - **A student who guesses passwords without a break** on the school's network can keep a new device from logging in there, because the whole school shares one address. Mobile data is the way around it.

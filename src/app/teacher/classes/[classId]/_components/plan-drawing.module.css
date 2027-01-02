@@ -212,6 +212,13 @@
   margin-block-start: var(--space-s);
 }
 
+/* On the smallest phones a broken rule takes two lines, so there are always two. */
+@container teacher-content (width < 23rem) {
+  .caption p {
+    min-block-size: 2lh;
+  }
+}
+
 @container teacher-content (min-width: 48rem) {
   .room {
     display: flex;

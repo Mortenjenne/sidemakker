@@ -39,6 +39,7 @@ export function ActionBar(props: Props) {
       ) : (
         <ChosenStudent {...props} />
       )}
+      {arranging.chosen === null && <p className={styles.hint}>{texts.how}</p>}
     </div>
   );
 }
@@ -46,14 +47,13 @@ export function ActionBar(props: Props) {
 function ChosenStudent({ arranging, hasSeat, onDone }: Props) {
   const { chosen, nameOf, takeOff, cancel } = arranging;
 
-  function stop() {
-    // Back to the name, which is where the keyboard was.
-    document.querySelector<HTMLElement>(`[data-student="${chosen}"]`)?.focus();
-    cancel();
-  }
-
   return (
-    <div className={styles.chosen} role="group" aria-label={texts.chosen(nameOf(chosen))}>
+    <div
+      className={styles.chosen}
+      data-about-chosen
+      role="group"
+      aria-label={texts.chosen(nameOf(chosen))}
+    >
       <p>
         <strong>{nameOf(chosen)}</strong>
         <span>{texts.chooseSeat}</span>
@@ -69,7 +69,7 @@ function ChosenStudent({ arranging, hasSeat, onDone }: Props) {
           {texts.takeOff}
         </button>
       )}
-      <button className="press workspace-action secondary" onClick={stop}>
+      <button className="press workspace-action secondary" onClick={cancel}>
         {texts.cancel}
       </button>
     </div>

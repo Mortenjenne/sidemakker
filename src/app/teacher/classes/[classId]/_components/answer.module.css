@@ -14,7 +14,7 @@
 .saved,
 .saving {
   color: var(--quiet);
-  font-weight: 400;
+  font-weight: normal;
 }
 
 /* A save is so quick that "Gemmer" would only flash. It shows if the wait can be felt. */

@@ -4,6 +4,7 @@ import type { PlannerData, Seats } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { SeatDrawing } from "../../../../_components/seat-drawing";
 import { DeskIcon } from "../../../_components/desk-icon";
+import { mark } from "../_lib/mark";
 import type { Arranging } from "../_lib/use-arranging";
 import { useFits } from "../_lib/use-fits";
 import styles from "./plan-drawing.module.css";
@@ -46,10 +47,10 @@ export function PlanDrawing({ room, tables, seats, rules, arranging, canUndo }: 
         role="group"
         aria-label={teacherTexts.title}
         aria-description={texts.steer}
-        data-choosing={chosen !== null || undefined}
-        data-dragging={lifted !== null || undefined}
-        data-fits={fits || undefined}
-        data-whole={isWhole || undefined}
+        data-choosing={mark(chosen !== null)}
+        data-dragging={mark(lifted !== null)}
+        data-fits={mark(fits)}
+        data-whole={mark(isWhole)}
       >
         <SeatDrawing
           {...{ room, tables, scroller }}
