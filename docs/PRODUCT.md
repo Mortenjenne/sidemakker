@@ -61,6 +61,8 @@ Decided before ticket 20, on 2027-01-02:
 - **The finished plan stays** until the teacher chooses "Se igen", "Bland igen", "Udgiv" or "Luk".
 - **The start picture is where a show is chosen,** once there are several. Until then there is no choice to see. The button and the address don't name the parachute jump.
 - **The parachute jump is built first, without waiting for a measurement in the classroom.** It should run on most laptops. If it turns out to be too slow, a simpler show takes its place, such as one of the other three.
+- **The film uses the tables as the teacher has arranged them** under "Ret bordene": a horseshoe, groups of four and turned tables look in the film as they do in the plan.
+- **The jump is improved over and over,** until the user says that it is good.
 
 ### Room
 
