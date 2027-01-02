@@ -16,6 +16,7 @@ export const ADD_RULE = `${TEACHER}/api/add-rule`;
 export const REMOVE_RULE = `${TEACHER}/api/remove-rule`;
 
 export const MOVE_TABLE = `${TEACHER}/api/move-table`;
+export const EDIT_TABLES = `${TEACHER}/api/edit-tables`;
 
 export const LOGIN = `${TEACHER}/login`;
 export const CHECK_PASSWORD = `${LOGIN}/check`;

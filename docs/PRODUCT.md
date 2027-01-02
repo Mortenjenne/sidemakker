@@ -187,7 +187,7 @@ Chosen by Claude while building ticket 33, for the user to judge:
 - **The last step of an arrow is shorter,** so a table can stand right against a wall or another table.
 - **Holding an arrow down is one move,** so "Fortryd" takes all of it back.
 - **A table that was dragged stays chosen,** so the arrows can take it the last bit.
-- **In "Ret bordene", "Fortryd" only takes back moves of tables,** because that is all that can be changed there. Afterwards it is about the last change, whatever it was.
+- **In "Ret bordene", "Fortryd" takes back a move, a turn or an addition.** After "Færdig" it is about the last change, whatever it was.
 - **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand. So do moves made after it that weren't saved yet. If it happens while publishing, nothing is published until the teacher has seen the room.
 - **"Ret bordene" can't be opened while a plan is being published.**
 

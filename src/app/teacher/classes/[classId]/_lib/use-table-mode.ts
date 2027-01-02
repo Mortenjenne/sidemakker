@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { type Direction, isSameSpot, stepSpot, tablesBeside } from "../../../../../room/moving";
-import type { Room, Spot } from "../../../../../room/room";
+import { tableNumber, type Room, type Spot } from "../../../../../room/room";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { glideTables } from "./glide";
 import { arrowIn } from "./steer";
@@ -30,7 +30,7 @@ export function useTableMode(
 ) {
   const [isOn, setOn] = useState(false);
   const choosing = useChosenTable(room, standing, tell);
-  const { chosen, setChosen, press } = choosing;
+  const { setChosen, press } = choosing;
   const opener = useRef<HTMLButtonElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
   const { lifted, stopDrag } = useTableDrag(area, room, {
@@ -40,12 +40,18 @@ export function useTableMode(
   });
 
   function drop(table: number, to: Spot | null, putDown: () => void) {
-    const stands = standing.now()[table - 1]!;
-    const isBack = to === null || isSameSpot(to, stands);
-    if (isBack || !standing.move(table, to, { also: putDown })) return glideTables(putDown);
+    const stands = standing.now()[table - 1];
+    if (
+      !stands ||
+      to === null ||
+      isSameSpot(to, stands) ||
+      !standing.move(table, to, { also: putDown })
+    )
+      return glideTables(putDown);
     // So the arrows can take it the last bit.
     setChosen(table);
-    tell(texts.moved(table, tablesBeside(standing.now(), table, to)));
+    const beside = tablesBeside(standing.now(), table, to);
+    tell(texts.moved(tableNumber(stands, table), numbersOf(standing, beside)));
   }
 
   /** The button that was pressed is gone afterwards, and the keyboard needs somewhere to be. */
@@ -60,17 +66,13 @@ export function useTableMode(
 
   return {
     isOn,
-    chosen,
     lifted,
     opener,
     closer,
-    press,
+    ...choosing,
     stopDrag,
     open: () => switchTo(true),
     close: () => switchTo(false),
-    step: choosing.step,
-    turn: choosing.turn,
-    onKey: choosing.onKey,
   };
 }
 
@@ -80,16 +82,19 @@ function useChosenTable(room: Room, standing: Tables, tell: (text: string) => vo
   const isStuck = useRef(false);
   const { turn, forgetTurns } = useTurning(room, standing, tell);
 
-  function press(table: number) {
-    if (table === chosen) return cancel();
+  function choose(table: number | null) {
     forgetTurns();
     setChosen(table);
-    tell(texts.chosen(table));
+  }
+
+  function press(table: number) {
+    if (table === chosen) return cancel();
+    choose(table);
+    tell(texts.chosen(numbersOf(standing, [table])[0]!));
   }
 
   function cancel() {
-    forgetTurns();
-    setChosen(null);
+    choose(null);
     tell(texts.cancelled);
   }
   useEscape(chosen !== null, cancel);
@@ -101,10 +106,11 @@ function useChosenTable(room: Room, standing: Tables, tell: (text: string) => vo
     const isMoved = to !== null && standing.move(chosen, to, { isMore });
     // Once is enough while an arrow is held down.
     if (!isMore || (!isMoved && !isStuck.current)) {
+      const [number] = numbersOf(standing, [chosen]);
       tell(
         isMoved
-          ? texts.moved(chosen, tablesBeside(standing.now(), chosen, to))
-          : texts.blocked(chosen),
+          ? texts.moved(number!, numbersOf(standing, tablesBeside(standing.now(), chosen, to)))
+          : texts.blocked(number!),
       );
     }
     isStuck.current = !isMoved;
@@ -123,9 +129,13 @@ function useChosenTable(room: Room, standing: Tables, tell: (text: string) => vo
   return {
     chosen,
     setChosen,
+    choose,
     press,
     step,
     turn: () => chosen !== null && turn(chosen),
     onKey,
   };
 }
+
+const numbersOf = (standing: Tables, positions: number[]) =>
+  positions.map((position) => tableNumber(standing.now()[position - 1]!, position));

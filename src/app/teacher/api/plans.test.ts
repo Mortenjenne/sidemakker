@@ -3,9 +3,10 @@ import { POST as save } from "./save-plan/route";
 import { POST as publishPlan } from "./publish-plan/route";
 import { POST as changeCode } from "./replace-code/route";
 
-const { saveDraft, publish, replaceCode, teacherFrom } = vi.hoisted(() => ({
+const { saveDraft, tablesHaveChanged, publish, replaceCode, teacherFrom } = vi.hoisted(() => ({
   teacherFrom: vi.fn(async (): Promise<number | null> => 7),
   saveDraft: vi.fn(async (..._asked: unknown[]) => true),
+  tablesHaveChanged: vi.fn(async (..._asked: unknown[]) => false),
   publish: vi.fn(async (..._asked: unknown[]): Promise<string | null> => "ABCD2345"),
   replaceCode: vi.fn(async (..._asked: unknown[]): Promise<string | null> => "EFGH6789"),
 }));
@@ -14,7 +15,7 @@ vi.mock("../../../server/database", () => ({
   inTime: <T>(asked: Promise<T>) => asked,
 }));
 vi.mock("../../../server/teacher", () => ({ teacherFrom }));
-vi.mock("../../../server/planner", () => ({ saveDraft }));
+vi.mock("../../../server/planner", () => ({ saveDraft, tablesHaveChanged }));
 vi.mock("../../../server/publish", () => ({ publish, replaceCode }));
 
 const page = "11111111-1111-4111-8111-111111111111";
@@ -62,6 +63,21 @@ test("a refused plan is a no, and an error means that nobody knows", async () =>
   publish.mockRejectedValueOnce(new Error("Alma is in the way"));
   expect((await publishPlan(ask(plan))).status).toBe(503);
   expect(JSON.stringify(log.mock.calls)).not.toContain("Alma");
+});
+
+test("a stale room is distinguished from other refusals, including when publishing", async () => {
+  const older = { ...plan, tableVersion: 1 };
+  tablesHaveChanged.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+  saveDraft.mockResolvedValueOnce(false);
+  publish.mockResolvedValueOnce(null);
+  expect(await (await save(ask(older))).json()).toBe("room changed");
+  expect(await (await publishPlan(ask(older))).json()).toBe("room changed");
+  expect(tablesHaveChanged.mock.calls).toEqual([
+    [null, 7, older],
+    [null, 7, older],
+  ]);
+  saveDraft.mockResolvedValueOnce(false);
+  expect((await save(ask(older))).status).toBe(409);
 });
 
 test("a code is replaced for the teacher who is logged in, and nobody else", async () => {

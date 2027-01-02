@@ -1,6 +1,6 @@
 import type { ISql, Sql } from "postgres";
 import { byStudentName } from "../names/names";
-import type { Room, Standing } from "../room/room";
+import type { Room, Table } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 import { classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
@@ -15,7 +15,8 @@ export type PlannerData = {
   students: Student[];
   rules: Rules;
   room: Room;
-  tables: Standing[];
+  tables: Table[];
+  tableVersion: number;
   /** Empty when the class has no plan yet. */
   seats: Seats;
   /** Those who keep their seat when the rest are randomized. All of them have one. */
@@ -68,7 +69,7 @@ export async function loadPeople(
 }
 
 /**
- * Null if the teacher has no such class, also when it is somebody else's. Always the same three
+ * Null if the teacher has no such class, also when it is somebody else's. Always the same two
  * queries, sent at the same time, however large the class is.
  */
 export async function loadPlanner(
@@ -77,39 +78,48 @@ export async function loadPlanner(
   classId: number | null,
 ): Promise<(PlannerData & { classes: ClassSummary[] }) | null> {
   const chosen = ownClass(sql, teacherId, classId);
-  const [people, [room], [draft]] = await Promise.all([
+  const [people, [room]] = await Promise.all([
     loadPeople(sql, teacherId, chosen),
-    sql<{ width: number; depth: number; tables: Standing[] }[]>`
-      select width, depth, tables
-      from rooms where id = (select room_id from classes where id = ${chosen})`,
-    sql<{ seats: Seats; locked: StudentId[]; code: string | null; isNewest: boolean }[]>`
-      select seats, locked, code, ${isNewest(sql)} as "isNewest"
+    sql<
+      (Room & {
+        tables: Table[];
+        tableVersion: number;
+        seats: Seats | null;
+        locked: StudentId[] | null;
+        code: string | null;
+        isNewest: boolean;
+      })[]
+    >`
+      select width, depth, tables, table_version as "tableVersion",
+        seats, locked, code, ${isNewest(sql)} as "isNewest"
       from classes
       join rooms on rooms.id = classes.room_id
-      join drafts on drafts.class_id = classes.id
+      left join drafts on drafts.class_id = classes.id
       left join published on published.class_id = classes.id
       where classes.id = ${chosen}`,
   ]);
   if (!people || !room) return null;
 
   const { students } = people;
-  const { width, depth, tables } = room;
+  const { width, depth, tables, tableVersion } = room;
   // A plan that was saved just as a student was removed can still have them in a seat.
   const here = new Set(students.map(({ id }) => id));
-  const seats = (draft?.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null));
-  const locked = draft?.locked ?? [];
+  const seats = (room.seats ?? []).map((id) => (id !== null && here.has(id) ? id : null));
+  const locked = room.locked ?? [];
   return {
     ...people,
     room: { width, depth },
     tables,
+    tableVersion,
     seats,
     locked: seats.filter((id) => id !== null).filter((id) => locked.includes(id)),
-    published: draft?.code ? { code: draft.code, isNewest: draft.isNewest } : null,
+    published: room.code ? { code: room.code, isNewest: room.isNewest } : null,
   };
 }
 
 export type NewPlan = {
   classId: number;
+  tableVersion?: number;
   seats: Seats;
   locked: StudentId[];
   /**
@@ -132,14 +142,20 @@ export type NewPlan = {
 export async function saveDraft(
   sql: ISql,
   teacherId: TeacherId,
-  { classId, seats, locked, randomized, turn }: NewPlan,
+  { classId, tableVersion = 0, seats, locked, randomized, turn }: NewPlan,
 ): Promise<boolean> {
   const saved = await sql`
+    with own_room as materialized (
+      select rooms.tables from classes join rooms on rooms.id = classes.room_id
+      where classes.id = ${classId} and classes.teacher_id = ${teacherId}
+        and rooms.table_version = ${tableVersion}
+      for no key update of rooms
+    )
     insert into drafts (class_id, seats, locked, page, number)
     select classes.id, ${seats}::uuid[], ${locked}::uuid[], ${turn.page}::uuid, ${turn.number}
-    from classes join rooms on rooms.id = classes.room_id
+    from classes cross join own_room
     where classes.id = ${classId} and classes.teacher_id = ${teacherId}
-      and jsonb_array_length(rooms.tables) * 2 = ${seats.length}
+      and jsonb_array_length(own_room.tables) * 2 = ${seats.length}
       and (
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])
@@ -169,4 +185,17 @@ export async function saveDraft(
       where drafts.page <> excluded.page or drafts.number < excluded.number
     returning class_id`;
   return saved.length === 1;
+}
+
+/** Distinguishes a stale room from other reasons a plan could not be saved. */
+export async function tablesHaveChanged(
+  sql: Sql,
+  teacherId: TeacherId,
+  { classId, tableVersion = 0 }: Pick<NewPlan, "classId" | "tableVersion">,
+): Promise<boolean> {
+  const [found] = await sql`
+    select from classes join rooms on rooms.id = classes.room_id
+    where classes.id = ${classId} and classes.teacher_id = ${teacherId}
+      and rooms.table_version <> ${tableVersion}`;
+  return found !== undefined;
 }

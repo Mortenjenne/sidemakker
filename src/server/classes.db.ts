@@ -30,13 +30,13 @@ afterAll(() => sql.end());
 
 test("opening a plan takes a fixed number of queries with 2 or 30 owned classes", async () => {
   await sql`delete from classes where teacher_id = ${owner} and id > 2`;
-  expect(await queriesToOpen(2)).toBe(3);
+  expect(await queriesToOpen(2)).toBe(2);
 
   await sql`
     insert into classes (name, room_id, teacher_id)
     select 'Lavendel ' || number, (select min(id) from rooms), ${owner}
     from generate_series(3, 30) number`;
-  expect(await queriesToOpen(30)).toBe(3);
+  expect(await queriesToOpen(30)).toBe(2);
   expect(await loadClasses(sql, colleague)).toEqual([]);
 });
 

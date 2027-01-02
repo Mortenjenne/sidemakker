@@ -140,9 +140,9 @@ test("a save that was held up on the way doesn't replace a newer one from the sa
   expect((await loadPlanner(sql, me, id))?.seats).toEqual(older);
 });
 
-test("a class with 2 students and one with 30 use the same three queries", async () => {
-  expect(await queriesToOpen(2)).toBe(3);
-  expect(await queriesToOpen(30)).toBe(3);
+test("a class with 2 students and one with 30 use the same two queries", async () => {
+  expect(await queriesToOpen(2)).toBe(2);
+  expect(await queriesToOpen(30)).toBe(2);
 });
 
 test("a colleague can neither open nor change my class, and it looks as if it isn't there", async () => {

@@ -115,6 +115,7 @@ async function aboutMyClass() {
       apart: [students[1]!.id],
       together: [],
       kind: "apart",
+      tableVersion: 0,
       pair: [students[0]!.id, students[1]!.id],
       code: published?.code ?? "ABCD2345",
       table: 1,
@@ -150,7 +151,14 @@ async function answerOf(file: string, key: string | null): Promise<string[]> {
   expect(methods, file).not.toEqual([]);
   return Promise.all(
     methods.map(async (method) => {
-      const body = method === "GET" || method === "HEAD" ? null : JSON.stringify(question);
+      const body =
+        method === "GET" || method === "HEAD"
+          ? null
+          : JSON.stringify(
+              file === "teacher/api/edit-tables/route.ts"
+                ? { ...question, kind: "remove" }
+                : question,
+            );
       headers.set("content-type", "application/json");
       headers.set("content-length", String(body?.length ?? 0));
       const request = new Request("https://app.test/teacher", { method, headers, body });

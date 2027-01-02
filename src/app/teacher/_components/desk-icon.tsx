@@ -3,6 +3,7 @@ const strokes = {
   foldSidebar: "M3 5h18v14H3z M9 5v14m7-10-3 3 3 3",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "m6 6 12 12M18 6 6 18",
+  check: "m5 12 4 4L19 6",
   class:
     "M13 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM3 20v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1m0-15a3.5 3.5 0 0 1 0 7m3 3.3a4 4 0 0 1 2 3.5V20",
   add: "M12 5v14M5 12h14",
@@ -15,6 +16,7 @@ const strokes = {
   logout: "M10 4H5v16h5m5-12 4 4-4 4m-6-4h10",
   undo: "M4 9h10a5.5 5.5 0 0 1 0 11H8M4 9l4.5-4.5M4 9l4.5 4.5",
   tables: "M3 5h8v5H3z M13 5h8v5h-8z M3 14h8v5H3z M13 14h8v5h-8z",
+  table: "M4 6h16v8H4z M7 17h3m4 0h3",
   left: "M19 12H5m6-6-6 6 6 6",
   right: "M5 12h14m-6-6 6 6-6 6",
   up: "M12 19V5m-6 6 6-6 6 6",

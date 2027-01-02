@@ -121,3 +121,10 @@
     min-inline-size: 0;
   }
 }
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+  align-items: center;
+  margin-block-end: var(--space-s);
+}

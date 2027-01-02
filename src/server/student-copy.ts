@@ -14,6 +14,9 @@ export const studentCopy = (sql: ISql) => sql`jsonb_build_object(
         (select name from students where id = drafts.seats[place * 2])
       )) || case
         when spot->'angle' is null then '{}' else jsonb_build_object('angle', spot->'angle')
+      end || case
+        when (spot->>'number')::int <> place then jsonb_build_object('number', spot->'number')
+        else '{}'
       end order by place
     )
     from jsonb_array_elements(rooms.tables) with ordinality as all_tables (spot, place)

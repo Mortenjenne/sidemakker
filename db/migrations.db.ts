@@ -7,6 +7,9 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { emptyDatabase, freshDatabase } from "../scripts/fresh-database.mjs";
 import { migrate, migrationFiles } from "../scripts/migrate.mjs";
 import { setTeacher } from "../scripts/teacher.mjs";
+import { loadPlanner } from "../src/server/planner";
+import type { TeacherId } from "../src/server/login";
+import { loadPublishedPlan } from "../src/server/published-plan";
 
 let sql: postgres.Sql;
 
@@ -130,6 +133,35 @@ async function beforeRooms(name: string) {
 const roomsOf = (old: postgres.Sql) => old<{ teacher: number; room: number; owner: number }[]>`
   select distinct classes.teacher_id as teacher, rooms.id as room, rooms.teacher_id as owner
   from classes join rooms on rooms.id = room_id order by 1`;
+
+test("upgrading a room keeps the same draft and published seats, including an old writer's changes", async () => {
+  const old = await before("009", "sidemakker_table_upgrade_test");
+  await old`insert into teacher (id, email, password)
+      values (1, 'laerer@example.com', '$argon2id$x')`;
+  await old`update classes set teacher_id = 1 where id = 1`;
+  const [student] = await old<{ id: string; name: string }[]>`
+      select id, name from students where class_id = 1 order by name limit 1`;
+  const seats = Array.from({ length: 24 }, (_, i) => (i === 4 ? student!.id : null));
+  await old`insert into drafts (class_id, seats, locked, page, number)
+      values (1, ${seats}::uuid[], array[${student!.id}::uuid], gen_random_uuid(), 1)`;
+  await old`insert into published (class_id, code, plan)
+      select 1, 'ABCD2345', jsonb_build_object(
+        'room', jsonb_build_object('width', width, 'depth', depth),
+        'tables', (select jsonb_agg(spot || jsonb_build_object('names', jsonb_build_array(
+          case when place = 3 then ${student!.name}::text else null end, null
+        )) order by place) from jsonb_array_elements(tables) with ordinality as room(spot, place))
+      ) from rooms where id = (select room_id from classes where id = 1)`;
+  const published = await loadPublishedPlan(old, "ABCD2345");
+  await migrate(old);
+  const current = () => loadPlanner(old, 1 as TeacherId, 1);
+  expect(await current()).toMatchObject({ seats, locked: [student!.id] });
+  expect(await loadPublishedPlan(old, "ABCD2345")).toEqual(published);
+
+  await old`update drafts set seats = ${seats.toReversed()}::uuid[], number = 2,
+      saved_at = clock_timestamp() where class_id = 1`;
+  expect((await current())?.seats).toEqual(seats.toReversed());
+  await old.end();
+});
 
 test("each teacher gets a room like the one they shared, and their plans stay as they are", async () => {
   const old = await beforeRooms("sidemakker_rooms_test");
