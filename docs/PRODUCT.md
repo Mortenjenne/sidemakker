@@ -45,6 +45,25 @@ All on 2026-12-30.
 - **It is part of the first version**, with one show: the parachute jump, with much better animation than the prototype.
 - **All four shows get built in time**, so the teacher can pick a different one now and then. The marble run, the departure board and the lamp come after the first version.
 
+Decided before ticket 20, on 2027-01-02:
+
+- **The class may see everything on the teacher's computer,** because the smartboard often shows the same picture. The show is made for that.
+- **"Vis for klassen" is a button in the planner, not a tab.** It opens the show in a browser tab of its own, without the class menu or the word "Regler".
+- **The show opens on a start picture** with the name of the class and "Start", but no seats and no names of students. So it can be opened before the screen is connected.
+- **It plays a plan that is already made,** also one arranged by hand.
+- **"Bland igen" is on the show's page too,** so the seats can be a surprise for the teacher as well. It follows the rules and the locks as in the planner, but the rules are never sent to that page.
+- **It feels like chance, but never says so.** The students jump in a random order, and nobody can see who was locked or moved by hand. The words "tilfældig" and "lodtrækning" are not used, because the teacher may have chosen some of the seats.
+- **"Bland igen" is on the start picture and on the last picture.** On the start picture it only says "Planen er blandet" and offers "Fortryd". From the last picture it goes back to the start picture. The new plan replaces the draft, and the planner shows it when the teacher returns. A class without a plan gets one when "Start" is pressed.
+- **When the show can't be played, or the class can't be mixed, the message is always the same:** "Planen er ikke klar. Åbn den for at se hvorfor." It never says more, because the class could guess that there are rules.
+- **Logging in still opens the planner with the seats.** The teacher can open the show before connecting the screen, press "Bland igen", or bookmark the show's address, which also works through the login. Covering the plan would cost a press every day.
+- **The show never publishes by itself.** "Udgiv" is on the last picture, and then the QR code can be shown.
+- **"Start" fills the screen, and the buttons are hidden while it plays.** Esc skips to the finished plan. So does "Til slutningen", which a tap brings up, because a smartboard has no Esc.
+- **The finished plan stays** until the teacher chooses "Se igen", "Bland igen", "Udgiv" or "Luk".
+- **The start picture is where a show is chosen,** once there are several. Until then there is no choice to see. The button and the address don't name the parachute jump.
+- **The parachute jump is built first, without waiting for a measurement in the classroom.** It should run on most laptops. If it turns out to be too slow, a simpler show takes its place, such as one of the other three.
+- **The film uses the tables as the teacher has arranged them** under "Ret bordene": a horseshoe, groups of four and turned tables look in the film as they do in the plan.
+- **The jump is improved over and over,** until the user says that it is good.
+
 ### Room
 
 - **A teacher's classes share the same rooms.** A room is set up once and any of that teacher's classes can use it. A seating plan belongs to one class in one room.
@@ -237,7 +256,7 @@ Chosen by Claude while building, for the user to judge:
 - The show plays back a result the app has already worked out, so the animation can never break a seating rule.
 - The show screen must not reveal the teacher's rules, because the whole class is watching. That includes any hint that a pair was avoided or placed on purpose.
 - The show must be readable from the back of a classroom and run smoothly on an ordinary school computer.
-- The show needs a calm version for people who are sensitive to motion, and must not flash rapidly.
+- The show must not flash rapidly. A calm version for people who are sensitive to motion comes later, and the show may be used with a class before that (decided by the user on 2027-01-02).
 - Positions and sizes are stored in real units (such as centimetres), not screen pixels.
 - A room's shape is stored as data, not built into the code, so real rooms can replace the square without a rewrite.
 - A class gets its code the first time a plan is published, and keeps it when a new plan is published.
