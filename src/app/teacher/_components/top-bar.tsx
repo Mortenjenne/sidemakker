@@ -52,7 +52,7 @@ export function TopBar({ who, controls, active }: Props) {
   );
 }
 
-/** Who is logged in. On a phone it is below the classes, because the bar has no space for it. */
+/** Who is logged in. On a phone with a class open it is below the classes, for lack of space. */
 export function Who({ who }: { who: string }) {
   return (
     <p className={styles.who}>

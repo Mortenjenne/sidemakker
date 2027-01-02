@@ -3,7 +3,7 @@
   display: none;
 }
 
-@container teacher-content (min-width: 48rem) {
+@container teacher-content (min-width: 56rem) {
   .wall {
     display: block;
     position: absolute;

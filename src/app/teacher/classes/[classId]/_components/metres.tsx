@@ -6,7 +6,7 @@ import styles from "./metres.module.css";
 
 /**
  * How long the walls are, in metres from the corner by the board and the windows. Each number stands at
- * its line on the floor. A screen reader gets the size of the room from the line under the heading.
+ * its line on the floor. Not read aloud, because they only say something beside what is drawn.
  */
 export function Metres({ room }: { room: Room }) {
   return (

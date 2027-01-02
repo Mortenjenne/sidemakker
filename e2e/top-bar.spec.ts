@@ -68,3 +68,53 @@ test("on a laptop the whole room, its measures and the buttons are on the screen
   await arrange(page);
   await isWhole("Færdig");
 });
+
+test("on a phone who is logged in is in the bar when no class is open", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch);
+  await page.goto("/teacher/classes/new");
+  await expect(
+    page.getByRole("banner").getByText(EMAIL.split("@")[0]!, { exact: true }),
+  ).toBeInViewport();
+});
+
+test("undo is in line with the tabs, and the panel is there in a tall window too", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch);
+  await seatEveryone(page, (await classesInOwnRoom()).one);
+  for (const [width, height] of [
+    [1024, 700],
+    [1280, 800],
+    [1280, 1300],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const tabs = (await page.getByRole("link", { name: "Plan", exact: true }).boundingBox())!;
+    const undo = (await button(page, "Fortryd").boundingBox())!;
+    const middle = (box: typeof tabs) => box.y + box.height / 2;
+    expect(Math.abs(middle(tabs) - middle(undo)), `${width} x ${height}`).toBeLessThan(2);
+    await expect(button(page, "Udgiv")).toBeInViewport({ ratio: 1 });
+    const publish = (await button(page, "Udgiv").boundingBox())!;
+    expect(publish.width, `${width} x ${height}`).toBeGreaterThan(190);
+  }
+});
+
+test("the message about publishing covers none of the buttons for it", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch);
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await seatEveryone(page, (await classesInOwnRoom()).one);
+  await saved(page);
+  await button(page, "Udgiv").click();
+  const message = page.locator("[data-sonner-toast]");
+  await expect(message).toBeVisible();
+  const area = page.getByRole("region", { name: "Udgiv", exact: true });
+  for (const thing of await area.locator("a, button").filter({ visible: true }).all())
+    await thing.click({ trial: true });
+  await expect(message).toBeVisible();
+});

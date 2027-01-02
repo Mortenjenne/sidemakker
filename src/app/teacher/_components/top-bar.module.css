@@ -53,6 +53,32 @@
 }
 
 .trail {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: var(--target-size);
+  color: var(--quiet);
+  font-size: var(--text-note);
+  font-weight: var(--weight-medium);
+}
+
+.trail > :not(.who) {
+  flex: none;
+}
+
+.trail > svg {
+  inline-size: 14px;
+  color: var(--line-field);
+}
+
+.trail .here {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+
+/* The class has the whole row, and who is logged in is below the classes. */
+.bar[data-open="true"] .trail {
   display: none;
 }
 
@@ -144,30 +170,11 @@
   }
 
   /* The name of the class is what matters, so the teacher's own gives way first. */
-  .trail {
+  .bar .trail.trail {
     flex: 0 50 auto;
     display: flex;
-    gap: var(--space-s);
-    align-items: center;
     /* The icon, "Klasser" and the arrows are always there. */
     min-inline-size: 8.25rem;
-    color: var(--quiet);
-    font-size: var(--text-note);
-    font-weight: var(--weight-medium);
-  }
-
-  .trail > :not(.who) {
-    flex: none;
-  }
-
-  .trail > svg {
-    inline-size: 14px;
-    color: var(--line-field);
-  }
-
-  .trail .here {
-    color: var(--ink);
-    font-weight: var(--weight-strong);
   }
 
   .className {

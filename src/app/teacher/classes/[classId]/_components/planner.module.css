@@ -44,6 +44,13 @@
   line-height: 1.25rem;
 }
 
+/* With a code there are more buttons at the bottom, and the message goes above them all. */
+@container teacher-content (min-width: 48rem) {
+  .planner:has(:global(.has-code)) ~ section > :global([data-sonner-toaster]) {
+    --offset-bottom: 17rem !important;
+  }
+}
+
 /* Heard, and not seen. */
 .news {
   position: absolute;
@@ -126,9 +133,13 @@
 
 @container teacher-content (min-width: 80rem) {
   .planner {
-    /* The room with its measures, but never less than dense tables need. The panel gets the rest. */
-    --planner-columns: max(36rem, var(--tall) + 1.375rem) minmax(0, 1fr);
     --planner-gap: var(--space-l);
+    /*
+     * The room with its measures, but never less than dense tables need. The panel gets the rest, and
+     * in a tall window the room stops growing before the panel gets too narrow.
+     */
+    --planner-columns: min(max(36rem, var(--tall) + 1.375rem), 100% - var(--planner-gap) - 17rem)
+      minmax(0, 1fr);
   }
 }
 

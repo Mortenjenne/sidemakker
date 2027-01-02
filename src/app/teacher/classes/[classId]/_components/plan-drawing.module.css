@@ -266,11 +266,18 @@
 }
 
 /* Here the bar and the tabs are low, so the room gets the height that saves. */
-@container teacher-content (56rem <= width < 64rem) {
+@container teacher-content (min-width: 56rem) {
+  .sheet {
+    /* For the numbers of the metres, on both sides. */
+    --beside: 1rem;
+    /* All that isn't the room, from the top of the screen to the bottom. */
+    --around: 15.25rem;
+  }
+
   .sheet :global(.drawing-space) {
     inline-size: min(
-      100% - 1rem,
-      max(27rem, var(--readable-large, 0rem), (100svh - 15.25rem) * var(--shape))
+      100% - var(--beside),
+      max(27rem, var(--readable-large, 0rem), (100svh - var(--around)) * var(--shape))
     );
   }
 }
@@ -310,11 +317,8 @@
     font-size: var(--text-small);
   }
 
-  .sheet :global(.drawing-space) {
-    inline-size: min(
-      100% - 1rem,
-      max(27rem, var(--readable-large, 0rem), (100svh - 12rem) * var(--shape))
-    );
+  .sheet {
+    --around: 12rem;
   }
 }
 
@@ -322,15 +326,10 @@
 @container teacher-content (min-width: 80rem) {
   .sheet {
     --largest-name: 2rem;
+    --beside: 5rem;
+    /* Inside the paper it is the air, the board and the metres. */
+    --around: calc(100svh - var(--tall) + 3.625rem);
     min-block-size: var(--tall);
     padding: var(--space-s) 0 1.75rem;
-  }
-
-  /* What is taken off is the air, the board, and the measures. */
-  .sheet :global(.drawing-space) {
-    inline-size: min(
-      100% - 5rem,
-      max(27rem, var(--readable-large, 0rem), (var(--tall) - 3.625rem) * var(--shape))
-    );
   }
 }
