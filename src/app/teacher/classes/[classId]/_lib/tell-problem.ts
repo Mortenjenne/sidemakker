@@ -5,8 +5,8 @@ import { teacherTexts } from "../../../../../texts/teacher";
 /** Why nobody was moved. */
 export type Problem = Extract<Arrangement, { ok: false }>;
 
-const ONE_MESSAGE = { id: "seating" };
 const TIME_TO_READ = 10_000;
+let shown: string | number | undefined;
 
 /** Says why nobody was moved, without naming anyone. Takes the message away when it went well. */
 export function tellProblem(
@@ -15,13 +15,16 @@ export function tellProblem(
   students: number,
   onWhy: () => void,
 ) {
-  if (!problem) return void toast.dismiss(ONE_MESSAGE.id);
+  // A new message each time: one that is sliding away would take its new text with it.
+  if (shown !== undefined) toast.dismiss(shown);
+  shown = undefined;
+  if (!problem) return;
   if (problem.reason === "seats") {
     const text = teacherTexts.missing(problem.missing, seats, students);
-    return void toast.error(text, { ...ONE_MESSAGE, duration: TIME_TO_READ, action: undefined });
+    shown = toast.error(text, { duration: TIME_TO_READ });
+    return;
   }
-  toast.error(teacherTexts.impossible, {
-    ...ONE_MESSAGE,
+  shown = toast.error(teacherTexts.impossible, {
     duration: TIME_TO_READ,
     action: { label: teacherTexts.seeWhy, onClick: onWhy },
   });

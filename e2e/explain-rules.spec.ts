@@ -7,7 +7,8 @@ const rowsOf = (page: Page, list: string) =>
   page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
 const inTheWay = (page: Page) => rowsOf(page, "Regler, der ikke passer sammen");
 const why = (page: Page) => page.getByRole("main").getByRole("status");
-const toast = (page: Page) => page.locator("[data-sonner-toast]");
+// Not one that is on its way out.
+const toast = (page: Page) => page.locator('[data-sonner-toast]:not([data-removed="true"])');
 const dialog = (page: Page) => page.getByRole("dialog");
 
 async function addRule(page: Page, one: string, other: string, kind: "Hver for sig" | "Sammen") {
