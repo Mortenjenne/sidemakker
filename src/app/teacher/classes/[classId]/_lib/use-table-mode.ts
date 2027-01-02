@@ -8,6 +8,7 @@ import { arrowIn } from "./steer";
 import { useEscape } from "./use-escape";
 import { useTableDrag } from "./use-table-drag";
 import type { Tables } from "./use-tables";
+import { useTurning } from "./use-turning";
 
 const texts = teacherTexts.tables;
 
@@ -20,7 +21,7 @@ const KEYS = {
 
 export type TableMode = ReturnType<typeof useTableMode>;
 
-/** "Ret bordene": the tables are moved here, and nothing else. Dragged, or chosen and then steered. */
+/** "Ret bordene": the tables are moved and turned here, and nothing else. Dragged, or chosen and then steered. */
 export function useTableMode(
   area: RefObject<HTMLElement | null>,
   room: Room,
@@ -48,7 +49,7 @@ export function useTableMode(
   }
 
   /** The button that was pressed is gone afterwards, and the keyboard needs somewhere to be. */
-  function turn(on: boolean) {
+  function switchTo(on: boolean) {
     stopDrag();
     flushSync(() => {
       setOn(on);
@@ -65,25 +66,29 @@ export function useTableMode(
     closer,
     press,
     stopDrag,
-    open: () => turn(true),
-    close: () => turn(false),
+    open: () => switchTo(true),
+    close: () => switchTo(false),
     step: choosing.step,
+    turn: choosing.turn,
     onKey: choosing.onKey,
   };
 }
 
-/** The table that the arrows move. Nothing is chosen outside the mode. */
+/** The table that the arrows move and "Drej" turns. Nothing is chosen outside the mode. */
 function useChosenTable(room: Room, standing: Tables, tell: (text: string) => void) {
   const [chosen, setChosen] = useState<number | null>(null);
   const isStuck = useRef(false);
+  const { turn, forgetTurns } = useTurning(room, standing, tell);
 
   function press(table: number) {
     if (table === chosen) return cancel();
+    forgetTurns();
     setChosen(table);
     tell(texts.chosen(table));
   }
 
   function cancel() {
+    forgetTurns();
     setChosen(null);
     tell(texts.cancelled);
   }
@@ -115,5 +120,12 @@ function useChosenTable(room: Room, standing: Tables, tell: (text: string) => vo
     return true;
   }
 
-  return { chosen, setChosen, press, step, onKey };
+  return {
+    chosen,
+    setChosen,
+    press,
+    step,
+    turn: () => chosen !== null && turn(chosen),
+    onKey,
+  };
 }

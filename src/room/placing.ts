@@ -1,36 +1,22 @@
-import { FOOTPRINT, type Room, type Spot } from "./room";
+import { FOOTPRINT, inRoom, type Room, sidesOf, type Spot } from "./room";
 
 /** A table somewhere in the room, turned by some degrees. */
 export type PlacedTable = Spot & { angle: number };
-
-type Direction = readonly [x: number, y: number];
 
 const GRID = 5;
 /** Tables may touch, and sums with decimals are never quite exact. */
 const TOUCH = 0.01;
 
-function sidesOf({ angle }: PlacedTable): [Direction, Direction] {
-  const turned = (angle * Math.PI) / 180;
-  return [
-    [Math.cos(turned), Math.sin(turned)],
-    [-Math.sin(turned), Math.cos(turned)],
+export function corners(table: PlacedTable): Spot[] {
+  const x = FOOTPRINT.width / 2;
+  const y = FOOTPRINT.depth / 2;
+  const outline = [
+    { x: -x, y: -y },
+    { x, y: -y },
+    { x, y },
+    { x: -x, y },
   ];
-}
-
-export function corners(table: PlacedTable): Direction[] {
-  const [along, across] = sidesOf(table);
-  const w = FOOTPRINT.width / 2;
-  const d = FOOTPRINT.depth / 2;
-  const outline: Direction[] = [
-    [-w, -d],
-    [w, -d],
-    [w, d],
-    [-w, d],
-  ];
-  return outline.map(([x, y]) => [
-    table.x + x * along[0] + y * across[0],
-    table.y + x * along[1] + y * across[1],
-  ]);
+  return outline.map((corner) => inRoom(table, corner));
 }
 
 /** Two tables are apart if there is a direction to look from where a gap shows between them. */
@@ -40,7 +26,7 @@ export function overlaps(a: PlacedTable, b: PlacedTable): boolean {
   const cornersOfA = corners(a);
   const cornersOfB = corners(b);
   return [...sidesOf(a), ...sidesOf(b)].every(([x, y]) => {
-    const seenFromHere = (corner: Direction) => corner[0] * x + corner[1] * y;
+    const seenFromHere = (corner: Spot) => corner.x * x + corner.y * y;
     const ofA = cornersOfA.map(seenFromHere);
     const ofB = cornersOfB.map(seenFromHere);
     return (
@@ -51,7 +37,7 @@ export function overlaps(a: PlacedTable, b: PlacedTable): boolean {
 
 export function insideRoom(table: PlacedTable, room: Room): boolean {
   return corners(table).every(
-    ([x, y]) => x >= -TOUCH && y >= -TOUCH && x <= room.width + TOUCH && y <= room.depth + TOUCH,
+    ({ x, y }) => x >= -TOUCH && y >= -TOUCH && x <= room.width + TOUCH && y <= room.depth + TOUCH,
   );
 }
 

@@ -52,7 +52,7 @@
 }
 
 .sheet :global(.drawing-space) {
-  inline-size: min(100%, max(31rem, var(--readable, 0rem), (100svh - 17rem) * var(--shape)));
+  inline-size: min(100%, max(31rem, var(--readable-large, 0rem), (100svh - 17rem) * var(--shape)));
 }
 
 /* Nothing to scroll, so nothing that cuts off a name on its way in from the waiting list. */
@@ -123,6 +123,22 @@
   padding-block-end: 5px;
 }
 
+/* On a turned table each has a half of its own, and that is large enough. */
+.sheet :global(.turned) {
+  --lifted: calc(1px * var(--right) + 2px * var(--down))
+    calc(2px * var(--right) - 1px * var(--down)) 3px rgb(37 56 71 / 18%);
+}
+
+.sheet :global(.aside .top) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.sheet :global(.aside .name.name) {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+
 .sheet :global(.name)::after {
   box-shadow: inset 0 -1px rgb(23 27 32 / 24%);
 }
@@ -185,6 +201,14 @@
 
 .sheet :global(.name):last-child::before {
   inset: 50% 0 0;
+}
+
+.sheet :global(.aside .name):first-child::before {
+  inset: 0 50% 0 0;
+}
+
+.sheet :global(.aside .name):last-child::before {
+  inset: 0 0 0 50%;
 }
 
 .sheet [data-target]::before,
@@ -265,7 +289,7 @@
   .sheet :global(.drawing-space) {
     inline-size: min(
       100% - 4rem,
-      max(27rem, var(--readable, 0rem), (100svh - 14.5rem) * var(--shape))
+      max(27rem, var(--readable-large, 0rem), (100svh - 14.5rem) * var(--shape))
     );
   }
 }

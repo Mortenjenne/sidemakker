@@ -52,6 +52,10 @@ li b {
     grid-template-columns: minmax(0, min(58%, max(360px, 100vh - 190px))) minmax(0, 1fr);
     gap: 56px;
   }
+  /* Names on turned tables have less space, so the room gets all there is beside the list. */
+  .plan main:has(.aside) {
+    grid-template-columns: minmax(0, 58%) minmax(0, 1fr);
+  }
   .plan h1 {
     margin-bottom: 26px;
   }

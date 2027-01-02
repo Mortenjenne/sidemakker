@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { FOOTPRINT, type Room, type Spot } from "../../room/room";
+import { FOOTPRINT, type Room, type Standing } from "../../room/room";
 import { texts } from "../../texts";
-import { readableWidth, tableGrowth } from "../_lib/readable-width";
-import { textWidth } from "../_lib/text-width";
+import { nameShares } from "../_lib/name-share";
+import { readableWidth, smallestTable, tableGrowth } from "../_lib/readable-width";
+import { textWidth, widthOnTwoLines } from "../_lib/text-width";
 
 type Name = string | null;
-type Seated = Spot & { names: readonly [Name, Name] };
+type Seated = Standing & { names: readonly [Name, Name] };
 
 type Props = {
   room: Room;
@@ -21,20 +22,27 @@ const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 /** The room from above, with the names on the tables. The board is at the top. */
 export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props) {
   const readable = readableWidth(room, tables);
+  const grow = tableGrowth(room, tables);
+  const shares = nameShares(tables, grow);
   return (
     <div
       className={readable === null ? "drawing-space" : "drawing-space crowded"}
-      style={readable === null ? undefined : ({ "--readable": `${readable}rem` } as CSSProperties)}
+      style={
+        {
+          "--readable": `${readable ?? 0}rem`,
+          "--readable-large": `${readableWidth(room, tables, "computer") ?? 0}rem`,
+        } as CSSProperties
+      }
     >
       <div className="sideways" ref={scroller}>
-        <Walls room={room} grow={tableGrowth(room, tables)}>
-          {tables.map(({ names, ...spot }, i) => (
+        <Walls room={room} grow={grow} smallest={smallestTable(tables, grow)}>
+          {tables.map(({ names, ...standing }, i) => (
             <div
               key={i}
-              className="desk"
+              className={tableClass(standing)}
               role="group"
               aria-label={texts.plan.table(i + 1)}
-              style={placeIn(room, spot)}
+              style={placeIn(room, standing, shares[i])}
             >
               <div className="top">{names.map((name, side) => seat(i * 2 + side, name))}</div>
               <span className="number" aria-hidden>
@@ -52,15 +60,18 @@ type WallsProps = {
   room: Room;
   /** How many times larger than life the tables are drawn. */
   grow: number;
+  /** How wide a table must be for its names to be readable, in rem. Not when they have their true size. */
+  smallest?: number;
   children: ReactNode;
 };
 
 /** The room without its tables. */
-export function Walls({ room, grow, children }: WallsProps) {
+export function Walls({ room, grow, smallest = 0, children }: WallsProps) {
   const size = {
     aspectRatio: `${room.width} / ${room.depth}`,
     "--life-size": FOOTPRINT.width / room.width,
     "--grow": grow,
+    "--readable-table": `${smallest}rem`,
   } as CSSProperties;
   return (
     <div className="drawing">
@@ -74,13 +85,27 @@ export function Walls({ room, grow, children }: WallsProps) {
   );
 }
 
-/** Where a table is drawn. */
-export const placeIn = (room: Room, { x, y }: Spot) =>
-  ({ "--x": percent(x, room.width), "--y": percent(y, room.depth) }) as CSSProperties;
+/** Where a table is drawn, how it is turned, and how much of its width a name may fill. */
+export const placeIn = (room: Room, { x, y, angle }: Standing, share?: number) =>
+  ({
+    "--x": percent(x, room.width),
+    "--y": percent(y, room.depth),
+    ...(angle && { "--angle": `${angle}deg`, "--share": share }),
+  }) as CSSProperties;
 
-/** A name in a size that fits the table. */
+/** "aside" is for those where the names stand over each their half, instead of across the table. */
+export const tableClass = ({ angle = 0 }: Standing) =>
+  ["desk", angle !== 0 && "turned", angle % 180 !== 0 && "aside"].filter(Boolean).join(" ");
+
+/** A name in a size that fits the table. On a turned one it may take two lines. */
 export const NameOnTable = ({ name }: { name: string }) => (
-  <b style={{ "--letters": textWidth(name) } as CSSProperties}>{name}</b>
+  <b
+    style={
+      { "--letters": textWidth(name), "--letters-on-two": widthOnTwoLines(name) } as CSSProperties
+    }
+  >
+    {name}
+  </b>
 );
 
 const plainSeat = (place: number, name: Name) => (

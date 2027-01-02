@@ -65,3 +65,18 @@ test("nothing but the spot is passed on", async () => {
   await ask({ ...move, to: { ...move.to, names: ["Alma"] } });
   expect(moveTableInRoom.mock.calls[0]?.[2]).toEqual(move);
 });
+
+test("a table is turned in steps of 45 degrees, and a move says nothing about the angle", async () => {
+  moveTableInRoom.mockResolvedValue(answer);
+  for (const angle of [0, 45, 315]) {
+    const turn = { ...move, to: { ...move.to, angle } };
+    expect((await ask(turn)).status).toBe(200);
+    expect(moveTableInRoom.mock.lastCall?.[2]).toEqual(turn);
+  }
+  await ask(move);
+  expect(moveTableInRoom.mock.lastCall?.[2]).toStrictEqual(move);
+  moveTableInRoom.mockClear();
+  for (const angle of [30, 360, -45, 45.5, "45", null, 1e300])
+    expect((await ask({ ...move, to: { ...move.to, angle } })).status, String(angle)).toBe(400);
+  expect(moveTableInRoom).not.toHaveBeenCalled();
+});

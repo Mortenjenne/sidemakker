@@ -7,6 +7,8 @@ import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
 import { publish } from "./publish";
+import { loadPublishedPlan } from "./published-plan";
+import { moveTableInRoom } from "./room";
 import { removeStudent, renameStudent, restoreStudent } from "./students";
 
 let sql: postgres.Sql;
@@ -100,4 +102,25 @@ test("when a table has moved, the students see an old plan", async () => {
   expect(await states(classId)).toEqual(OLD);
   await publish(sql, me, plan(classId, seats));
   expect(await states(classId)).toEqual(NEWEST);
+});
+
+test("the students get the angle of a turned table, and one that is turned back changes nothing", async () => {
+  const { classId, seats } = await newClass();
+  const code = (await publish(sql, me, plan(classId, seats)))!;
+  const seen = async () => (await loadPublishedPlan(sql, code))!.tables;
+  const before = await seen();
+  expect(Object.keys(before[0]!).toSorted()).toEqual(["names", "x", "y"]);
+  const { x, y } = before[0]!;
+  const turn = (angle: number) =>
+    moveTableInRoom(sql, me, { classId, table: 1, to: { x, y, angle } });
+
+  expect((await turn(45))?.isMoved).toBe(true);
+  expect(await states(classId)).toEqual(OLD);
+  await publish(sql, me, plan(classId, seats));
+  expect(await states(classId)).toEqual(NEWEST);
+  expect(await seen()).toEqual(before.with(0, { ...before[0]!, angle: 45 }));
+
+  await turn(0);
+  await publish(sql, me, plan(classId, seats));
+  expect(await seen()).toEqual(before);
 });

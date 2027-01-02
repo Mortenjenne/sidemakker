@@ -38,3 +38,19 @@ test("tables that already stand close are drawn in true size, never smaller", ()
 test("an empty room is no problem", () => {
   expect(roomToGrow(room, [])).toBe(1);
 });
+
+test("turned tables grow until their real shapes meet", () => {
+  // Front against front, 105 from middle to middle when they touch.
+  const facing = [
+    { x: 300, y: 400, angle: 90 },
+    { x: 457.5, y: 400, angle: 270 },
+  ];
+  expect(roomToGrow(room, facing)).toBeCloseTo(157.5 / 105);
+  // A slanted one reaches (120 + 105) / 2 / √2 out.
+  expect(roomToGrow(room, [{ x: 100, y: 400, angle: 45 }])).toBeCloseTo(100 / 79.55, 3);
+  const slanted = [
+    { x: 300, y: 300, angle: 45 },
+    { x: 400, y: 400, angle: 45 },
+  ];
+  expect(roomToGrow(room, slanted)).toBeCloseTo((100 * Math.SQRT2) / 120);
+});
