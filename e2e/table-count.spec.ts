@@ -1,6 +1,6 @@
-import { classesInOwnRoom } from "./made-up";
+import { classesInOwnRoom, withLongNames } from "./made-up";
 import { button, plan, saved, undo } from "./seats";
-import { arrange, done, seatEveryone, table } from "./tables";
+import { arrange, arrow, done, seatEveryone, table } from "./tables";
 import { expect, test } from "./test";
 
 test("add two tables to seat 27 students, undo an addition, and return to 12 tables", async ({
@@ -40,6 +40,28 @@ test("add two tables to seat 27 students, undo an addition, and return to 12 tab
   await expect(page.locator("[data-seat]")).toHaveCount(24);
 });
 
+test("the buttons stay where they are when a change is saved, also with long names", async ({
+  page,
+}) => {
+  const { one } = await classesInOwnRoom();
+  await withLongNames(one);
+  // The narrowest panel on each: a small phone and a small computer.
+  const isPhone = page.viewportSize()!.width < 500;
+  await page.setViewportSize(isPhone ? { width: 320, height: 667 } : { width: 1024, height: 768 });
+  await seatEveryone(page, one);
+  await arrange(page);
+  await table(page, 1).click();
+  const turn = button(page, "Drej");
+  const before = (await turn.boundingBox())!;
+  await turn.click();
+  await expect(page.getByText("Gemt.", { exact: true }).filter({ visible: true })).toBeVisible();
+  const after = (await turn.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+  const right = (await arrow(page, "Til højre").boundingBox())!;
+  const isApart = right.x + right.width <= after.x || right.y + right.height <= after.y;
+  expect(isApart).toBe(true);
+});
+
 test("removing a table names each affected class and keeps the published copy until publishing again", async ({
   page,
 }) => {
@@ -48,6 +70,8 @@ test("removing a table names each affected class and keeps the published copy un
   await seatEveryone(page, one);
   const original = await plan(page);
   await seatEveryone(second, other);
+  // Chrome slows a page that is behind another.
+  await page.bringToFront();
   await button(page, "Udgiv").click();
   await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
   const publicAddress = (await page.getByRole("link", { name: "Se siden" }).getAttribute("href"))!;
@@ -74,6 +98,7 @@ test("removing a table names each affected class and keeps the published copy un
   await expect(button(page, "Nyt bord")).toBeFocused();
   await expect(page.getByRole("button", { name: /^Bord 2\b/ })).toHaveCount(0);
 
+  await second.bringToFront();
   await button(second, "Bland igen").click();
   await expect(button(second, "Genindlæs siden")).toBeVisible();
   await button(second, "Genindlæs siden").click();
@@ -84,6 +109,7 @@ test("removing a table names each affected class and keeps the published copy un
   // The drawing is hidden from screen readers, which get the same information in the list.
   const drawingTable = student.locator('.desk[aria-label="Bord 2"]');
   await expect(drawingTable.locator(".name")).toHaveText(original.slice(2, 4));
+  await page.bringToFront();
   await button(page, "Nyt bord").click();
   await expect(table(page, 12)).toHaveAccessibleName("Bord 2");
   await done(page);

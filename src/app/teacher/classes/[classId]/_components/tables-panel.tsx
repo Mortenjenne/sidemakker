@@ -105,16 +105,18 @@ function Selection({
         <DeskIcon name="table" />
       </span>
       <div className={styles.identity}>
-        <strong>{name}</strong>
-        {names.length > 0 && <p>{texts.names(names)}</p>}
+        <div className={styles.title}>
+          <strong>{name}</strong>
+          <p className={styles.status} role="status">
+            {(standing.isLast || isWorking) && state !== "failed" && (
+              <span key={state} className={state === "saving" ? answer.saving : answer.saved}>
+                {teacherTexts[state]}
+              </span>
+            )}
+          </p>
+        </div>
+        {names.length > 0 && <p className={styles.names}>{texts.names(names)}</p>}
       </div>
-      <p className={styles.status} role="status">
-        {(standing.isLast || isWorking) && state !== "failed" && (
-          <span key={state} className={state === "saving" ? answer.saving : answer.saved}>
-            {teacherTexts[state]}
-          </span>
-        )}
-      </p>
     </div>
   );
 }

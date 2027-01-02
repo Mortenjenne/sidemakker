@@ -9,7 +9,7 @@
   inset-block-end: max(var(--space-s), env(safe-area-inset-bottom));
   z-index: 2;
   display: grid;
-  gap: var(--space-s);
+  gap: var(--space-control);
   padding: var(--space-control);
   border: 1px solid var(--line);
   border-radius: var(--corner-large);
@@ -29,7 +29,7 @@
 
 .selection {
   display: flex;
-  gap: var(--space-s);
+  gap: var(--space-control);
   align-items: center;
   min-block-size: 2.5rem;
   padding-inline: var(--space-xs);
@@ -39,7 +39,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 2rem;
+  inline-size: 2.5rem;
   aspect-ratio: 1;
   border-radius: var(--corner-small);
   background: var(--sidebar);
@@ -57,20 +57,27 @@
   line-height: 1.2;
 }
 
+.title {
+  display: flex;
+  gap: var(--space-s);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
 .identity strong {
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
 }
 
-.identity p,
+.names,
 .status {
   color: var(--quiet);
   font-size: var(--text-small);
   line-height: 1.35;
 }
 
-.identity p {
+.names {
   margin-block-start: 2px;
   overflow-wrap: anywhere;
 }
@@ -83,38 +90,29 @@
 .edits,
 .movement {
   display: grid;
-  gap: var(--space-xs);
+  gap: var(--space-s);
 }
 
 .edits {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 2px;
-  border-radius: var(--corner-button);
-  background: var(--sidebar);
 }
 
 .movement {
-  grid-template-columns: minmax(0, 1fr) minmax(var(--target-size), auto);
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .arrows {
   display: grid;
   grid-template-columns: repeat(4, minmax(var(--target-size), 1fr));
-  gap: var(--space-xs);
+  gap: var(--space-s);
 }
 
 .bar :global(.press.workspace-action) {
   inline-size: 100%;
   display: inline-flex;
   justify-content: center;
-  gap: var(--space-xs);
-  padding-inline: var(--space-xs);
-}
-
-.edits :global(.press.workspace-action.secondary) {
-  background: var(--wall);
-  box-shadow: 0 1px 2px rgb(23 27 32 / 12%);
+  gap: var(--space-s);
+  padding-inline: var(--space-s);
 }
 
 .edits .remove:global(.press.workspace-action.secondary):not([aria-disabled="true"]) {
@@ -136,27 +134,29 @@
   cursor: default;
 }
 
-.bar .turn {
-  padding-inline: var(--space-s);
+.bar .turn:global(.press.workspace-action) {
+  padding-inline: var(--space-control);
 }
 
-.bar .done {
+.bar .done:global(.press.workspace-action) {
   min-block-size: var(--target-large);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .edits :global(.press.workspace-action.secondary):hover:not([aria-disabled="true"]) {
-    background: var(--button-quiet-over);
-  }
+/* The message that the tables weren't saved, with its button below. */
+.bar > [role="alert"] {
+  display: grid;
+  gap: var(--space-s);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.bar > [role="alert"] button {
+  inline-size: 100%;
 }
 
 @container teacher-content (width < 22rem) {
-  .bar {
-    padding-inline: var(--space-s);
-  }
-
-  .bar .turn {
-    padding-inline: var(--space-xs);
+  .arrows {
+    gap: var(--space-xs);
   }
 
   .turn svg {
@@ -168,14 +168,19 @@
   .bar {
     position: static;
     order: -1;
-    gap: var(--space-control);
-    padding: var(--space-s);
+    gap: var(--space-m);
+    padding: var(--space-m);
+  }
+
+  /* With space for two lines of names, or the buttons would move between two presses. */
+  .selection {
+    min-block-size: 3.75rem;
+    padding-inline: 0;
   }
 
   .movement {
     grid-template-columns: minmax(0, 3fr) minmax(var(--target-size), 1fr);
-    padding-block-start: var(--space-s);
-    border-block-start: 1px solid var(--line);
+    column-gap: var(--space-m);
   }
 
   .arrows {
@@ -198,16 +203,47 @@
     grid-area: 2 / 3;
   }
 
-  .bar .turn:global(.workspace-action) {
-    min-block-size: calc(2 * var(--target-size) + var(--space-xs));
+  .bar .turn:global(.press.workspace-action) {
     flex-direction: column;
     font-size: var(--text-small);
-    border-radius: var(--corner);
     padding-inline: 0;
   }
 
   .how {
-    padding-inline: var(--space-s);
+    padding-inline: var(--space-m);
+  }
+}
+
+/* On a small computer the panel is too narrow for "Drej" beside the arrows. */
+@container teacher-content (48rem <= width < 80rem) {
+  .bar {
+    padding: var(--space-control);
+  }
+
+  .selection {
+    gap: var(--space-s);
+  }
+
+  .identity strong {
+    font-size: var(--text-note);
+  }
+
+  .edits :global(.press.workspace-action) {
+    gap: var(--space-xs);
+    padding-inline: var(--space-xs);
+    font-size: var(--text-small);
+  }
+
+  .movement {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar .turn:global(.press.workspace-action) {
+    flex-direction: row;
+  }
+
+  .how {
+    padding-inline: var(--space-control);
   }
 }
 
