@@ -3,7 +3,7 @@ import type { Arrangement } from "../../../../../seating/arrange";
 import { teacherTexts } from "../../../../../texts/teacher";
 
 /** Why nobody was moved. */
-export type Problem = Extract<Arrangement, { ok: false }>;
+export type Problem = Extract<Arrangement, { ok: false }> | { ok: false; reason: "locked" };
 
 const TIME_TO_READ = 10_000;
 let shown: string | number | undefined;
@@ -22,6 +22,10 @@ export function tellProblem(
   if (problem.reason === "seats") {
     const text = teacherTexts.missing(problem.missing, seats, students);
     shown = toast.error(text, { duration: TIME_TO_READ });
+    return;
+  }
+  if (problem.reason === "locked") {
+    shown = toast.error(teacherTexts.moving.allLocked, { duration: TIME_TO_READ });
     return;
   }
   shown = toast.error(teacherTexts.impossible, {

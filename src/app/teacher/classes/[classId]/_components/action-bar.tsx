@@ -45,7 +45,8 @@ export function ActionBar(props: Props) {
 }
 
 function ChosenStudent({ arranging, hasSeat, onDone }: Props) {
-  const { chosen, nameOf, takeOff, cancel } = arranging;
+  const { chosen, nameOf, takeOff, toggleLock, cancel } = arranging;
+  const isLocked = chosen !== null && arranging.isLocked(chosen);
 
   return (
     <div
@@ -54,10 +55,18 @@ function ChosenStudent({ arranging, hasSeat, onDone }: Props) {
       role="group"
       aria-label={texts.chosen(nameOf(chosen))}
     >
-      <p>
-        <strong>{nameOf(chosen)}</strong>
-        <span>{texts.chooseSeat}</span>
-      </p>
+      <div className={styles.who}>
+        <p>
+          <strong>{nameOf(chosen)}</strong>
+          <span>{texts.chooseSeat}</span>
+        </p>
+        {hasSeat && (
+          <button className="press workspace-action secondary" onClick={toggleLock}>
+            <DeskIcon name={isLocked ? "unlock" : "lock"} />
+            <span>{isLocked ? texts.unlock : texts.lock}</span>
+          </button>
+        )}
+      </div>
       {hasSeat && (
         <button
           className="press workspace-action secondary"
@@ -69,8 +78,9 @@ function ChosenStudent({ arranging, hasSeat, onDone }: Props) {
           {texts.takeOff}
         </button>
       )}
-      <button className="press workspace-action secondary" onClick={cancel}>
-        {texts.cancel}
+      <button className={`press workspace-action secondary ${styles.cancel}`} onClick={cancel}>
+        <DeskIcon name="close" />
+        <span>{texts.cancel}</span>
       </button>
     </div>
   );

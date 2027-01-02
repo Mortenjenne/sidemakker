@@ -172,6 +172,13 @@ Chosen by Claude while planning, for the user to judge:
 - **Undoing the removal of a student brings the lock back too.** If the table is gone by then, the student waits.
 - **A new teacher gets the standard room** together with their first class.
 
+Chosen by Claude while building ticket 32, for the user to judge:
+
+- **Nobody is chosen after "Lås" or "Lås op",** or the next name that is pressed would swap with that student.
+- **Locking and unlocking are steps that "Fortryd" can take back,** like a move.
+- **The box only blames the locks when the rules could be followed without them.** It says so after "Vis reglerne", because the class could guess a rule from it. Removing one of the rules it shows helps too.
+- **When everyone is locked, "Bland igen" says so** and changes nothing.
+
 ### Deleting a class
 
 Decided in ticket 28:

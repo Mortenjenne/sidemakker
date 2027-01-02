@@ -12,14 +12,13 @@ Source spec: [SPEC.md](../SPEC.md)
 
 ## Next
 
-Tickets 5 to 11, 21 to 30 and 45 are built. The user approved the order on 2026-12-31. The full text is only on GitHub. Read a ticket again before it is started, because we know more by then.
+Tickets 5 to 11, 21 to 31 and 45 are built. The user approved the order on 2026-12-31. The full text is only on GitHub. Read a ticket again before it is started, because we know more by then.
 
 | Ticket                                                                                                          | Size | Waits for |
 | --------------------------------------------------------------------------------------------------------------- | ---- | --------- |
 | [57. Invite a teacher with a link](https://github.com/Mortenjenne/sidemakker/issues/57)                         | M    | 23        |
 | [44. Get a message when something is wrong with the login](https://github.com/Mortenjenne/sidemakker/issues/44) | M    | 23        |
 | **Arrange by hand**                                                                                             |      |           |
-| [31. Move a student](https://github.com/Mortenjenne/sidemakker/issues/31)                                       | M    | 24        |
 | [32. Lock a student to a seat](https://github.com/Mortenjenne/sidemakker/issues/32)                             | M    | 31        |
 | [48. Know for sure that the students see the newest plan](https://github.com/Mortenjenne/sidemakker/issues/48)  | S    | 45        |
 | [33. Move a table](https://github.com/Mortenjenne/sidemakker/issues/33)                                         | M    | 31, 48    |
@@ -36,7 +35,7 @@ The spec for 31 to 35 is [#74](https://github.com/Mortenjenne/sidemakker/issues/
 - **A full room on a phone** is hard to drag in. 31 finds out, before the tables are made movable.
 - **33 and 35 each start with a change to the database:** a room for each teacher, and seats that belong to a table. That part is built first in the ticket.
 - **A plan is stored as a row of seats in the order of the tables.** Removing a table in a shared room would move students in every class. 35 has to solve that first, and it changes the database.
-- **Already built and tested, but not on the screen:** locked students, overlaps between turned tables, and the nearest free spot for a table.
+- **Already built and tested, but not on the screen:** overlaps between turned tables, and the nearest free spot for a table.
 
 ## Later, as headlines
 

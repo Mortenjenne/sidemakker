@@ -86,6 +86,8 @@ export function Planner({ page, address, ...data }: Props) {
         <SolveRules
           students={data.students}
           rules={rules}
+          lockedSeats={plan.lockedSeats}
+          onUnlock={() => plan.change({ type: "unlock everyone" })}
           seat={isSeated ? teacherTexts.again : teacherTexts.seat}
           onSeat={seatEveryone}
           onClose={stopSolving}
@@ -143,7 +145,6 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         seats={plan.seats}
         publishPlan={plan.publishPlan}
         published={data.published}
-        onPublished={plan.wasPublished}
       />
       <ActionBar
         ref={mainButton}

@@ -60,6 +60,7 @@ Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) unde
 - **Every change is safe to send twice,** so the teacher can try again after a lost answer. A new class code is asked for by naming the old one. If that is gone already, the answer is the code that the class has.
 - **A plan is one row per class, saved in one statement,** which refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
 - **The server checks the rules too,** because the page can be older than a rule. It only checks what chance made, since the teacher may break a rule by hand. So the page sends the last randomized plan along with the seats, until the server has said yes to it. The plan that is already saved may break a newer rule, and can be saved and published as it is.
+- **Locks are saved with the plan,** in a column of their own in `drafts`. A lock only counts for someone who has a seat in the plan. Locking alone doesn't make the plan a newer one.
 - **Changes to the students or rules of a class wait for each other,** so two windows can't give a student two partners.
 - **Students have a random id,** so a name can be corrected without losing the plan, and saving a plan sends no names.
 - **If the answer to a removal is lost, there is no undo.** That is the price of deleting the student at once.

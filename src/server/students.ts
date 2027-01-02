@@ -19,6 +19,8 @@ export type Removed = {
   student: Student;
   /** Which seat in the plan, counted from 1. Null without one. */
   place: number | null;
+  /** Whether they kept that seat when the rest were randomized. */
+  isLocked: boolean;
   /** The others in the rules. */
   apart: StudentId[];
   together: StudentId[];
@@ -87,8 +89,9 @@ export function removeStudent(
     const student = students?.find(({ id }) => id === studentId);
     if (!student) return null;
     // A plan that is being saved right now is saved first, so this is where they sit in the newest one.
-    const [draft] = await tx<{ place: number | null }[]>`
-      select array_position(seats, ${studentId}::uuid) as place
+    const [draft] = await tx<{ place: number | null; isLocked: boolean }[]>`
+      select array_position(seats, ${studentId}::uuid) as place,
+        ${studentId}::uuid = any(locked) as "isLocked"
       from drafts where class_id = ${classId} for update`;
     const rules = await tx<{ mate: StudentId; kind: "apart" | "together" }[]>`
       select case one when ${studentId}::uuid then other else one end as mate, kind
@@ -96,7 +99,8 @@ export function removeStudent(
     await tx`delete from students where id = ${studentId}`;
     await tx`
       update drafts
-      set seats = array_replace(seats, ${studentId}::uuid, null)
+      set seats = array_replace(seats, ${studentId}::uuid, null),
+        locked = array_remove(locked, ${studentId}::uuid)
       where class_id = ${classId}`;
     await planHasChanged(tx, classId);
     const mates = (wanted: string) =>
@@ -104,6 +108,7 @@ export function removeStudent(
     return {
       student,
       place: draft?.place ?? null,
+      isLocked: draft?.isLocked ?? false,
       apart: mates("apart"),
       together: mates("together"),
     };
@@ -112,12 +117,13 @@ export function removeStudent(
 
 /**
  * Undoes a removal. Everyone else stays where they are, so a seat that is taken by now is not given
- * back. Neither are rules about someone who has left, or who has another partner now. Saying it twice changes nothing more.
+ * back, and then the lock on it isn't either. Neither are rules about someone who has left, or who
+ * has another partner now. Saying it twice changes nothing more.
  */
 export function restoreStudent(
   sql: Sql,
   teacherId: TeacherId,
-  { classId, student, place, apart, together }: Returning,
+  { classId, student, place, isLocked, apart, together }: Returning,
 ): Promise<true | "alike" | "full" | null> {
   return sql.begin(async (tx) => {
     const students = await lockStudents(tx, teacherId, classId);
@@ -143,7 +149,8 @@ export function restoreStudent(
       ))
       on conflict do nothing`;
     await tx`
-      update drafts set seats[${place}::int] = ${student.id}
+      update drafts set seats[${place}::int] = ${student.id},
+        locked = case when ${isLocked} then array_append(locked, ${student.id}::uuid) else locked end
       where class_id = ${classId} and ${place}::int between 1 and cardinality(seats)
         and seats[${place}::int] is null and array_position(seats, ${student.id}::uuid) is null`;
     await planHasChanged(tx, classId);

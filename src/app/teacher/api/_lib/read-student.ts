@@ -12,6 +12,8 @@ const Restored = v.object({
   classId: Whole,
   student: v.object({ id: Id, name: StudentName }),
   place: v.nullable(Whole),
+  // Missing from a page that was opened before there were locks. Only that page knows the rest.
+  isLocked: v.optional(v.boolean(), false),
   apart: Mates,
   // There is only one seat beside someone.
   together: v.pipe(v.array(Id), v.maxLength(1)),

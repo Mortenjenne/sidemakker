@@ -42,7 +42,7 @@ async function queriesToOpen(size: number) {
 const page = randomUUID();
 let number = 0;
 const save = (classId: number, seats: Seats, turn = { page, number: ++number }) =>
-  saveDraft(sql, me, { classId, seats, randomized: seats, turn });
+  saveDraft(sql, me, { classId, seats, locked: [], randomized: seats, turn });
 
 const seat = (students: string[]) =>
   Array.from({ length: 24 }, (_, i): string | null => students[i] ?? null);
@@ -83,6 +83,51 @@ test("a plan that can't be right is refused, and the old one is kept", async () 
   expect((await loadPlanner(sql, me, id))?.seats).toEqual(good);
 });
 
+test("locks are saved with the plan, and alone they don't make it a newer one", async () => {
+  const { id, students } = await newClass(4);
+  const [first, second] = students as [string, string];
+  const seats = seat(students);
+  const lock = (locked: string[]) =>
+    saveDraft(sql, me, {
+      classId: id,
+      seats,
+      locked,
+      randomized: null,
+      turn: { page, number: ++number },
+    });
+  const savedAt = async () =>
+    (
+      await sql<{ at: string }[]>`select saved_at::text as at from drafts where class_id = ${id}`
+    )[0];
+  await save(id, seats);
+  const before = await savedAt();
+  expect((await loadPlanner(sql, me, id))?.locked).toEqual([]);
+  expect(await lock([second, first])).toBe(true);
+  expect((await loadPlanner(sql, me, id))?.locked).toEqual([first, second]);
+  expect(await savedAt()).toEqual(before);
+  expect(await lock([second])).toBe(true);
+  expect((await loadPlanner(sql, me, id))?.locked).toEqual([second]);
+  // Someone without a seat can't keep it.
+  expect(await lock([(await newClass(1)).students[0]!])).toBe(false);
+  expect((await loadPlanner(sql, me, id))?.locked).toEqual([second]);
+});
+
+test("the version before this one can save a plan, and a lock without a seat is not shown", async () => {
+  const { id, students } = await newClass(2);
+  const [first, second] = students as [string, string];
+  const saveAsBefore = (seats: Seats) => sql`
+    insert into drafts (class_id, seats, page, number)
+    values (${id}, ${seats}::uuid[], ${page}, ${++number})
+    on conflict (class_id) do update set seats = excluded.seats, number = excluded.number`;
+  await saveAsBefore(seat(students));
+  expect((await loadPlanner(sql, me, id))?.locked).toEqual([]);
+  await sql`update drafts set locked = ${students}::uuid[] where class_id = ${id}`;
+  await saveAsBefore(seat([second]));
+  const planner = await loadPlanner(sql, me, id);
+  expect(planner?.locked).toEqual([second]);
+  expect(planner?.locked).not.toContain(first);
+});
+
 test("a save that was held up on the way doesn't replace a newer one from the same page", async () => {
   const { id, students } = await newClass(3);
   const older = seat(students);
@@ -110,6 +155,7 @@ test("a colleague can neither open nor change my class, and it looks as if it is
     await saveDraft(sql, colleague, {
       classId: id,
       seats: mine.toReversed(),
+      locked: [],
       randomized: null,
       turn,
     }),

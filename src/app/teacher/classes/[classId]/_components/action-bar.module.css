@@ -61,24 +61,32 @@
   min-block-size: var(--seat-button-height);
 }
 
-.chosen p {
+.who {
+  flex: 1;
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.who p {
   flex: 1;
   min-inline-size: 0;
   line-height: 1.25;
 }
 
-.chosen :is(strong, span) {
+.who p > * {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.chosen strong {
+.who strong {
   font-weight: var(--weight-strong);
 }
 
-.chosen span {
+.who p span {
   color: var(--quiet);
   font-size: var(--text-small);
 }
@@ -89,19 +97,73 @@
   min-block-size: var(--target-size);
 }
 
+/* On a phone the name needs the space, so the padlock has to speak for itself. */
+@container teacher-content (width < 48rem) {
+  .bar .chosen button {
+    padding-inline: var(--space-s);
+    font-size: var(--text-small);
+  }
+
+  .bar .who button {
+    inline-size: var(--target-size);
+    padding: 0;
+  }
+
+  .who button span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.cancel svg {
+  display: none;
+}
+
+/* On the smallest phones so does the cross, or there would be one letter left of the name. */
+@container teacher-content (width < 23rem) {
+  .bar .chosen .cancel {
+    inline-size: var(--target-size);
+    padding: 0;
+  }
+
+  .cancel svg {
+    display: block;
+  }
+
+  .cancel span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .who strong {
+    font-size: var(--text-note);
+  }
+}
+
 @container teacher-content (min-width: 48rem) {
   .chosen {
     flex-wrap: wrap;
     align-content: start;
   }
 
-  .chosen p {
+  /* The padlock stands beside the name, and the other two below. */
+  .who {
     flex: 1 0 100%;
   }
 
   .bar .chosen button {
     flex: 1 0 auto;
     padding-inline: var(--space-control);
+  }
+
+  .bar .who button {
+    flex: none;
   }
 }
 

@@ -107,6 +107,12 @@ export const daTeacher = {
         ? "lige tal, så ingen må sidde alene. "
         : "ulige tal, så kun én må sidde alene. ") +
       (rules === 1 ? "Fjern den." : "Fjern én af dem, så kan resten af dem følges."),
+    whyLocked: (rules: number, locked: number) =>
+      `${rules === 1 ? "Denne regel" : `Disse ${rules} regler`} kan ikke følges, så længe ` +
+      `${locked === 1 ? "den låste elev" : `de ${locked} låste elever`} bliver siddende. ` +
+      `Lås ${locked === 1 ? "eleven" : "alle"} op, eller fjern ` +
+      (rules === 1 ? "reglen." : "én af reglerne."),
+    unlock: (locked: number) => (locked === 1 ? "Lås eleven op" : "Lås alle op"),
     inAll: (name: string) => `Det handler om ${name}, som er med i alle reglerne her.`,
     inTheWay: "Regler, der ikke passer sammen",
     others: "De andre regler",

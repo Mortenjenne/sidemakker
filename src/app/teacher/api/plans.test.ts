@@ -18,7 +18,13 @@ vi.mock("../../../server/planner", () => ({ saveDraft }));
 vi.mock("../../../server/publish", () => ({ publish, replaceCode }));
 
 const page = "11111111-1111-4111-8111-111111111111";
-const plan = { classId: 1, seats: [null, null], randomized: null, turn: { page, number: 1 } };
+const plan = {
+  classId: 1,
+  seats: [null, null],
+  locked: [],
+  randomized: null,
+  turn: { page, number: 1 },
+};
 
 function ask(input: unknown) {
   const body = JSON.stringify(input);

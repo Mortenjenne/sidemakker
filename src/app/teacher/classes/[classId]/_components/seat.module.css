@@ -1,0 +1,22 @@
+/* In the middle of the chair, which is drawn in seat-drawing-styles.ts. */
+.padlock {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 5px);
+  left: 9%;
+  inline-size: 26%;
+  block-size: 25%;
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+:global(.name):last-child > .padlock {
+  left: auto;
+  right: 9%;
+}
+
+.padlock path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}

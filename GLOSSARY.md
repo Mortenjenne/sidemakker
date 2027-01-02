@@ -57,7 +57,7 @@ Two **Students** who must be **Neighbours**, or must not be. Seen only by the **
 _Avoid_: constraint, preference
 
 **Locked Student**:
-A **Student** who keeps their **Seat** when the rest are **Randomized**.
+A **Student** who keeps their **Seat** when the rest are **Randomized**. _Låst_.
 _Avoid_: pinned, fixed
 
 ## Screens

@@ -1,15 +1,21 @@
-import { arrange } from "./arrange";
+import { arrange, tableOf } from "./arrange";
 import { KINDS, type Pair, type Rules, type StudentId } from "./pairs";
 
 /**
  * A group of rules that can't be followed together, or null if all of them can. Every rule in it is
  * needed for the problem, so the rest of the group can be followed when any one of them is removed.
- * There can be another group, which is found when this one is solved.
+ * There can be another group, which is found when this one is solved. With `locked`, the seats that
+ * some students keep count too, so the group can be one that is only impossible because of them.
  */
-export function explain(students: readonly StudentId[], rules: Rules): Rules | null {
+export function explain(
+  students: readonly StudentId[],
+  rules: Rules,
+  locked: ReadonlyMap<StudentId, number> = new Map(),
+): Rules | null {
   // Too few seats is another problem, and the plan tells about it.
-  const tables = Math.ceil(students.length / 2);
-  const canFollow = (some: Rules) => arrange({ students, tables, rules: some }).ok;
+  const upToLocked = [...locked.values()].map((seat) => tableOf(seat) + 1);
+  const tables = Math.max(Math.ceil(students.length / 2), ...upToLocked);
+  const canFollow = (some: Rules) => arrange({ students, tables, rules: some, locked }).ok;
   if (canFollow(rules)) return null;
 
   const ordered = busiestFirst(students, rules);

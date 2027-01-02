@@ -134,6 +134,7 @@ test("what the students see is the same before and after, and so is whether it i
   const code = (await publish(sql, me, {
     classId,
     seats,
+    locked: [],
     randomized: null,
     turn: { page: randomUUID(), number: 1 },
   }))!;
@@ -172,6 +173,7 @@ test("a window from before a rule can't save or publish a new plan that breaks i
   const plan = (first: Seats, chance = first) => ({
     classId,
     seats: in24(first),
+    locked: [],
     randomized: in24(chance),
     turn: { page, number: ++number },
   });
@@ -206,6 +208,7 @@ test("a plan arranged by hand may break a rule, and can be published", async () 
   const byHand = (first: Seats, chance: Seats | null = null) => ({
     classId,
     seats: in24(first),
+    locked: [],
     randomized: chance && in24(chance),
     turn: { page, number: ++number },
   });

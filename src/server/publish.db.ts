@@ -29,9 +29,10 @@ afterAll(() => Promise.all([sql.end(), student.end()]));
 
 const page = randomUUID();
 let number = 0;
-const inOrder = (classId: number, seats: Seats) => ({
+const inOrder = (classId: number, seats: Seats, locked: string[] = []) => ({
   classId,
   seats,
+  locked,
   randomized: null,
   turn: { page, number: ++number },
 });
@@ -60,6 +61,20 @@ test("the student page gets names, tables, seats and the room, and nothing else"
   expect(plan.tables.flatMap((table) => table.names)).toEqual(
     seats.map((id) => (id ? names.get(id) : null)),
   );
+});
+
+test("nothing the students get tells who is locked", async () => {
+  const seats = await seatsFor(2);
+  const code = (await publishFor(2, seats))!;
+  const before = await loadPublishedPlan(student, code);
+  const locked = [seats[0]!, seats[3]!];
+  expect(await publish(sql, me, inOrder(2, seats, locked))).toBe(code);
+  const planner = (await loadPlanner(sql, me, 2))!;
+  expect(planner.locked).toEqual(locked);
+  // And locking alone doesn't make the published plan an old one.
+  await saveDraft(sql, me, inOrder(2, seats, [seats[5]!]));
+  expect((await loadPlanner(sql, me, 2))?.published?.isNewest).toBe(true);
+  expect(await loadPublishedPlan(student, code)).toEqual(before);
 });
 
 test("a newer draft stays hidden until it is published, and the code stays the same", async () => {
