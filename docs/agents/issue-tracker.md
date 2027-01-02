@@ -16,8 +16,15 @@ They go before what a skill says.
 - **A ticket stays open after the merge,** in Measure, until it has met its goals. So pull requests say "Part of #5", never "Closes #5". A ticket counts as built, for those that wait for it, when it is in Measure or closed.
 - **One ticket is one branch and one pull request.** `implement-spec` puts several on one branch, so use it only when the user asks for it.
 - **What `triage` leaves behind:** its line about AI goes on comments to other people, and not on our own tickets. A rejected idea is explained in the closing comment, without an `.out-of-scope` folder. Changes to the glossary or the docs go on a ticket's branch, never straight to main.
-- **Pull requests use [our template](../../.github/pull_request_template.md).** From the `pr` skill, take the small picture, the before and after, and how hard the change is to undo.
+- **Pull requests use [our template](../../.github/pull_request_template.md).** Keep them short: one person reads them all. Don't use the `pr` skill's longer one.
 - **Where a skill says `code-review`,** use `two-axis-review`. It is the same skill under another name, because Claude Code has a `code-review` of its own.
+
+## How a new ticket is made
+
+- **Something small or broken:** the user says it in a sentence. Look in the code, write the card, create the issue with `bug` or `enhancement` and `ready-for-agent`, and put it in Backlog. Ask only if an answer would change what is built.
+- **Something new or unclear:** the user starts `grill-with-docs`, which asks until it is clear and writes new words and decisions down. Then the user starts `to-tickets`, which shows the tickets before it creates them.
+- **Too large for one session:** the user starts `wayfinder`.
+- **A ticket that is already written:** read it against the code right before it is started. Correct what is out of date, and grill only what is still undecided.
 
 ## Commands
 

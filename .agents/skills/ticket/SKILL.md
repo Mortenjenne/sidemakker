@@ -58,8 +58,8 @@ Fix everything marked Critical, High or Required, then check the fixes yourself:
 
 ## 6. Open the pull request
 
-- Use the template, also the part about how to try it. Write "Part of #5", never "Closes #5".
-- Write what the reviewers found and what you did about it, and what nobody has checked.
+- Use the template, and keep it under 150 words. Write "Part of #5", never "Closes #5".
+- Mention a finding from the reviews only if it is still open and matters.
 
 ## 7. Follow it until it is green
 
@@ -73,12 +73,7 @@ On the user's computer, `pnpm deliver` does steps 6 and 7: `docs/QUALITY.md` say
 
 ## 8. Hand it over
 
-Give the user the link, and write in the pull request, in plain language:
-
-- what someone can do now, with a screenshot or a description of both sizes
-- how the user tries it in two minutes, step by step
-- what was not checked
-- the ideas you didn't build
+Give the user the link, and say in a few lines what they can do now and how to try it. Put at most three ideas that you didn't build there too, not in the pull request.
 
 When the user has merged it, run `pnpm deliver` again: it moves the card to Measure and removes the branch. Check that the author's email on main ends in `@users.noreply.github.com`. If it doesn't, tell the user, without repeating the address.
 
