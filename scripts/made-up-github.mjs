@@ -59,6 +59,7 @@ export function madeUpProject(t) {
     redNight: false,
     issue: { state: "OPEN", title: "See my seat", labels: [] },
     blockers: [],
+    openIssues: [],
     gate: "success",
     gateFrom: 15368,
     pulls: [],
@@ -68,11 +69,15 @@ export function madeUpProject(t) {
   };
   const said = [];
   const moved = [];
+  /** Only a red night is asked for by its label. */
+  const listIssues = (args) => {
+    if (!args.includes("--label")) return hub.openIssues;
+    return hub.redNight ? [{ number: 99 }] : [];
+  };
   const gh = (...args) => {
     const [what, does] = args;
     const option = (name) => args[args.indexOf(name) + 1];
-    if (what === "issue" && does === "list")
-      return JSON.stringify(hub.redNight ? [{ number: 99 }] : []);
+    if (what === "issue" && does === "list") return JSON.stringify(listIssues(args));
     if (what === "issue") return JSON.stringify(hub.issue);
     if (what === "api" && does.endsWith("/blocked_by")) return JSON.stringify(hub.blockers);
     if (what === "api" && does.includes("/pulls?head={owner}:")) {

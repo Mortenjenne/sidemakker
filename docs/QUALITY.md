@@ -18,7 +18,7 @@ Two commands do the steps around the gate. They use the user's own `gh` login, s
 
 If main moves before the user has merged, run `pnpm deliver` again instead of pressing "Update branch" on GitHub.
 
-`pnpm card 20 "In progress"` moves a card by itself, and adds it if it is missing. The commands can't see whether a review was good. Whoever runs `deliver` answers for that.
+`pnpm card 20 "In progress"` moves a card by itself, and adds it if it is missing. `pnpm card` alone, and every `pnpm workon`, give open issues without a card one in Backlog, because GitHub's own issues about red nights and slow pages can't reach the board. Issues by other people are left out. The commands can't see whether a review was good. Whoever runs `deliver` answers for that.
 
 ### Ready to start
 
