@@ -10,7 +10,7 @@
       rgb(214 92 74 / 34%) 46%,
       transparent 76%
     ),
-    linear-gradient(#0c0e12 30%, #1b1d28);
+    linear-gradient(var(--stage) 30%, #1b1d28);
   transition:
     opacity 500ms ease,
     visibility 500ms;
@@ -74,7 +74,8 @@
 
 .picture .start,
 .picture .other {
-  min-inline-size: 11rem;
+  /* The same width before and after the press. */
+  min-inline-size: min(18.5rem, 100%);
   min-block-size: 4rem;
   padding-inline: var(--space-xl);
   border-radius: 2rem;

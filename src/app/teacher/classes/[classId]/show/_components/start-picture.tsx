@@ -1,5 +1,6 @@
 import { showTexts, texts } from "../../../../../../texts/show";
 import type { Stage } from "../_lib/use-show";
+import { Preparing } from "./preparing";
 import styles from "./start-picture.module.css";
 
 type Props = {
@@ -40,7 +41,7 @@ export function StartPicture({ name, stage, planner, onStart, onShowSeats }: Pro
               aria-disabled={isPreparing}
               onClick={() => !isPreparing && onStart()}
             >
-              {isPreparing ? showTexts.preparing : message ? showTexts.tryAgain : showTexts.start}
+              {isPreparing ? <Preparing /> : message ? showTexts.tryAgain : showTexts.start}
             </button>
           )}
           {stage === "failed" && (

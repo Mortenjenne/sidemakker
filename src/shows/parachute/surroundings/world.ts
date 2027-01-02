@@ -64,7 +64,7 @@ export function buildWorld(
   // What is made first is drawn first. Where the school touches the street, the school must win.
   const materials = schoolMaterials();
   const { group: area, time } = buildArea(map, detail);
-  // The wall with the board is towards the street, however deep the classroom is.
+  // The wall with the board is towards the street, however deep the room is.
   const outside = new THREE.Group().add(ground(), area, buildSchool(materials, size));
   outside.position.z = 4 - size.depth / 2;
   scene.add(dome, outside, clouds(detail.clouds));

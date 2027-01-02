@@ -5,7 +5,7 @@ import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
-import { loadShow } from "./show";
+import { loadShow, loadShowTab } from "./show";
 
 let sql: postgres.Sql;
 let queries = 0;
@@ -89,17 +89,21 @@ test("a plan that isn't ready gives the same answer, whatever is missing", async
   const late = await newClass(["Alma"]);
   await save(late.classId, inFirstSeats(late.ids));
   await sql`insert into students (class_id, name) values (${late.classId}, 'Ny')`;
-  for (const { classId } of [withoutPlan, waits, empty, late])
+  for (const { classId } of [withoutPlan, waits, empty, late]) {
     expect(await loadShow(sql, me, classId)).toEqual({
       name: expect.stringMatching(/^Elm /),
       plan: null,
     });
+    expect((await loadShowTab(sql, me, classId))!.isReady).toBe(false);
+  }
 });
 
 test("a class that is somebody else's looks like one that doesn't exist", async () => {
   const { classId, ids } = await newClass(["Alma"]);
   await save(classId, inFirstSeats(ids));
+  expect((await loadShowTab(sql, me, classId))!.isReady).toBe(true);
   expect(await loadShow(sql, colleague, classId)).toBe(null);
+  expect(await loadShowTab(sql, colleague, classId)).toBe(null);
   expect(await loadShow(sql, me, 999_999)).toBe(null);
 });
 

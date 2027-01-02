@@ -18,6 +18,8 @@ export const REMOVE_RULE = `${TEACHER}/api/remove-rule`;
 export const MOVE_TABLE = `${TEACHER}/api/move-table`;
 export const EDIT_TABLES = `${TEACHER}/api/edit-tables`;
 
+/** A picture from the show, for the teacher to choose it by. */
+export const SHOW_PICTURE = `${TEACHER}/posters/parachute.jpg`;
 /** Where the show gets its plan. */
 export const LOAD_SHOW = `${TEACHER}/api/load-show`;
 
@@ -36,18 +38,18 @@ export const SIDEBAR = "class-sidebar";
 export const isClassNumber = (text: unknown): text is string =>
   typeof text === "string" && /^\d{1,9}$/.test(text);
 
-export type Tab = "plan" | "students" | "rules";
+export type Tab = "plan" | "students" | "rules" | "shows";
 
 export const classAddress = (id: number, tab: Tab = "plan") =>
   `${TEACHER}/classes/${id}${tab === "plan" ? "" : `/${tab}`}`;
 
-/** What the class watches on the big screen. It is no tab, because it opens in a window of its own. */
+/** What the class watches on the big screen. It opens in a tab of the browser's own. */
 export const showAddress = (id: number) => `${classAddress(id)}/show`;
 
 /** True for the pages that a login may lead on to. Anything else could be another website. */
 export const isTeacherPage = (address: unknown): address is string =>
   typeof address === "string" &&
-  /^\/teacher(\/classes\/(new|\d{1,9}(\/(students|rules|show))?))?$/.test(address);
+  /^\/teacher(\/classes\/(new|\d{1,9}(\/(students|rules|shows?))?))?$/.test(address);
 
 /**
  * Where a page is now that had its address in Danish until 2027-01-01. The server's own check and

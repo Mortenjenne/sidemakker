@@ -3,10 +3,10 @@
 import { useRef, useState, type Ref } from "react";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { DeskIcon } from "../../../_components/desk-icon";
 import { Notifications } from "../../../_components/notifications";
 import { ActionBar } from "./action-bar";
 import { Answer } from "./answer";
-import { Openers } from "./openers";
 import { PlanDrawing, type TableWithNames } from "./plan-drawing";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
@@ -149,7 +149,6 @@ type PanelProps = Pick<Props, "address"> & {
 function ClassPanel(props: PanelProps) {
   const { data, address, seating, tables, mode, onMoveTables, isBusy } = props;
   const { standing, plan, arranging, waiting, isSeated, seatEveryone, mainButton } = seating;
-  const { classId } = data;
   const canPublish = isSeated && waiting.length === 0 && !isBusy;
 
   function saveAgain() {
@@ -160,7 +159,7 @@ function ClassPanel(props: PanelProps) {
 
   return (
     <div className={styles.class} hidden={mode.isOn}>
-      <Openers ref={mode.opener} {...{ classId, canPublish, plan, standing, onMoveTables }} />
+      <MoveTables ref={mode.opener} onOpen={onMoveTables} />
       <Answer
         presses={plan.presses}
         saving={plan.saving}
@@ -178,7 +177,7 @@ function ClassPanel(props: PanelProps) {
       <p className={styles.hint}>{teacherTexts.moving.how}</p>
       {waiting.length > 0 && <WaitingList students={waiting} arranging={arranging} />}
       <Publishing
-        classId={classId}
+        classId={data.classId}
         address={address}
         canPublish={canPublish}
         seats={plan.seats}
@@ -195,6 +194,21 @@ function ClassPanel(props: PanelProps) {
         onDone={() => mainButton.current?.focus()}
       />
     </div>
+  );
+}
+
+/** To where the tables are moved. On a phone it is right below the room. */
+function MoveTables({ ref, onOpen }: { ref: Ref<HTMLButtonElement>; onOpen: (() => void) | null }) {
+  return (
+    <button
+      ref={ref}
+      className={`press workspace-action secondary ${styles.moveTables}`}
+      aria-disabled={onOpen === null}
+      onClick={() => onOpen?.()}
+    >
+      <DeskIcon name="tables" />
+      {teacherTexts.tables.open}
+    </button>
   );
 }
 

@@ -3,6 +3,7 @@
 // the lake and all the way down to their seats.
 import * as THREE from "three";
 import type { Room } from "../../../room/room";
+import { closeUp } from "./close-up";
 import { V, ease } from "./curves";
 import { inwards } from "./glide";
 import { ENDING, isWholeClass, momentOf, type Jump } from "./jump";
@@ -112,22 +113,13 @@ function follow(t: number, lead: Jump, who: THREE.Vector3, wide: boolean) {
   );
 }
 
-/** Over the class in its room, or close to the only one there is. */
-function landing(t: number, lead: Jump, start: number, end: number, size: number | null) {
-  const { seat } = lead;
-  if (size !== null) {
-    const s = ease(t, start, end);
-    return view(
-      between(V(3.4, 9.8, 7.4), V(-1, 9.6, 5.6), s).multiplyScalar(size),
-      between(V(0, 0.2, 0.2), V(0, 0, 0.5), s).multiplyScalar(size),
-      58,
-    );
-  }
-  const s = ease(t, start, lead.land + 1);
+/** Over the class in its room. */
+function overTheRoom(t: number, start: number, end: number, size: number) {
+  const s = ease(t, start, end);
   return view(
-    between(V(0.6, 4.6, 2.2), V(-0.7, 1.5, -2.7), s),
-    seat.clone().add(V(0.1, 0.42 + 2.6 * (1 - ease(t, start, lead.land)), 0)),
-    50,
+    between(V(3.4, 9.8, 7.4), V(-1, 9.6, 5.6), s).multiplyScalar(size),
+    between(V(0, 0.2, 0.2), V(0, 0, 0.5), s).multiplyScalar(size),
+    58,
   );
 }
 
@@ -156,8 +148,8 @@ function wideEnough(fov: number, aspect: number) {
 
 /**
  * Places the camera, and tells how much it is inside the plane. We follow the first of `jumps`, and
- * `end` is when the last one has landed. With one jumper the landing is seen close by, with a whole
- * class the whole room is in the picture.
+ * `end` is when the last one has landed. If they all sit at one table the landing is seen close
+ * by, and otherwise the whole room is in the picture.
  */
 export function direct(
   camera: THREE.PerspectiveCamera,
@@ -177,8 +169,10 @@ export function direct(
   let now = theFall(Math.min(t, lead.open + 4), jumps, last);
   if (t > lead.open)
     now = blend(now, follow(t, lead, who, wide), ease(t, lead.open + 0.3, lead.open + 4));
-  if (t > down)
-    now = blend(now, landing(t, lead, down, end, wide ? size : null), ease(t, down, down + 3.6));
+  if (t > down) {
+    const landing = wide ? overTheRoom(t, down, end, size) : closeUp(t, jumps, down, room);
+    now = blend(now, landing, ease(t, down, down + 3.6));
+  }
   if (wide) {
     // Down behind the class while it cheers: everyone, the board and the lake. It stays
     // so high that the wall doesn't hide the back row.

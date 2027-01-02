@@ -38,10 +38,11 @@ export function nameTags(jumps: readonly Jump[], end: number) {
     group: new THREE.Group().add(...tags.map(({ tag }) => tag)),
     drawAt(t: number) {
       // Not while everyone cheers. They come back when the camera rises, and no longer hide each other.
-      const away = ease(t, end + 1.2, end + 1.7) - ease(t, end + 6.6, end + 7.4);
+      const away =
+        ease(t, end + 1.2, end + 1.7) - ease(t, end + ENDING.drawing + 0.4, end + ENDING.names);
       // When the room becomes a drawing, the names lie down on the floor next to each
       // other. That is where the camera fits the drawing, so they end under the names in it.
-      const flat = ease(t, end + ENDING.drawing, end + 9.2);
+      const flat = ease(t, end + ENDING.drawing, end + ENDING.laid);
       for (const [i, { tag, material }] of tags.entries()) {
         const { land, seat, label, side } = jumps[i]!;
         // Seen close by, the big name at the bottom is enough until the end.

@@ -19,18 +19,25 @@ const tables = (page: Page) =>
     })),
   );
 
-/** Presses the button in the planner, and gives the tab that it opens. */
+const toShow = (page: Page) => page.getByRole("link", { name: "Vis for klassen" });
+
+/** From the planner over the tab with the shows. Gives the browser's new tab, and goes back. */
 async function showClass(page: Page, context: BrowserContext): Promise<Page> {
+  const planner = page.url();
+  await page.getByRole("link", { name: "Show", exact: true }).click();
   const opened = context.waitForEvent("page");
-  await button(page, "Vis for klassen").click();
+  await toShow(page).click();
   const show = await opened;
   await expect(start(show)).toBeVisible();
+  await page.goto(planner);
   return show;
 }
 
-/** Waits until the film plays. A machine without a graphics card needs a while to get it ready. */
+/** For what comes after "Start". A machine without a graphics card needs a while to get the city ready. */
+const IN_A_WHILE = { timeout: 60_000 };
+/** Waits until the film plays. */
 const plays = (show: Page) =>
-  expect(show.locator("main[data-stage=playing]")).toBeVisible({ timeout: 60_000 });
+  expect(show.locator("main[data-stage=playing]")).toBeVisible(IN_A_WHILE);
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -49,7 +56,9 @@ test("from the planner through the whole film to the finished plan", async ({ pa
   for (let i = 0; i < 60 && (await show.locator("main[data-stage=playing]").count()) === 0; i++)
     await show.clock.runFor(500);
   await plays(show);
-  await expect(show.getByRole("link", { name: /OpenStreetMap/ })).toBeVisible();
+  // To be read, but no link that a tap could hit in the middle of the film.
+  await expect(show.getByText("© OpenStreetMap contributors")).toBeVisible();
+  await expect(show.getByRole("link")).toHaveCount(0);
   // While everyone is in the air nobody can see the seats, and the buttons are out of the way.
   await show.clock.fastForward(20_000);
   await show.clock.runFor(100);
@@ -61,9 +70,12 @@ test("from the planner through the whole film to the finished plan", async ({ pa
   await show.clock.fastForward(12_800);
   await show.clock.runFor(100);
   const landed = show.locator("[aria-live=polite] span");
-  await expect(landed).toHaveCount(2);
-  const pair = (await landed.allInnerTexts()).map((name) => name.replace(/^\+\s*/, "").trim());
-  expect(inPlanner.some(({ names: [a, b] }) => pair.includes(a!) && pair.includes(b!))).toBe(true);
+  // Asked again and again, because the next two may land while we look.
+  await expect(async () => {
+    const pair = (await landed.allInnerTexts()).map((name) => name.replace(/^\+\s*/, "").trim());
+    expect(pair).toHaveLength(2);
+    expect(inPlanner.some((table) => pair.every((name) => table.names.includes(name)))).toBe(true);
+  }).toPass();
 
   await show.clock.fastForward(40_000);
   await show.clock.runFor(1000);
@@ -122,10 +134,12 @@ test("nothing that is sent to the show reveals the rules or the locks", async ({
     expect(answer).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i);
   }
   // The scripts have no word about it either.
-  const scripts = everything.filter(([url]) => url.includes(".js"));
+  const scripts = everything.filter(([url]) => /\.(js|css)/.test(url));
   expect(scripts.length).toBeGreaterThan(3);
   for (const [url, text] of scripts)
-    expect(text, url).not.toMatch(/\b(regel|regler|reglerne|lås op|tilfældig|lodtrækning)\b/i);
+    expect(text, url).not.toMatch(
+      /(?<!\p{L})(regel|regler|reglerne|lås|låst|låse|låses|låste|tilfældigt?|lodtrækning)(?!\p{L})|(add|remove|replace)-rule/iu,
+    );
 });
 
 test("a tap brings up the way to the end, and the plan stays until I choose", async ({
@@ -166,6 +180,12 @@ test("a browser that refuses full screen plays it in the window", async ({ page 
   expect(await page.evaluate(() => document.fullscreenElement)).toBe(null);
   await page.keyboard.press("Escape");
   await expect(finished(page)).toBeVisible();
+
+  // Nobody opened this tab from the planner, so it can't be closed. The class must not see the planner.
+  await button(page, "Luk").click();
+  await expect(start(page)).toBeVisible();
+  await expect(page.locator(".desk")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/show$/);
 });
 
 test("leaving the full screen while it plays goes to the finished plan", async ({ page }) => {
@@ -195,22 +215,27 @@ test("the show has the newest plan, also when its page was opened before the las
   expect(await tables(show)).toEqual(inPlanner);
 });
 
-test("the button waits until the plan is saved", async ({ page }) => {
+test("the tab with the shows waits until the plan is saved", async ({ page }) => {
   await open(page);
-  const show = button(page, "Vis for klassen");
-  await expect(show).toHaveAttribute("aria-disabled", "false");
+  const tab = page.getByRole("link", { name: "Show", exact: true });
   await page.route("/teacher/api/save-plan", (route) => route.abort());
   await again(page).click();
   await expect(page.getByText("Planen blev ikke gemt")).toBeVisible();
-  await expect(show).toHaveAttribute("aria-disabled", "true");
+  await tab.click();
+  await expect(page).not.toHaveURL(/shows$/);
   await page.unroute("/teacher/api/save-plan");
   await button(page, "Gem igen").click();
-  await expect(show).toHaveAttribute("aria-disabled", "false");
+  await saved(page);
+  await tab.click();
+  await expect(toShow(page)).toBeVisible();
 });
 
 test("a plan that can't be played gives the same message, whatever is wrong", async ({ page }) => {
   // No plan at all.
   const address = await classOfItsOwn("Eksempel");
+  await page.goto(`${address}/shows`);
+  await expect(page.getByText("Alle elever skal have en plads")).toBeVisible();
+  await expect(toShow(page)).toHaveCount(0);
   await page.goto(`${address}/show`);
   await expect(page.getByText(NOT_READY)).toBeVisible();
   await expect(start(page)).toHaveCount(0);
@@ -225,14 +250,13 @@ test("a plan that can't be played gives the same message, whatever is wrong", as
   const planner = await page.context().newPage();
   await planner.goto(address);
   await seat(planner, 0).click();
+  const answer = planner.waitForResponse("**/teacher/api/save-plan");
   await button(planner, "Tag af pladsen").click();
+  expect((await answer).ok()).toBe(true);
   await expect(waiting(planner)).toHaveCount(1);
-  await saved(planner).catch(() => {});
-  await expect(button(planner, "Vis for klassen")).toHaveCount(0);
-  await planner.waitForLoadState("networkidle");
   // Also when the page of the show was open already.
   await start(page).click();
-  await expect(page.getByText(NOT_READY)).toBeVisible();
+  await expect(page.getByText(NOT_READY)).toBeVisible(IN_A_WHILE);
 });
 
 test("without a connection it says so, and nobody has seen anything", async ({ page }) => {
@@ -240,7 +264,7 @@ test("without a connection it says so, and nobody has seen anything", async ({ p
   await page.goto(`${new URL(page.url()).pathname}/show`);
   await page.route("/teacher/api/load-show", (route) => route.abort());
   await start(page).click();
-  await expect(page.getByText("Der kom intet svar.")).toBeVisible();
+  await expect(page.getByText("Der kom intet svar.")).toBeVisible(IN_A_WHILE);
   await page.unroute("/teacher/api/load-show");
   await button(page, "Prøv igen").click();
   await plays(page);
@@ -259,6 +283,12 @@ test("a bookmark leads through the login to the show, and somebody else's class 
   await givePassword(other, EMAIL);
   await expect(other).toHaveURL(address);
   await expect(start(other)).toBeVisible();
+
+  // A login that ended meanwhile leads back to the show as well.
+  await context.clearCookies({ name: "sidemakker" });
+  await start(other).click();
+  await expect(other.getByLabel("Adgangskode")).toBeVisible(IN_A_WHILE);
+  await expect(other).toHaveURL(address);
   await context.close();
 
   await page.goto("/teacher/classes/999999/show");

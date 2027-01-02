@@ -1,4 +1,4 @@
-/* One switch with three places, round at the ends as the buttons are. */
+/* One switch with four places, round at the ends as the buttons are. */
 .tabs {
   display: flex;
   gap: 2px;
@@ -46,6 +46,21 @@
 @media (prefers-contrast: more) {
   .tabs a[aria-current] {
     border-color: var(--ink);
+  }
+}
+
+/* Four of them on a phone. The smallest phones only have space for the words. */
+@container teacher-content (width < 30rem) {
+  .tabs a {
+    gap: 5px;
+    flex: 1 1 auto;
+    padding-inline: 2px;
+  }
+}
+
+@container teacher-content (width < 20.5rem) {
+  .tabs a svg {
+    display: none;
   }
 }
 

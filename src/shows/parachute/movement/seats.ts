@@ -1,6 +1,14 @@
 // The teacher's room and tables in metres, and where everyone sits. The middle of the room is at 0, and
 // the board is at -z. How the tables stand comes from the plan, and nothing here decides it again.
-import { inRoom, tableNumber, TOP, type Room, type Spot, type Standing } from "../../../room/room";
+import {
+  angleOf,
+  inRoom,
+  tableNumber,
+  TOP,
+  type Room,
+  type Spot,
+  type Standing,
+} from "../../../room/room";
 import { V } from "./curves";
 
 type Name = string | null;
@@ -23,7 +31,7 @@ export const sizeOf = ({ width, depth }: Room): Size => ({
   depth: depth / 100,
 });
 
-/** A spot that is told as seen from a table, as a place on the floor of the film's classroom. */
+/** A spot that is told as seen from a table, as a place on the floor of the film's room. */
 export function onFloor(room: Room, table: Standing, spot: Spot) {
   const { x, y } = inRoom(table, spot);
   return V((x - room.width / 2) / 100, 0, (y - room.depth / 2) / 100);
@@ -41,7 +49,7 @@ export const seatOf = (room: Room, table: Standing, side: number) =>
  * on its own half where the table is turned to the side.
  */
 export function labelOf(room: Room, table: Standing, side: number) {
-  const isAside = (table.angle ?? 0) % 180 !== 0;
+  const isAside = angleOf(table) % 180 !== 0;
   const [along, across] = isAside ? [30, 0] : [14, 15];
   return onFloor(room, table, {
     x: side ? along : -along,
@@ -50,6 +58,6 @@ export function labelOf(room: Room, table: Standing, side: number) {
 }
 
 /** How far something that faces the board is turned to stand as the table does, around the y axis. */
-export const turnOf = ({ angle = 0 }: Standing) => (-angle * Math.PI) / 180;
+export const turnOf = (table: Standing) => (-angleOf(table) * Math.PI) / 180;
 
 export const numberOf = (plan: Plan, table: number) => tableNumber(plan.tables[table]!, table + 1);

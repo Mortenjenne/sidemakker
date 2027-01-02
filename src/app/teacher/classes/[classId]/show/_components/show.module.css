@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #0c0e12;
+  background: var(--stage);
   color: #fff;
 }
 
@@ -21,6 +21,7 @@
 /* The map's licence asks for this line. */
 .map {
   position: absolute;
+  pointer-events: none;
   inset-inline-end: max(var(--space-control), env(safe-area-inset-right));
   inset-block-end: max(var(--space-s), env(safe-area-inset-bottom));
   color: rgb(255 255 255 / 85%);
@@ -30,6 +31,7 @@
 }
 
 .show[data-stage="finished"] .map {
+  pointer-events: auto;
   color: var(--quiet);
   text-shadow: none;
 }

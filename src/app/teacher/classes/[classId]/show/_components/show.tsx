@@ -1,7 +1,7 @@
 "use client";
 
+import type { Room } from "../../../../../../room/room";
 import { showTexts } from "../../../../../../texts/show";
-import { leaveFullScreen } from "../_lib/full-screen";
 import { useShow } from "../_lib/use-show";
 import { FinishedPlan } from "./finished-plan";
 import styles from "./show.module.css";
@@ -12,24 +12,17 @@ type Props = {
   classId: number;
   /** The name of the class. */
   name: string;
-  isReady: boolean;
+  /** Null when the plan can't be played. */
+  room: Room | null;
   /** The address that the plan is asked for at, and the one where the teacher can change it. */
   loadFrom: string;
   planner: string;
 };
 
-/** Closes the tab. One that the browser won't let us close goes back to the planner instead. */
-function closeTab(planner: string) {
-  leaveFullScreen();
-  window.close();
-  setTimeout(() => location.assign(planner), 200);
-}
-
 /** One screen from the start picture to the finished plan. */
-export function Show({ classId, name, isReady, loadFrom, planner }: Props) {
-  const show = useShow({ classId, loadFrom, isReady });
+export function Show({ classId, name, room, loadFrom, planner }: Props) {
+  const show = useShow({ classId, loadFrom, room });
   const { stage, plan } = show;
-  const hasFilm = stage === "playing" || stage === "finished";
   return (
     <main className={styles.show} data-stage={stage}>
       <div ref={show.screen} className={styles.screen} aria-hidden />
@@ -40,11 +33,18 @@ export function Show({ classId, name, isReady, loadFrom, planner }: Props) {
           plan={plan}
           isShown={stage === "finished"}
           onAgain={show.again}
-          onClose={() => closeTab(planner)}
+          onClose={() => {
+            // A tab that was opened by hand, as from a bookmark, can't be closed. Then this is what the
+            // class sees, and not the planner with its locks.
+            show.leave();
+            window.close();
+          }}
         />
       )}
       {stage === "playing" && <WhilePlaying words={show.words} onSkip={show.skip} />}
-      {hasFilm && (
+      {/* Not a link while it plays, or a tap there would lead away from the film. */}
+      {stage === "playing" && <p className={styles.map}>{showTexts.map}</p>}
+      {stage === "finished" && (
         <a
           className={styles.map}
           href="https://www.openstreetmap.org/copyright"

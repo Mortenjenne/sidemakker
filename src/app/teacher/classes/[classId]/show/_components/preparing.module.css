@@ -1,0 +1,100 @@
+.preparing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* Heard, and not seen. */
+.heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* It hangs in the wind, and swings from the top as a parachute does. */
+.parachute {
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  overflow: visible;
+  fill: #fff;
+  transform-origin: 50% 0;
+  animation: swing 1.5s ease-in-out infinite alternate;
+}
+
+.parachute .canopy {
+  fill: var(--brand);
+}
+
+.parachute .lines {
+  fill: none;
+  stroke: rgb(255 255 255 / 75%);
+  stroke-width: 0.9;
+}
+
+/* All of them in one place, so the button is as wide as the longest from the start. */
+.words {
+  display: grid;
+  text-align: start;
+}
+
+.words span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  /* One after the other, and then from the first again. There are four of them. */
+  animation: take-turns 6.4s calc(var(--turn) * 1.6s) var(--ease-out) infinite backwards;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-13deg) translateY(1px);
+  }
+
+  to {
+    transform: rotate(13deg) translateY(-1px);
+  }
+}
+
+@keyframes take-turns {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+
+  4%,
+  22% {
+    opacity: 1;
+    transform: none;
+  }
+
+  25.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parachute {
+    animation: none;
+  }
+
+  .words span {
+    animation-name: take-turns-still;
+  }
+}
+
+@keyframes take-turns-still {
+  0%,
+  25.5%,
+  100% {
+    opacity: 0;
+  }
+
+  4%,
+  22% {
+    opacity: 1;
+  }
+}

@@ -4,7 +4,8 @@ import { expect, test } from "vitest";
 import before from "./before-the-move.json";
 import { direct } from "./camera";
 import { ENDING, endOf, jumpsOf, momentOf, type Moment } from "./jump";
-import { groups, horseshoe, rows } from "./made-up-rooms";
+import { chance, groups, horseshoe, madeUpPlan, rows } from "./made-up-rooms";
+import { landingOrder } from "./order";
 import type { Plan } from "./seats";
 
 const classOf = (count: number, plan: Plan = rows) => {
@@ -62,33 +63,45 @@ function* picturesOf<T>(end: number, at: (t: number) => T, placeOf: (one: T) => 
   }
 }
 
-test.each(Object.entries({ rows, horseshoe, groups }))(
-  "no student jumps from one place or turn to another between two pictures: %s",
-  (_, plan) => {
-    const jumps = classOf(24, plan);
-    const end = endOf(jumps);
-    for (const jump of jumps) {
-      const moments = picturesOf(
-        end,
-        (t) => momentOf(jump, t, end),
-        ({ position }) => position,
-      );
-      for (const { t, now, last, off } of moments) {
-        const where = `jumper ${jump.i} at ${t.toFixed(2)}`;
-        // Everything is slow from a little before the landing, so even a small jump would be seen.
-        const isSlow = t > jump.land - 3;
-        expect(off, where).toBeLessThan(isSlow ? 0.01 : 0.12);
-        expect(now.turn.angleTo(last.turn), where).toBeLessThan(isSlow ? 0.02 : 0.15);
-        if (now.canopy > 0 && last.canopy > 0)
-          expect(canopyTurnOf(now).angleTo(canopyTurnOf(last)), where).toBeLessThan(0.05);
-        expect(Math.abs(now.canopy - last.canopy), where).toBeLessThan(0.05);
-        const were = joints(last);
-        const most = Math.max(...joints(now).map((joint, n) => Math.abs(joint - were[n]!)));
-        expect(most, where).toBeLessThan(0.4);
-      }
-    }
-  },
+/** Also tables that are turned in any way, students who are alone at one, and a random order. */
+const made = Array.from({ length: 8 }, (_, i) => i + 1).map(
+  (seed) =>
+    [
+      `room ${seed}`,
+      jumpsOf(madeUpPlan(seed), landingOrder(madeUpPlan(seed), chance(seed))),
+    ] as const,
 );
+
+test.each([
+  ["rows", classOf(24, rows)] as const,
+  ["horseshoe", classOf(24, horseshoe)] as const,
+  ["groups", classOf(24, groups)] as const,
+  ...made,
+])("no student jumps from one place or turn to another between two pictures: %s", (_, jumps) => {
+  // With more of them than the plane is made for, some push off in the middle of a step.
+  const step = jumps.length > 24 ? 0.14 : 0.12;
+  const end = endOf(jumps);
+  for (const jump of jumps) {
+    const moments = picturesOf(
+      end,
+      (t) => momentOf(jump, t, end),
+      ({ position }) => position,
+    );
+    for (const { t, now, last, off } of moments) {
+      const where = `jumper ${jump.i} at ${t.toFixed(2)}`;
+      // Everything is slow from a little before the landing, so even a small jump would be seen.
+      const isSlow = t > jump.land - 3;
+      expect(off, where).toBeLessThan(isSlow ? 0.01 : step);
+      expect(now.turn.angleTo(last.turn), where).toBeLessThan(isSlow ? 0.02 : 0.15);
+      if (now.canopy > 0 && last.canopy > 0)
+        expect(canopyTurnOf(now).angleTo(canopyTurnOf(last)), where).toBeLessThan(0.05);
+      expect(Math.abs(now.canopy - last.canopy), where).toBeLessThan(0.05);
+      const were = joints(last);
+      const most = Math.max(...joints(now).map((joint, n) => Math.abs(joint - were[n]!)));
+      expect(most, where).toBeLessThan(0.4);
+    }
+  }
+});
 
 test.each([1, 2, 24])("the camera never cuts, with %i in the air", (count) => {
   const jumps = classOf(count);

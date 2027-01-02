@@ -3,6 +3,7 @@
 // for each seat.
 import type * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { Room } from "../../room/room";
 import type { AreaMap } from "./city/map";
 import { DETAIL, type Level } from "./detail";
 import { filesAt } from "./files";
@@ -58,65 +59,92 @@ function look(camera: THREE.PerspectiveCamera, { from, to }: View) {
   camera.updateProjectionMatrix();
 }
 
-/** Builds everything that can be seen, and tells how to draw it at any moment. */
-function setUp({ model, map }: Files, plan: Plan, choices: Required<Choices>) {
+/** The sky, the city and the school: most of the work, and the same whoever sits in the room. */
+function setUp({ model, map }: Files, { room }: Plan, choices: Required<Choices>) {
   const detail = DETAIL[choices.level];
-  let shown: [t: number, view?: View] | null = null;
-  const stage = openStage(choices.place, detail, () => shown && drawAt(...shown));
+  let redraw: (() => void) | null = null;
+  const stage = openStage(choices.place, detail, () => redraw?.());
   const { scene, camera, renderer } = stage;
-  const { dome, fill, time, mood } = buildWorld(scene, map, detail, sizeOf(plan.room), renderer);
-  const jumps = jumpsOf(plan, landingOrder(plan, choices.random));
-  const jumpers = classInTheAir(model, jumps, detail.round);
-  scene.add(buildRoom(plan), ...jumpers.objects);
+  const { dome, fill, time, mood } = buildWorld(scene, map, detail, sizeOf(room), renderer);
+  let shown: THREE.Object3D[] = [];
 
-  function drawAt(t: number, view?: View) {
-    shown = [t, view];
-    time.value = t;
-    jumpers.drawAt(t);
-    mood(direct(camera, t, jumps, jumpers.end, plan.room, choices.drawing()));
-    if (view) look(camera, view);
-    dome.position.copy(camera.position);
-    fill.position.copy(camera.position);
-    camera.getWorldDirection(fill.target.position).add(camera.position);
-    stage.draw();
-    choices.onWords(wordsAt(t, jumps));
+  /** Puts a class in the room instead of the one before. */
+  function seat(plan: Plan) {
+    const jumps = jumpsOf(plan, landingOrder(plan, choices.random));
+    const jumpers = classInTheAir(model, jumps, detail.round);
+    // Only hidden, because the graphics card forgets how to draw something when the last one is gone.
+    for (const old of shown) old.visible = false;
+    shown = [buildRoom(plan), ...jumpers.objects];
+    scene.add(...shown);
+
+    function drawAt(t: number, view?: View) {
+      redraw = () => drawAt(t, view);
+      time.value = t;
+      jumpers.drawAt(t);
+      mood(direct(camera, t, jumps, jumpers.end, plan.room, choices.drawing()));
+      if (view) look(camera, view);
+      dome.position.copy(camera.position);
+      fill.position.copy(camera.position);
+      camera.getWorldDirection(fill.target.position).add(camera.position);
+      stage.draw();
+      choices.onWords(wordsAt(t, jumps));
+    }
+    const length = jumpers.end + ENDING.over;
+    return { drawAt, length, player: playerOf(drawAt, length) };
   }
-  return { stage, drawAt, length: jumpers.end + ENDING.over };
+  return { stage, seat };
+}
+
+/** A class without names, so that everything can be made ready before anyone knows who sits where. */
+export function nobodyIn(room: Room): Plan {
+  return {
+    room,
+    tables: Array.from({ length: 12 }, (_, i) => ({
+      x: (room.width * ((i % 3) + 0.5)) / 3,
+      y: (room.depth * (Math.floor(i / 3) + 0.5)) / 4,
+      names: ["", ""] as const,
+    })),
+  };
 }
 
 export type Film = ReturnType<typeof openFilm>;
 
 export function openFilm(files: Files, plan: Plan, { level = "middle", ...choices }: Choices) {
-  const { stage, length, ...film } = setUp(files, plan, {
+  const { stage, seat } = setUp(files, plan, {
     level,
     onWords: () => {},
     drawing: () => undefined,
     random: Math.random,
     ...choices,
   });
+  let now = seat(plan);
   let isClosed = false;
-  const drawAt: typeof film.drawAt = (t, view) => {
-    if (!isClosed) film.drawAt(t, view);
-  };
-  const player = playerOf(drawAt, length);
   return {
     /** How many seconds it takes. */
-    length,
+    length: () => now.length,
     /** Draws a single moment, as the film shows it or from somewhere else. */
-    drawAt,
-    play: async (part?: Parameters<typeof player.play>[0]): Promise<Ended> =>
-      isClosed ? "stopped" : player.play(part),
-    skip: player.skip,
+    drawAt(t: number, view?: View) {
+      if (!isClosed) now.drawAt(t, view);
+    },
+    /** Another class in the same room. That is much quicker than to open a film for them. */
+    seat(next: Plan) {
+      if (isClosed) return;
+      now.player.stop();
+      now = seat(next);
+    },
+    play: async (part?: Parameters<typeof now.player.play>[0]): Promise<Ended> =>
+      isClosed ? "stopped" : now.player.play(part),
+    skip: () => now.player.skip(),
     /** Waits for the photographs, and draws a little of everything once. Then it plays smoothly. */
-    getReady: async (part?: Parameters<typeof player.getReady>[0]): Promise<Ended> =>
-      isClosed ? "stopped" : player.getReady(part, picturesAreHere().then(stage.warmUp)),
+    getReady: async (part?: Parameters<typeof now.player.getReady>[0]): Promise<Ended> =>
+      isClosed ? "stopped" : now.player.getReady(part, picturesAreHere().then(stage.warmUp)),
     /** How much was drawn in the last picture. */
     drawn: () => stage.renderer.info.render,
     /** Stops it for good, and gives the computer everything back. */
     stop() {
       if (isClosed) return;
       isClosed = true;
-      player.stop();
+      now.player.stop();
       stage.close();
     },
   };

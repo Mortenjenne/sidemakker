@@ -8,6 +8,7 @@ const TABS: { tab: Tab; name: string }[] = [
   { tab: "plan", name: teacherTexts.planTab },
   { tab: "students", name: teacherTexts.studentsTab },
   { tab: "rules", name: teacherTexts.rulesTab },
+  { tab: "shows", name: teacherTexts.showsTab },
 ];
 
 /** What there is about the class. Right above the work, because it says what that is. */

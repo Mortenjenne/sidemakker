@@ -84,6 +84,7 @@ All of this can be seen in the tryout in `tryouts/parachute`. The user judged it
 - **The camera must see over the wall behind the back row.** With rows nobody noticed, but in a horseshoe the back row landed out of sight. So it looks steeply down at the landings and at the cheer.
 - **The small names are away while the class cheers.** Seen from low behind, they hide each other and the class.
 - **The start picture is dark, with the last light at the bottom,** and has only the name of the class and "Start". On the finished plan the room gets the height of the screen, with the name of the class and the buttons beside it. On a phone they are above and below, and the whole room fits the screen.
+- **While it gets ready, a small yellow parachute swings in the button,** and the words change. It moves by CSS alone, because the page is too busy drawing the city to move anything itself.
 - **Only a button on top of the film is glass.** "Til slutningen" is dark frosted glass, like the bar under the planner on a phone. Glass needs something behind it, so "Start", "Se igen" and "Luk" are solid and easier to read from the back row. The user asked about glass on 2027-01-02, and the choice of button is Claude's.
 - **Two students land every second or two.** For 24 that is 20 seconds, and the whole jump is just under a minute.
 

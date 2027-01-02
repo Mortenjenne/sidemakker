@@ -25,7 +25,7 @@ const strokes = {
   turn: "M20 4v5h-5M19.4 9A8 8 0 1 0 20 13",
   lock: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   unlock: "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2",
-  show: "M3 5h18v11H3z M8 20h8m-4-4v4M10.5 8.2v4.6l3.8-2.3z",
+  shows: "M3 5h18v11H3z M8 20h8m-4-4v4M10.5 8.2v4.6l3.8-2.3z",
   shuffle: "M4 7h3l10 10h3m-4-4 4 4-4 4M4 17h3l3-3m4-4 3-3h3m-4-4 4 4-4 4",
 };
 

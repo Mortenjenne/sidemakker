@@ -17,10 +17,12 @@ type Part = {
   onPicture?: (milliseconds: number) => void;
 };
 
-/** How many moments are drawn before the film is played. */
+/** How many moments are drawn before the film is played for the first time. */
 const MOMENTS = 24;
 /** A slow computer begins after this many milliseconds, with fewer of them. The class is waiting. */
 const PATIENCE = 6000;
+/** Something must be wrong when the photographs take longer than this, in milliseconds. */
+const TOO_LONG = 30_000;
 
 const screen: Clock = {
   request: (next) => requestAnimationFrame(next),
@@ -81,9 +83,13 @@ export function playerOf(drawAt: (t: number) => void, length: number, clock = sc
      * and the film would stand still meanwhile. It begins when `photographs` are here, and can be
      * skipped or stopped while it waits for them. A slow computer doesn't get through all of it.
      */
-    getReady({ from = 0, until = length }: Part = {}, photographs?: Promise<unknown>) {
+    getReady(
+      { from = 0, until = length, moments = MOMENTS }: Part & { moments?: number } = {},
+      photographs?: Promise<unknown>,
+    ) {
       let i = 0;
       let isWaiting = photographs !== undefined;
+      let asked: number | null = null;
       let start: number | null = null;
       let problem: { error: unknown } | null = null;
       photographs?.then(
@@ -92,10 +98,12 @@ export function playerOf(drawAt: (t: number) => void, length: number, clock = sc
       );
       return run((now) => {
         if (problem) throw problem.error;
+        asked ??= now;
+        if (isWaiting && now - asked > TOO_LONG) throw new Error("The photographs didn't come.");
         if (isWaiting) return false;
         start ??= now;
-        const isLast = i === MOMENTS || now - start > PATIENCE;
-        drawAt(isLast ? from : from + ((until - from) * i) / (MOMENTS - 1));
+        const isLast = i === moments || now - start > PATIENCE;
+        drawAt(isLast ? from : from + ((until - from) * i) / (moments - 1));
         i++;
         return isLast;
       });

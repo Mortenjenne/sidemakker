@@ -26,7 +26,7 @@ export function WhilePlaying({ words, onSkip }: { words: Words; onSkip: () => vo
       <button className={`press ${styles.skip}`} onClick={onSkip}>
         {showTexts.skip}
       </button>
-      {words.inAir > 1 && <p className={styles.inAir}>{showTexts.inAir(words.inAir)}</p>}
+      {words.inAir > 0 && <p className={styles.inAir}>{showTexts.inAir(words.inAir)}</p>}
       <Landed words={words} />
     </div>
   );

@@ -127,11 +127,15 @@ export function jumpsOf(plan: Plan, order: readonly Landing[]): Jump[] {
   );
 }
 
-/** What happens when everyone is down, in seconds after the last one landed. */
-export const ENDING = { cheer: 0.4, drawing: 6.2, flat: 9.6, over: 9.9 };
+/**
+ * What happens when everyone is down, in seconds after the last one landed. The names are back when the
+ * room has begun to become a drawing, and lie in their places a little before it is flat.
+ */
+export const ENDING = { cheer: 0.4, drawing: 6.2, names: 7.4, laid: 9.2, flat: 9.6, over: 9.9 };
 
-/** With only one or two, everything is seen close by. */
-export const isWholeClass = (jumps: readonly Jump[]) => jumps.length > 2;
+/** When everyone sits at the same table, everything is seen close by. */
+export const isWholeClass = (jumps: readonly Jump[]) =>
+  jumps.some(({ pair }) => pair !== jumps[0]!.pair);
 
 /** When the last one has landed. */
 export const endOf = (jumps: readonly Jump[]) => Math.max(...jumps.map(({ land }) => land));

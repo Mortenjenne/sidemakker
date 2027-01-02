@@ -1,3 +1,5 @@
+import { groups, horseshoe } from "../src/shows/parachute/movement/made-up-rooms";
+import type { Plan } from "../src/shows/parachute/movement/seats";
 import postgres, { type Sql } from "postgres";
 import { databaseServer } from "../scripts/fresh-database.mjs";
 import type { Standing } from "../src/room/room";
@@ -106,25 +108,12 @@ export const crowdedClass = () =>
     ),
   );
 
+const standing = ({ tables }: Plan) =>
+  tables.map(({ x, y, angle }) => (angle ? { x, y, angle } : { x, y }));
 /** Two arms that face each other, and a back that faces the board. */
-export const horseshoeClass = () =>
-  classWithTables("Horseshoe", [
-    ...[200, 320, 440, 560].map((y) => ({ x: 100, y, angle: 90 })),
-    ...[220, 340, 460, 580].map((x) => ({ x, y: 720 })),
-    ...[200, 320, 440, 560].map((y) => ({ x: 700, y, angle: 270 })),
-  ]);
-
+export const horseshoeClass = () => classWithTables("Horseshoe", standing(horseshoe));
 /** Six groups of four students, face to face. */
-export const groupsClass = () =>
-  classWithTables(
-    "Groups",
-    [200, 600].flatMap((x) =>
-      [150, 400, 650].flatMap((y) => [
-        { x, y: y - 52.5, angle: 180 },
-        { x, y: y + 52.5 },
-      ]),
-    ),
-  );
+export const groupsClass = () => classWithTables("Groups", standing(groups));
 
 export const withClassName = (address: string, name: string): Promise<void> =>
   inDatabase(async (sql) => {

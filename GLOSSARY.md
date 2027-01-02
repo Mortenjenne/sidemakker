@@ -63,7 +63,7 @@ _Avoid_: pinned, fixed
 ## Screens
 
 **Planner**:
-The **Teacher's** page for one **Class**, with the tabs Plan, Students and Rules.
+The **Teacher's** page for one **Class**, with the tabs Plan, Students, Rules and Show.
 _Avoid_: dashboard, editor
 
 **Student Page**:
