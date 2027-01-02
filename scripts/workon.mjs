@@ -1,7 +1,7 @@
 // Starts a ticket, or goes on with it: pnpm workon 26
 // Makes its branch from the newest main and moves its card. Needs the user's own `gh` login.
 import { pathToFileURL } from "node:url";
-import { moveCard, readCards, stopIfTooMany } from "./card.mjs";
+import { addMissingCards, moveCard, readCards, stopIfTooMany } from "./card.mjs";
 import { commandsIn, runAsCommand, stop, stopOnRedNight, stopOnUnsavedWork } from "./route.mjs";
 
 /** Agreed in docs/QUALITY.md: no new ticket starts while this many wait for the user to try them. */
@@ -9,17 +9,18 @@ const MOST_WAITING = 3;
 
 const names = (cards) => cards.map(({ ticket, title }) => ticket ?? title).join(", ");
 
-/** Everything is asked before anything is changed. */
+/** Everything is asked before anything is changed, apart from giving forgotten issues a card. */
 export function workon(ticket, { git, gh, cardsNow, move, say }) {
   if (!/^[1-9]\d*$/.test(ticket ?? "")) stop("Write the ticket's number: pnpm workon 26");
   const number = Number(ticket);
   stopOnUnsavedWork(git);
+  const cards = cardsNow();
+  addMissingCards(cards, { gh, move, say });
 
   const issue = JSON.parse(gh("issue", "view", ticket, "--json", "state,title,labels"));
   if (issue.state !== "OPEN") stop(`Ticket ${ticket} is closed.`);
   if (!issue.labels.some(({ name }) => name === "red-night")) stopOnRedNight(gh);
 
-  const cards = cardsNow();
   const isStarted = cards.some((card) => card.ticket === number && card.status === "In progress");
   if (!isStarted) {
     stopIfTooMany(cards, ticket);

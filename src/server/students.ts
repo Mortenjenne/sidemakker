@@ -40,7 +40,10 @@ const isAlike = (name: string, others: Student[]) =>
     new Set([name]),
   ) !== null;
 
-/** The plan is newer than the published one now, because the students would see something else. */
+/**
+ * Only the version before this one reads the time, in case it comes back. To it, the plan is newer than
+ * the published one now.
+ */
 const planHasChanged = (sql: ISql, classId: number) => sql`
   update drafts set saved_at = clock_timestamp() where class_id = ${classId}`;
 

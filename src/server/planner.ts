@@ -4,6 +4,7 @@ import type { Room, Spot } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 import { classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
+import { isNewest } from "./student-copy";
 
 export type Student = { id: StudentId; name: string };
 export type Seats = (StudentId | null)[];
@@ -82,9 +83,12 @@ export async function loadPlanner(
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${chosen})`,
     sql<{ seats: Seats; locked: StudentId[]; code: string | null; isNewest: boolean }[]>`
-      select seats, locked, code, published_at >= saved_at as "isNewest"
-      from drafts left join published using (class_id)
-      where class_id = ${chosen}`,
+      select seats, locked, code, ${isNewest(sql)} as "isNewest"
+      from classes
+      join rooms on rooms.id = classes.room_id
+      join drafts on drafts.class_id = classes.id
+      left join published on published.class_id = classes.id
+      where classes.id = ${chosen}`,
   ]);
   if (!people || !room) return null;
 
@@ -158,7 +162,8 @@ export async function saveDraft(
     on conflict (class_id) do update set
       seats = excluded.seats, locked = excluded.locked,
       page = excluded.page, number = excluded.number,
-      -- The same plan once more, or with other locks, is not a newer plan than the one that is published.
+      -- Only the version before this one reads the time, in case it comes back. To it, the same plan
+      -- once more, or with other locks, is not a newer one.
       saved_at = case
         when drafts.seats = excluded.seats then drafts.saved_at else clock_timestamp() end
       where drafts.page <> excluded.page or drafts.number < excluded.number

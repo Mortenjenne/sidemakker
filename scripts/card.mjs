@@ -1,4 +1,5 @@
 // Moves a ticket's card on the board: pnpm card 20 "In progress". Adds the card if it is missing.
+// Without a ticket, it gives every open issue that has no card one in Backlog: pnpm card
 // Needs the user's own `gh` login, so it doesn't work in the cloud.
 import { pathToFileURL } from "node:url";
 import { commandsIn, runAsCommand, stop } from "./route.mjs";
@@ -45,9 +46,31 @@ export function moveCard(ticket, column) {
   return option.name;
 }
 
+/** Us, and the workflows that open an issue about a red night or a slow page. */
+const OUR_OWN = [OWNER, "app/github-actions"];
+
+/**
+ * Gives open issues without a card one in Backlog. GitHub's own workflows can't reach the board, and
+ * a card is easily forgotten. Anyone can open an issue, so those by others are left out.
+ */
+export function addMissingCards(cards, tools) {
+  const open = JSON.parse(
+    tools.gh("issue", "list", "--state", "open", "--limit", "1000", "--json", "number,author"),
+  );
+  const missing = open.filter(
+    ({ number, author }) =>
+      OUR_OWN.includes(author.login) && !cards.some(({ ticket }) => ticket === number),
+  );
+  for (const { number } of missing) tools.move(String(number), "Backlog");
+  if (missing.length > 0)
+    tools.say(`New on the board, in Backlog: ${missing.map(({ number }) => number).join(", ")}.`);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
   await runAsCommand(() => {
     const [ticket, column] = process.argv.slice(2);
+    if (ticket === undefined)
+      return addMissingCards(readCards(), { ...commandsIn(process.cwd()), move: moveCard });
     if (!/^\d+$/.test(ticket ?? "") || !column)
       stop('Write the ticket and the column, for example: pnpm card 20 "In progress"');
     console.log(`Ticket ${ticket} is in ${moveCard(ticket, column)}.`);

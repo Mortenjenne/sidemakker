@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { madeUpProject } from "./made-up-github.mjs";
 import { workon } from "./workon.mjs";
 
+const by = (number, login) => ({ number, author: { login } });
 const card = (ticket, status) => ({ ticket, status, title: `Ticket ${ticket}` });
 
 test("a ticket starts on its own branch from the newest main, and its card moves", (t) => {
@@ -44,7 +45,7 @@ test("a ticket may wait for one that is on main and not tried yet", (t) => {
   assert.deepEqual(moved, ["26 In progress"]);
 });
 
-test("it says why a ticket can't start, and changes nothing", (t) => {
+test("it says why a ticket can't start, and starts nothing", (t) => {
   const { tools, git, hub, moved } = madeUpProject(t);
   const normal = { ...hub };
   const reasons = [
@@ -65,6 +66,22 @@ test("it says why a ticket can't start, and changes nothing", (t) => {
   assert.throws(() => workon("26", tools), /unsaved work/);
   assert.equal(git("branch", "--show-current"), "main");
   assert.deepEqual(moved, []);
+});
+
+test("issues without a card get one, also those that GitHub opened by itself", (t) => {
+  const { tools, hub, moved } = madeUpProject(t);
+  hub.cards = [card(20, "Ready")];
+  hub.openIssues = [
+    by(20, "Mortenjenne"),
+    by(26, "Mortenjenne"),
+    by(44, "Mortenjenne"),
+    by(61, "app/github-actions"),
+    by(70, "a-stranger"),
+  ];
+  // Also when the ticket itself can't start.
+  hub.redNight = true;
+  assert.throws(() => workon("26", tools), /Fix 99 first/);
+  assert.deepEqual(moved, ["26 Backlog", "44 Backlog", "61 Backlog"]);
 });
 
 test("the ticket about a red night can start", (t) => {

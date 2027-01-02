@@ -11,7 +11,7 @@ They go before what a skill says.
 - **Ask the user before** you push a branch for research or a prototype, or make a script that sets GitHub secrets. Everyone can read a branch at once.
 - **Every ticket uses [our card](../../.github/ISSUE_TEMPLATE/ticket.md)** instead of a skill's template. It has at most three acceptance criteria. A spec, the parent of several tickets, uses the skill's own template and gets no triage label, because nobody builds it directly.
 - **Read what you publish first.** No school name, app address, server details or real names.
-- **The board shows the progress:** Backlog, Ready, In progress, Measure, Done. Move a card with `pnpm card NUMBER "Ready"`. A new issue gets its card the same way.
+- **The board shows the progress:** Backlog, Ready, In progress, Measure, Done. Move a card with `pnpm card NUMBER "Ready"`. **Every issue of ours has a card,** so give a new one its card at once, the same way. `pnpm workon` and `pnpm card` without a number put those that were forgotten, or that GitHub opened by itself, in Backlog.
 - **Agents never merge.** The user does, when the pull request is green and tried.
 - **A ticket stays open after the merge,** in Measure, until it has met its goals. So pull requests say "Part of #5", never "Closes #5". A ticket counts as built, for those that wait for it, when it is in Measure or closed.
 - **One ticket is one branch and one pull request.** `implement-spec` puts several on one branch, so use it only when the user asks for it.
@@ -28,7 +28,7 @@ They go before what a skill says.
 
 ## Commands
 
-- **Create:** `gh issue create --title "..." --body-file FILE`
+- **Create:** `gh issue create --title "..." --body-file FILE`, and then `pnpm card NUMBER "Backlog"`
 - **Read:** `gh issue view NUMBER --json number,title,body,labels,comments`
 - **List:** `gh issue list --state open --json number,title,labels`
 - **Comment:** `gh issue comment NUMBER --body-file FILE`

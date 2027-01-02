@@ -1,6 +1,7 @@
 import type { ISql, Sql } from "postgres";
 import { byStudentName, isSameClassName } from "../names/names";
 import type { TeacherId } from "./login";
+import { isNewest } from "./student-copy";
 
 export type ClassSummary = { id: number; name: string };
 
@@ -46,8 +47,11 @@ export async function loadRoster(sql: ISql, teacherId: TeacherId, classId: numbe
         from students where class_id = classes.id
       ), '[]') as students,
       (
-        select case when published_at >= saved_at then 'newest' else 'old' end
-        from published join drafts using (class_id) where class_id = classes.id
+        select case when ${isNewest(sql)} then 'newest' else 'old' end
+        from published
+        join drafts on drafts.class_id = published.class_id
+        join rooms on rooms.id = classes.room_id
+        where published.class_id = classes.id
       ) as published
     from classes where id = ${classId} and teacher_id = ${teacherId}`;
   if (!roster) return null;
