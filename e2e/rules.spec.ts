@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Locator } from "@playwright/test";
-import { expect, test, type Page } from "./test";
+import { expect, isListening, test, type Page } from "./test";
 
 const NAMES = ["Alma", "Bo", "Clara", "Dagny", "Emil", "Freja", "Gorm", "Ida"];
 
@@ -125,6 +125,7 @@ test("the rules are covered until I ask for them, also after a reload and with t
 
 test("the keyboard alone can make three rules and remove one", async ({ page }) => {
   await page.goto(`${await newClass(page)}/rules`);
+  await isListening(page);
   await button(page, "Vis reglerne").press("Enter");
   await expect(page.getByRole("heading", { name: "Regler", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");

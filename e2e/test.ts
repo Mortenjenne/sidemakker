@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { test as base } from "@playwright/test";
+import { expect, type Page, test as base } from "@playwright/test";
 
 /**
  * Every test comes from an address of its own. Otherwise the wrong codes in all of them together
@@ -14,4 +14,13 @@ export const test = base.extend({
   },
 });
 
-export { expect, type Page } from "@playwright/test";
+/**
+ * Waits until the page of a class listens. Playwright waits for a button before it clicks, but not
+ * before it presses a key, and on a slow machine that key is lost. So use this after opening a page,
+ * when the first thing to happen is a key.
+ */
+export async function isListening(page: Page): Promise<void> {
+  await expect(page.getByRole("button", { name: /^Mere om / })).toBeEnabled();
+}
+
+export { expect, type Page };

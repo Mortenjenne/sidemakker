@@ -1,5 +1,5 @@
 import { classOfItsOwn } from "./made-up";
-import { expect, test } from "./test";
+import { expect, isListening, test } from "./test";
 
 test("the keyboard can switch class and open a bookmarkable list of students", async ({
   page,
@@ -8,6 +8,7 @@ test("the keyboard can switch class and open a bookmarkable list of students", a
   const first = await classOfItsOwn("Eksempel", "Kastanje");
   const second = await classOfItsOwn("Ulige antal", "Birk");
   await page.goto(first);
+  await isListening(page);
   const classes = page.getByRole("navigation", { name: "Klasser" });
   if (hasTouch) {
     await expect(classes).toBeHidden();
@@ -30,6 +31,7 @@ test("the keyboard can switch class and open a bookmarkable list of students", a
   await expect(page).toHaveURL(second);
 
   if (!hasTouch) {
+    await isListening(page);
     const collapse = page.getByRole("button", { name: "Klasser", exact: true });
     const active = classes
       .getByRole("link", { name: "Birk" })

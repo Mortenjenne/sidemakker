@@ -88,6 +88,7 @@ Asked for by the user on 2027-01-01, and made stricter on 2027-01-02. **Never ru
 - **Find the browser journeys by what people see.** Search `e2e/` for the address of the page and the words on the button. Don't use Playwright's `--only-changed`: it doesn't know which journeys use which part of the app. In ticket 27 it skipped the journeys about publishing, though that card was what had changed.
 - **Some changes touch everything:** a migration, the login and `src/proxy.ts`, shared styles and layouts, `next.config.ts`, and a new or updated package. Run the files that try it most directly, and leave the rest to the gate.
 - **A new address or file in `src/app`** also needs `pnpm test:db every-address`, which finds addresses by looking in the folders.
+- **A journey that presses a key right after a page of a class opens** calls `isListening(page)` first, from `e2e/test.ts`. Otherwise the key is lost on a slow machine, and the test only fails now and then.
 - **The browser tests try the finished build,** so run `pnpm build` first, or they test the version before.
 - **Don't run the database tests and the browser journeys at the same time.** They share a Postgres, and the tests that measure time then fail. If one fails, run that file alone with `--workers=2` before anything else. If it fails there too, it is a real fault.
 
