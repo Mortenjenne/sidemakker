@@ -6,6 +6,10 @@ Part of #
 
 ## What someone can do now that they couldn't before
 
+## How to try it
+
+<!-- Two minutes, step by step. docs/TRY-IT.md says how to start the app. -->
+
 ## Checked
 
 ## Not checked

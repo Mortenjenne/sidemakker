@@ -1,6 +1,6 @@
 # Spec: Sidemakker, version one
 
-**Status: approved by the user on 2026-12-30.** This is the short contract for version one. The details are in [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md), [Technology](docs/TECH.md) and [Quality](docs/QUALITY.md).
+**Status: approved by the user on 2026-12-30.** This is the short contract for version one. The details are in [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md), [Technology](docs/TECH.md), [Security](docs/SECURITY.md) and [Quality](docs/QUALITY.md). The words are in the [glossary](GLOSSARY.md).
 
 ## Objective
 
