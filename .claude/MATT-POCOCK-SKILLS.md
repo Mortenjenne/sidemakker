@@ -1,9 +1,12 @@
 # Skills from Matt Pocock
 
-`implement`, `tdd` and `two-axis-review` are copied from [mattpocock/skills](https://github.com/mattpocock/skills) at commit `558baad`, under [the MIT licence](MATT-POCOCK-LICENSE.txt).
+All 27 skills that he has released are here for both agents, from [mattpocock/skills](https://github.com/mattpocock/skills) at commit `558baad`, under [the MIT licence](MATT-POCOCK-LICENSE.txt). `skills-lock.json` lists 26 of them. His unfinished skills and the ones he has put aside are left out.
 
-What we changed:
+What is different here:
 
-- `code-review` is called `two-axis-review`, because Claude Code has a skill of its own with that name.
-- `implement` can be started by Claude too, not only by the user, and never commits to main.
-- Mentions of his setup skill and `codebase-design` are gone, because we don't use them.
+- `code-review` is called `two-axis-review`, because Claude Code has a skill of its own with that name. The text is his.
+- `implement` is our own version: agents can start it too, it never commits to main, and it leaves the full test suites to the gate. It isn't in `skills-lock.json`, so an update can't overwrite it.
+
+The rest is unchanged. What we do in another way is written in `docs/agents/`, so his files can be replaced.
+
+**To update:** install the same names again with the newest commit in the address, for `claude-code` and `codex` and with `--copy`, and read what changed before you commit it.

@@ -1,18 +1,9 @@
 pnpm-lock.yaml
-.claude/skills/test-driven-development
-.claude/skills/incremental-implementation
-.claude/skills/frontend-ui-engineering
-.claude/skills/code-review-and-quality
-.claude/skills/security-and-hardening
-.claude/skills/performance-optimization
-.claude/skills/debugging-and-error-recovery
+# Skills by others; keep their files unchanged. Our own are checked.
 .claude/agents
-.claude/skills/emil-design-eng
-.claude/skills/apple-design
-.claude/skills/implement
-.claude/skills/tdd
-.claude/skills/two-axis-review
-
-# Vendored Impeccable skill bundles; keep upstream files unchanged.
-.agents/skills/impeccable
-.claude/skills/impeccable
+.claude/skills/*
+!.claude/skills/release
+!.claude/skills/ticket
+.agents/skills/*
+!.agents/skills/release
+!.agents/skills/ticket

@@ -5,9 +5,9 @@ description: Take one Sidemakker ticket from GitHub issue to merged change - pla
 
 # From ticket to merged change
 
-One ticket at a time, with one branch and one pull request. `tasks/plan.md` says which ticket is next. `docs/CLOUD.md` says how the scheduled runs in the cloud work, and what to do when the user isn't there. The issue says what to build. `SPEC.md`, `docs/` and `CLAUDE.md` say how we work.
+One ticket at a time, with one branch and one pull request. `tasks/plan.md` says which ticket is next. `docs/CLOUD.md` says how the scheduled runs in the cloud work, and what to do when the user isn't there. The issue says what to build. `AGENTS.md`, `SPEC.md` and `docs/` say how we work.
 
-The other skills named below, and the review agents, are in `.claude/`. They are by Addy Osmani. Where they disagree with this skill or `docs/`, ours wins.
+The skills named below are by Matt Pocock and Addy Osmani, and the review agents in `.claude/agents` are by Addy Osmani. Where they disagree with this skill or `docs/`, ours wins.
 
 ## Three rules for the whole route
 
@@ -27,15 +27,14 @@ The other skills named below, and the review agents, are in `.claude/`. They are
 
 - Ask: **what would make this ten times better for the person who uses it?** Think about the experience, the look, the speed and how simple the code can be.
 - Build the ideas that fit inside the ticket. Put the others in the hand-over, at most three. Never grow the ticket.
-- Where a ticket mentions the prototype's seating logic, it is in `reference/seating`. The rest of the prototype is private, so don't ask for it. Ticket 7 moves that logic into the app, then deletes the folder and its path in the `test` command.
 - Post a short plan on the issue: the approach, the files, the tests, and which ideas you took in.
 - What the ticket asks for is already approved to build, and so are the packages named in `docs/TECH.md`. Ask the user about anything else that `SPEC.md` says to ask about.
 
 ## 3. Build it
 
-- Follow `test-driven-development` and `incremental-implementation`: a failing test, the least code that passes, then tidy up.
+- Follow `tdd`: a failing test, then the least code that passes, one small slice at a time. The acceptance criteria say where to test, so you don't have to ask.
 - For screens, follow `frontend-ui-engineering` and `docs/DESIGN.md`.
-- When something breaks, follow `debugging-and-error-recovery`: find the cause before you change anything.
+- When something breaks, follow `diagnosing-bugs`: find the cause before you change anything.
 - Run `pnpm check` before every commit.
 
 ## 4. Try it
@@ -59,7 +58,7 @@ Fix everything marked Critical, High or Required, then check the fixes yourself:
 
 ## 6. Open the pull request
 
-- Use the template. Write "Part of #5", never "Closes #5".
+- Use the template, also the part about how to try it. Write "Part of #5", never "Closes #5".
 - Write what the reviewers found and what you did about it, and what nobody has checked.
 
 ## 7. Merge it
