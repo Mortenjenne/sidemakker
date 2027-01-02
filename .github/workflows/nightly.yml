@@ -37,16 +37,48 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run the tests ten times, to find any that only fail now and then
         run: for run in $(seq 10); do echo "Run $run"; pnpm test; pnpm test:db; done
-      - run: pnpm build
-      - name: Run the browser journeys ten times as well
-        run: pnpm test:e2e --repeat-each 10
       - name: Look for packages with known security holes
         if: always()
         run: pnpm audit
 
+  # Ten times over is too much for one machine, and the classes that the journeys make pile up in its
+  # database and slow it down. All parts finish, so every failure is seen.
+  journeys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    services:
+      # A new, empty database for every run. It holds only made-up data and nobody else can reach it.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 2s --health-retries 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # The list names a failure at once, also if the time runs out.
+      - name: Run a part of the browser journeys ten times
+        run: pnpm test:e2e --repeat-each 10 --reporter=list --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # Only main can open or close the issue, so a branch can try this without a word about main.
   report:
-    if: always()
-    needs: [tests]
+    if: always() && github.ref == 'refs/heads/main'
+    needs: [tests, journeys]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -57,7 +89,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      RESULT: ${{ needs.tests.result }}
+      RESULT: ${{ needs.tests.result == 'success' && needs.journeys.result == 'success' && 'success' || 'failure' }}
     steps:
       - name: Open, update or close the one issue about red nights
         run: |
