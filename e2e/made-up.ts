@@ -134,12 +134,18 @@ export function withLongNames(address: string): Promise<void> {
  * Two classes in a room that no other test uses, and how the tables stand there. The rest of the made-up
  * classes share the teacher's own room, so a table that is moved there would move in other tests too.
  */
-export function classesInOwnRoom(): Promise<{ one: string; other: string }> {
+export function classesInOwnRoom(
+  extraStudents: string[] = [],
+): Promise<{ one: string; other: string }> {
   return inDatabase(async (sql) => {
     const ids = [
       await copyClass(sql, "Eksempel", "Linde"),
       await copyClass(sql, "Eksempel", "Birk"),
     ];
+    if (extraStudents.length > 0) {
+      await sql`insert into students (class_id, name)
+        select ${ids[0]!}, name from unnest(${extraStudents}::text[]) as names(name)`;
+    }
     await sql`
       with room as (
         insert into rooms (name, width, depth, tables, teacher_id)

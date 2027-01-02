@@ -10,6 +10,11 @@ export type Spot = { x: number; y: number };
  */
 export type Standing = Spot & { angle?: number };
 
+/** Before the first addition or removal, both come from the table's position in the room. */
+export type Table = Standing & { key?: string; number?: number };
+export const tableKey = (table: Table, position: number) => table.key ?? String(position);
+export const tableNumber = (table: Table, position: number) => table.number ?? position;
+
 /** A direction in the room, one long. */
 export type Towards = readonly [x: number, y: number];
 

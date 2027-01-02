@@ -13,7 +13,7 @@ import { Publishing } from "./publishing";
 import { SaveFailed } from "./save-failed";
 import { SolveRules } from "./solve-rules";
 import { TablesDrawing } from "./tables-drawing";
-import { TablesPanel } from "./tables-panel";
+import { ReloadRoom, TableRemovalQuestion, TablesPanel } from "./tables-panel";
 import { tellProblem } from "../_lib/tell-problem";
 import { steer } from "../_lib/steer";
 import { useArranging } from "../_lib/use-arranging";
@@ -72,19 +72,21 @@ function useSeating(data: PlannerData, page: string) {
 export function Planner({ page, address, ...data }: Props) {
   const seating = useSeating(data, page);
   const { rules, standing, plan, arranging, isSeated, seatEveryone, isSolving } = seating;
-  const { mode, onUndo, onMoveTables } = useMovingTables(data.room, seating);
+  const edits = useMovingTables(data.classId, data.room, seating);
+  const { mode, onUndo, onMoveTables, isBusy } = edits;
   const { lifted, news } = arranging;
   const tables = tablesWithNames(data.students, standing.spots, plan.seats);
 
   return (
     <>
+      {standing.isStale && <ReloadRoom />}
       <main
         ref={arranging.area}
         className={styles.planner}
-        onKeyDown={(event) => mode.onKey(event) || steer(event)}
+        onKeyDown={(event) => !isBusy && (mode.onKey(event) || steer(event))}
       >
         {mode.isOn ? (
-          <TablesDrawing {...{ tables, mode, onUndo }} room={data.room} />
+          <TablesDrawing {...{ tables, mode, onUndo }} room={data.room} canMove={!isBusy} />
         ) : (
           <PlanDrawing
             {...{ tables, arranging, onUndo }}
@@ -93,13 +95,14 @@ export function Planner({ page, address, ...data }: Props) {
             rules={rules.rules}
           />
         )}
-        {mode.isOn && <TablesPanel {...{ tables, mode, standing }} />}
-        <ClassPanel {...{ data, address, seating, tables, mode, onMoveTables }} />
+        {mode.isOn && <TablesPanel {...{ tables, standing, edits }} />}
+        <ClassPanel {...{ data, address, seating, tables, mode, onMoveTables, isBusy }} />
         <p className={styles.news} aria-live="polite">
           <span key={news.count}>{news.text}</span>
         </p>
         {lifted && <Flying ref={arranging.flying} name={arranging.nameOf(lifted.student)} />}
       </main>
+      <TableRemovalQuestion edits={edits} />
       {isSolving && (
         <SolveRules
           students={data.students}
@@ -134,13 +137,14 @@ type PanelProps = Pick<Props, "address"> & {
   mode: TableMode;
   /** Null while the plan is being published. */
   onMoveTables: (() => void) | null;
+  isBusy: boolean;
 };
 
 /** Beside the drawing: how it went, and what the teacher can do. */
 function ClassPanel(props: PanelProps) {
-  const { data, address, seating, tables, mode, onMoveTables } = props;
+  const { data, address, seating, tables, mode, onMoveTables, isBusy } = props;
   const { standing, plan, arranging, waiting, isSeated, seatEveryone, mainButton } = seating;
-  const canPublish = isSeated && waiting.length === 0;
+  const canPublish = isSeated && waiting.length === 0 && !isBusy;
 
   function saveAgain() {
     // The button for this disappears now, and the keyboard needs somewhere to be.

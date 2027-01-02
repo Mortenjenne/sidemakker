@@ -2,7 +2,7 @@ import type { Sql } from "postgres";
 import { newClassCode } from "./class-code";
 import { lockClass } from "./classes";
 import type { TeacherId } from "./login";
-import { saveDraft, type NewPlan } from "./planner";
+import { saveDraftIn, type NewPlan } from "./planner";
 import { studentCopy } from "./student-copy";
 
 /**
@@ -21,7 +21,7 @@ export async function publish(
       select from students where class_id = ${plan.classId} and id <> all(array_remove(${plan.seats}::uuid[], null))
       limit 1`;
     if (leftOut) return null;
-    if (!(await saveDraft(tx, teacherId, plan))) return null;
+    if (!(await saveDraftIn(tx, teacherId, plan))) return null;
     const [row] = await tx<{ code: string }[]>`
       insert into published (class_id, code, published_at, plan)
       select classes.id, ${newClassCode()}, clock_timestamp(), ${studentCopy(tx)}

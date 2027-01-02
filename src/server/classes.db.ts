@@ -5,7 +5,7 @@ import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { createClass, deleteClass, loadClasses, loadRoster } from "./classes";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
-import { loadPlanner, saveDraft } from "./planner";
+import { loadPlanner, saveDraft, saveDraftIn } from "./planner";
 import { publish } from "./publish";
 import { loadPublishedPlan } from "./published-plan";
 import { addStudent } from "./students";
@@ -30,13 +30,13 @@ afterAll(() => sql.end());
 
 test("opening a plan takes a fixed number of queries with 2 or 30 owned classes", async () => {
   await sql`delete from classes where teacher_id = ${owner} and id > 2`;
-  expect(await queriesToOpen(2)).toBe(3);
+  expect(await queriesToOpen(2)).toBe(2);
 
   await sql`
     insert into classes (name, room_id, teacher_id)
     select 'Lavendel ' || number, (select min(id) from rooms), ${owner}
     from generate_series(3, 30) number`;
-  expect(await queriesToOpen(30)).toBe(3);
+  expect(await queriesToOpen(30)).toBe(2);
   expect(await loadClasses(sql, colleague)).toEqual([]);
 });
 
@@ -196,7 +196,7 @@ test("a plan that is being saved while the class is deleted leaves nothing behin
   const window = postgres(url, { onnotice: () => {} });
   let deleting: Promise<unknown> | undefined;
   await window.begin(async (tx) => {
-    expect(await saveDraft(tx, owner, plan)).toBe(true);
+    expect(await saveDraftIn(tx, owner, plan)).toBe(true);
     deleting = deleteClass(sql, owner, { classId, className: "Samtidigt væk" });
     await new Promise((resolve) => setTimeout(resolve, 300));
   });

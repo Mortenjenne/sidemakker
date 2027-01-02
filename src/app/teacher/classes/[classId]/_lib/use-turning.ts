@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { toast } from "sonner";
 import { isSameSpot, standsTheSame, tablesBeside } from "../../../../../room/moving";
-import type { Room, Spot, Standing } from "../../../../../room/room";
+import { tableNumber, type Room, type Spot, type Standing } from "../../../../../room/room";
 import { turnSpot } from "../../../../../room/turning";
 import { teacherTexts } from "../../../../../texts/teacher";
 import type { Tables } from "./use-tables";
@@ -17,6 +17,7 @@ export function useTurning(room: Room, tables: Tables, tell: (text: string) => v
 
   function turn(table: number) {
     const stands = tables.now()[table - 1]!;
+    const number = tableNumber(stands, table);
     const goingOn =
       turning.current?.table === table &&
       turning.current.stood.some((way) => standsTheSame(way, stands))
@@ -25,12 +26,14 @@ export function useTurning(room: Room, tables: Tables, tell: (text: string) => v
     turning.current = goingOn;
     const to = turnSpot(tables.now(), table, goingOn.from, room);
     if (!to || !tables.move(table, to)) {
-      toast.error(texts.noSpaceToTurn(table), { id: "tables" });
+      toast.error(texts.noSpaceToTurn(number), { id: "tables" });
       return;
     }
     goingOn.stood.push(to);
-    const beside = tablesBeside(tables.now(), table, to);
-    tell(texts.turned(table, !isSameSpot(to, goingOn.from), beside));
+    const beside = tablesBeside(tables.now(), table, to).map((position) =>
+      tableNumber(tables.now()[position - 1]!, position),
+    );
+    tell(texts.turned(number, !isSameSpot(to, goingOn.from), beside));
   }
 
   return { turn, forgetTurns: () => void (turning.current = null) };

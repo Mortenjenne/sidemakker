@@ -78,7 +78,7 @@ test("the names are at the tables while they are moved, and by the arrows for th
   await arrange(page);
   const five = button(page, `Bord 5, ${names.join(" og ")}`);
   await five.click();
-  await expect(page.getByText(`Bord 5 · ${names.join(" og ")}`)).toBeVisible();
+  await expect(page.getByText(names.join(" og "), { exact: true })).toBeVisible();
   // On a phone the tables are too small for names that can be read.
   const isPhone = page.viewportSize()!.width < 500;
   for (const name of names) await expect(five.getByText(name)).toBeVisible({ visible: !isPhone });

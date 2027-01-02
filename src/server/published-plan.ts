@@ -8,7 +8,7 @@ import { GuessLimit } from "./guess-limit";
 /** The whole of what a student may see: first names, tables, seats and the shape of the room. */
 export type PublishedPlan = {
   room: Room;
-  tables: (Standing & { names: [string | null, string | null] })[];
+  tables: (Standing & { number?: number; names: [string | null, string | null] })[];
 };
 
 const limit = new GuessLimit();
