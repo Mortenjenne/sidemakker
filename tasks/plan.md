@@ -45,8 +45,8 @@ The spec for 31 to 35 is [#74](https://github.com/Mortenjenne/sidemakker/issues/
 
 ## Risks
 
-| Risk                                               | What we do                                       |
-| -------------------------------------------------- | ------------------------------------------------ |
-| The show is too heavy for the classroom's computer | Ticket 20 finds out before the show is built     |
-| A room full of tables is hard to use on a phone    | Scroll sideways, and tap instead of drag         |
-| The gate gets slower as tests are added            | 5-minute limit, and slow tests move to the night |
+| Risk                                               | What we do                                        |
+| -------------------------------------------------- | ------------------------------------------------- |
+| The show is too heavy for the classroom's computer | Build the jump first. If too slow, a simpler show |
+| A room full of tables is hard to use on a phone    | Scroll sideways, and tap instead of drag          |
+| The gate gets slower as tests are added            | 5-minute limit, and slow tests move to the night  |
