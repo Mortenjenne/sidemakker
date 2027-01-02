@@ -1,8 +1,10 @@
-// Takes a finished branch through the pull request and the gate to main, and moves its card:
+// Takes a finished branch through the pull request and the gate, until it is ready for the user:
 //   pnpm deliver --reviewed COMMIT --text FILE
 //   pnpm deliver 61 63 --title "..." --reviewed COMMIT --text FILE     when the user wants two on one
 // COMMIT is the last one that was checked, by the reviewers or after their review. FILE is the text
 // of the pull request, after the template.
+// It never merges. The user tries the change and merges it on GitHub. After that, the same command
+// moves the card and removes the branch: pnpm deliver
 // If it stops, fix what it says and run it again: it goes on from there. Needs the user's own `gh`.
 import { readFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
@@ -189,27 +191,27 @@ export async function deliver({ tickets: written = [], reviewed, ...words }, too
     await waitForGate(gh, commit, sleep, say);
 
     git("fetch", "origin");
-    if (hasNewest(git, commit))
-      return finish(merge(branch, commit, tools), { branch, tickets }, tools);
+    if (hasNewest(git, commit)) {
+      // Someone may have gone on working while we waited.
+      stopIfNotReviewed();
+      return sayReady(pullRequestOf(gh, branch), commit, tools);
+    }
     say("Main has moved, so the gate has to run again.");
   }
   stop("Main keeps moving. Try again in a while.");
 }
 
-/** Gives the pull request as it is after the merge. */
-function merge(branch, commit, { gh, privateWords }) {
-  const request = pullRequestOf(gh, branch);
+/** The last look before the user gets it. Merging is the user's own decision. */
+function sayReady(request, commit, { gh, privateWords, say }) {
   checkPullRequest(request, privateWords);
+  if (request.head !== commit)
+    stop("The pull request has another commit than the one that passed.");
   // Asked again, because an old green gate doesn't know about a new red night.
   if (!request.labels.includes(RED_FIX)) stopOnRedNight(gh);
-  const { number, title, body } = request;
-  // The words are the ones just checked. GitHub could otherwise take them from the commits. It
-  // refuses if the branch has changed since, or if main has moved.
-  const words = ["--subject", `${title} (#${number})`, "--body", body];
-  gh("pr", "merge", String(number), "--squash", "--match-head-commit", commit, ...words);
-  const after = pullRequestOf(gh, branch);
-  if (!after?.isMerged) stop(`GitHub hasn't merged it yet: ${request.url}`);
-  return after;
+  say(
+    `Ready for the user to try, and to merge with "Squash and merge": ${request.url}\n` +
+      "Afterwards, run pnpm deliver again to move the card.",
+  );
 }
 
 const headOf = (git) => git("rev-parse", "HEAD");
@@ -226,15 +228,13 @@ function bringInMain(git) {
   }
 }
 
-/** After the merge. Everything here can be done twice. */
-function finish({ url, head }, { branch, tickets }, { git, move, say }) {
+/** After the user has merged it. Everything here can be done twice. */
+function finish({ url }, { branch, tickets }, { git, move, say }) {
   say(`Merged: ${url}`);
   for (const ticket of tickets) move(ticket, "Measure");
   git("fetch", "--prune", "origin");
   const email = git("log", "-1", "--format=%ae", "origin/main");
   try {
-    // Someone may have gone on working while we waited.
-    if (git("rev-parse", `refs/heads/${branch}`) !== head) stop("It has work that isn't on main.");
     git("switch", "main");
     git("merge", "--ff-only", "origin/main");
     // Its work is on main as one commit, so git can't see that it is merged. GitHub has said so.
@@ -244,7 +244,7 @@ function finish({ url, head }, { branch, tickets }, { git, move, say }) {
   }
   if (!email.endsWith("@users.noreply.github.com"))
     stop("The newest commit on main shows a private email address. Merge nothing more.");
-  say(`In Measure, for the user to try: ${tickets.join(", ")}.`);
+  say(`In Measure: ${tickets.join(", ")}.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)

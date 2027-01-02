@@ -29,9 +29,11 @@ Build only tickets that the user has started, one branch for each.
 2. Build it with the `implement` skill, test first. Run only new and affected tests: the gate runs the rest.
 3. Try the finished build yourself, in phone and computer size.
 4. Have it reviewed once by fresh agents. A risky change gets a security review too. Fix what matters and check the fixes.
-5. `pnpm deliver` takes it through the gate to main. The user then tries it.
+5. `pnpm deliver` opens the pull request and follows it until it is green and can be merged. Stop there and give the user the link.
 
-[docs/QUALITY.md](docs/QUALITY.md) says what is risky and when the user must say yes first. Small, clear changes go straight to a test and a fix. Save the interview, spec and tickets for new features and decisions that are hard to undo.
+**Agents never merge to main.** The user tries the change and merges it.
+
+[docs/QUALITY.md](docs/QUALITY.md) says what is risky, and what each reviewer looks for. Small, clear changes go straight to a test and a fix. Save the interview, spec and tickets for new features and decisions that are hard to undo.
 
 ## Rules
 
@@ -46,7 +48,7 @@ Build only tickets that the user has started, one branch for each.
 
 ## Agent skills
 
-Where a skill disagrees with this file or `docs/`, ours wins. The skills are in `.claude/skills` and `.agents/skills`, one for each agent. Change both: `scripts/skills.test.mjs` checks that they match, and lists the few exceptions. Matt Pocock's setup is done, so change `docs/agents/` by hand and keep `CLAUDE.md` as its one line. Review agents are described in `.claude/agents`. If one can't be started by name, start a fresh agent and tell it to follow the file.
+Where a skill disagrees with this file or `docs/`, ours wins. The skills are in `.claude/skills` and `.agents/skills`, one for each agent. Change both: `scripts/skills.test.mjs` checks that they match, all but `impeccable`. Matt Pocock's setup is done, so change `docs/agents/` by hand and keep `CLAUDE.md` as its one line. Review agents are described in `.claude/agents`. If one can't be started by name, start a fresh agent and tell it to follow the file.
 
 ### Issue tracker
 

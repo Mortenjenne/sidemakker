@@ -97,7 +97,7 @@ Code and docs are in English. Prettier decides the formatting, and complexity st
 
 **Ask the user first:** new packages, changes to the database's structure, login, anything that deletes data, changes to the gate, and anything on the server. What a ticket asks for is already approved to build, and so are the packages named in [Technology](docs/TECH.md).
 
-**Never:** put real names, passwords, the school's name or server details in the repository, send the teacher's rules to a student or the show, weaken a check to get a green result, or merge around the gate.
+**Never:** put real names, passwords, the school's name or server details in the repository, send the teacher's rules to a student or the show, weaken a check to get a green result, or merge to main. The user does that.
 
 ## Not in version one
 

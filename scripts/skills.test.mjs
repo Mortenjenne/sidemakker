@@ -9,14 +9,6 @@ const CODEX = ".agents/skills";
 
 /** Made for each agent by its own installer, so the two are not alike. */
 const MADE_FOR_EACH = "impeccable";
-/** Older ones that do the same as Matt Pocock's. Codex never had them. */
-const ONLY_CLAUDE = [
-  "code-review-and-quality",
-  "debugging-and-error-recovery",
-  "incremental-implementation",
-  "test-driven-development",
-];
-
 const skillsIn = (folder) => readdirSync(folder).filter((name) => name !== MADE_FOR_EACH);
 
 function filesIn(folder) {
@@ -31,8 +23,7 @@ const textOf = (...path) => readFileSync(join(...path), "utf8").replaceAll("\r\n
 
 test("both agents have the same skills", () => {
   for (const folder of [CLAUDE, CODEX]) assert.ok(readdirSync(folder).includes(MADE_FOR_EACH));
-  for (const name of ONLY_CLAUDE) assert.ok(skillsIn(CLAUDE).includes(name), `${name} is gone`);
-  const claude = skillsIn(CLAUDE).filter((name) => !ONLY_CLAUDE.includes(name));
+  const claude = skillsIn(CLAUDE);
   assert.deepEqual(skillsIn(CODEX), claude);
 });
 

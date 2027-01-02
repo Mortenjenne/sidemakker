@@ -12,7 +12,8 @@ They go before what a skill says.
 - **Every ticket uses [our card](../../.github/ISSUE_TEMPLATE/ticket.md)** instead of a skill's template. It has at most three acceptance criteria. A spec, the parent of several tickets, uses the skill's own template and gets no triage label, because nobody builds it directly.
 - **Read what you publish first.** No school name, app address, server details or real names.
 - **The board shows the progress:** Backlog, Ready, In progress, Measure, Done. Move a card with `pnpm card NUMBER "Ready"`. A new issue gets its card the same way.
-- **A ticket stays open after the merge,** in Measure, until the user has tried it. So pull requests say "Part of #5", never "Closes #5". A ticket counts as built, for those that wait for it, when it is in Measure or closed.
+- **Agents never merge.** The user does, when the pull request is green and tried.
+- **A ticket stays open after the merge,** in Measure, until it has met its goals. So pull requests say "Part of #5", never "Closes #5". A ticket counts as built, for those that wait for it, when it is in Measure or closed.
 - **One ticket is one branch and one pull request.** `implement-spec` puts several on one branch, so use it only when the user asks for it.
 - **What `triage` leaves behind:** its line about AI goes on comments to other people, and not on our own tickets. A rejected idea is explained in the closing comment, without an `.out-of-scope` folder. Changes to the glossary or the docs go on a ticket's branch, never straight to main.
 - **Pull requests use [our template](../../.github/pull_request_template.md).** From the `pr` skill, take the small picture, the before and after, and how hard the change is to undo.

@@ -27,7 +27,7 @@ Tickets 5 to 11, 21 to 29 and 45 are built. The user approved the order on 2026-
 | [35. Add and remove tables](https://github.com/Mortenjenne/sidemakker/issues/35)                                | M    | 33        |
 | [36. Go back to one of the last five plans](https://github.com/Mortenjenne/sidemakker/issues/36)                | M    | 35        |
 
-**Stop and look:** after 30 and 36. The user tries what is built before the next group starts. No new ticket starts while three merged ones are waiting to be tried.
+**Stop and look:** after 30 and 36. The user tries what is built before the next group starts. No new ticket starts while three merged ones are waiting in Measure.
 
 **What to watch:**
 
