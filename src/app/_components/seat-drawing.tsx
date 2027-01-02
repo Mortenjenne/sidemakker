@@ -21,45 +21,62 @@ const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 /** The room from above, with the names on the tables. The board is at the top. */
 export function SeatDrawing({ room, tables, seat = plainSeat, scroller }: Props) {
   const readable = readableWidth(room, tables);
-  const size = {
-    aspectRatio: `${room.width} / ${room.depth}`,
-    "--life-size": FOOTPRINT.width / room.width,
-    "--grow": tableGrowth(room, tables),
-  } as CSSProperties;
-
   return (
     <div
       className={readable === null ? "drawing-space" : "drawing-space crowded"}
       style={readable === null ? undefined : ({ "--readable": `${readable}rem` } as CSSProperties)}
     >
       <div className="sideways" ref={scroller}>
-        <div className="drawing">
-          <p className="board">{texts.plan.board}</p>
-          <div className="walls model" style={size}>
-            <div className="windows" />
-            <div className="daylight" />
-            {tables.map(({ x, y, names }, i) => (
-              <div
-                key={i}
-                className="desk"
-                role="group"
-                aria-label={texts.plan.table(i + 1)}
-                style={
-                  { "--x": percent(x, room.width), "--y": percent(y, room.depth) } as CSSProperties
-                }
-              >
-                <div className="top">{names.map((name, side) => seat(i * 2 + side, name))}</div>
-                <span className="number" aria-hidden>
-                  {i + 1}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Walls room={room} grow={tableGrowth(room, tables)}>
+          {tables.map(({ names, ...spot }, i) => (
+            <div
+              key={i}
+              className="desk"
+              role="group"
+              aria-label={texts.plan.table(i + 1)}
+              style={placeIn(room, spot)}
+            >
+              <div className="top">{names.map((name, side) => seat(i * 2 + side, name))}</div>
+              <span className="number" aria-hidden>
+                {i + 1}
+              </span>
+            </div>
+          ))}
+        </Walls>
       </div>
     </div>
   );
 }
+
+type WallsProps = {
+  room: Room;
+  /** How many times larger than life the tables are drawn. */
+  grow: number;
+  children: ReactNode;
+};
+
+/** The room without its tables. */
+export function Walls({ room, grow, children }: WallsProps) {
+  const size = {
+    aspectRatio: `${room.width} / ${room.depth}`,
+    "--life-size": FOOTPRINT.width / room.width,
+    "--grow": grow,
+  } as CSSProperties;
+  return (
+    <div className="drawing">
+      <p className="board">{texts.plan.board}</p>
+      <div className="walls model" style={size}>
+        <div className="windows" />
+        <div className="daylight" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Where a table is drawn. */
+export const placeIn = (room: Room, { x, y }: Spot) =>
+  ({ "--x": percent(x, room.width), "--y": percent(y, room.depth) }) as CSSProperties;
 
 /** A name in a size that fits the table. */
 export const NameOnTable = ({ name }: { name: string }) => (

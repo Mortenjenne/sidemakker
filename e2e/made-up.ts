@@ -74,7 +74,7 @@ export function publishedPlan(): Promise<string> {
           from jsonb_array_elements(tables) with ordinality as all_tables (spot, place)
         ))
       from rooms, (select ${sql.json(NAMES)}::jsonb as names) as made_up
-      limit 1`;
+      where rooms.id = (select room_id from classes where id = ${classId})`;
     return code;
   });
 }
@@ -90,10 +90,33 @@ export function crowdedClass(): Promise<string> {
     );
     await sql`
       with room as (
-        insert into rooms (name, width, depth, tables)
-        values ('Crowded', 800, 800, ${sql.json(tables)}) returning id
+        insert into rooms (name, width, depth, tables, teacher_id)
+        select 'Crowded', 800, 800, ${sql.json(tables)}, teacher_id
+        from classes where id = ${classId} returning id
       )
       update classes set room_id = (select id from room) where id = ${classId}`;
     return `/teacher/classes/${classId}`;
+  });
+}
+
+/**
+ * Two classes in a room that no other test uses, and how the tables stand there. The rest of the made-up
+ * classes share the teacher's own room, so a table that is moved there would move in other tests too.
+ */
+export function classesInOwnRoom(): Promise<{ one: string; other: string }> {
+  return inDatabase(async (sql) => {
+    const ids = [
+      await copyClass(sql, "Eksempel", "Linde"),
+      await copyClass(sql, "Eksempel", "Birk"),
+    ];
+    await sql`
+      with room as (
+        insert into rooms (name, width, depth, tables, teacher_id)
+        select rooms.name, width, depth, tables, rooms.teacher_id
+        from rooms join classes on room_id = rooms.id where classes.id = ${ids[0]!} returning id
+      )
+      update classes set room_id = (select id from room) where id = any(${ids}::int[])`;
+    const [one, other] = ids.map((id) => `/teacher/classes/${id}`) as [string, string];
+    return { one, other };
   });
 }

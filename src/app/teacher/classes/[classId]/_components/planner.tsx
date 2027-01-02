@@ -3,18 +3,25 @@
 import { useRef, useState, type Ref } from "react";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { DeskIcon } from "../../../_components/desk-icon";
 import { Notifications } from "../../../_components/notifications";
 import { ActionBar } from "./action-bar";
 import { Answer } from "./answer";
 import { PlanDrawing, type TableWithNames } from "./plan-drawing";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
+import { SaveFailed } from "./save-failed";
 import { SolveRules } from "./solve-rules";
+import { TablesDrawing } from "./tables-drawing";
+import { TablesPanel } from "./tables-panel";
 import { tellProblem } from "../_lib/tell-problem";
 import { steer } from "../_lib/steer";
 import { useArranging } from "../_lib/use-arranging";
 import { usePlan } from "../_lib/use-plan";
 import { useRules } from "../_lib/use-rules";
+import { useMovingTables } from "../_lib/use-moving-tables";
+import type { TableMode } from "../_lib/use-table-mode";
+import { useTables } from "../_lib/use-tables";
 import { WaitingList } from "./waiting-list";
 
 /** `page` is a name for this opening of the page, so the server can put its saves in order. */
@@ -30,7 +37,8 @@ const ABOVE_THE_BUTTON = "calc(var(--target-large) + var(--space-l) + env(safe-a
 /** The plan, and the rules that everyone is seated by. */
 function useSeating(data: PlannerData, page: string) {
   const rules = useRules(data.classId, data.students, data.rules);
-  const plan = usePlan({ ...data, rules: rules.rules }, page);
+  const standing = useTables(data);
+  const plan = usePlan({ ...data, rules: rules.rules }, page, standing);
   const arranging = useArranging(plan, data.students);
   const [isSolving, setSolving] = useState(false);
   const mainButton = useRef<HTMLButtonElement>(null);
@@ -49,6 +57,7 @@ function useSeating(data: PlannerData, page: string) {
   }
   return {
     rules,
+    standing,
     plan,
     arranging,
     waiting,
@@ -62,21 +71,30 @@ function useSeating(data: PlannerData, page: string) {
 
 export function Planner({ page, address, ...data }: Props) {
   const seating = useSeating(data, page);
-  const { rules, plan, arranging, isSeated, seatEveryone, isSolving, stopSolving } = seating;
+  const { rules, standing, plan, arranging, isSeated, seatEveryone, isSolving } = seating;
+  const { mode, onUndo, onMoveTables } = useMovingTables(data.room, seating);
   const { lifted, news } = arranging;
-  const tables = tablesWithNames(data, plan.seats);
+  const tables = tablesWithNames(data.students, standing.spots, plan.seats);
 
   return (
     <>
-      <main ref={arranging.area} className={styles.planner} onKeyDown={steer}>
-        <PlanDrawing
-          {...{ tables, arranging }}
-          room={data.room}
-          seats={plan.seats}
-          rules={rules.rules}
-          canUndo={plan.canUndo}
-        />
-        <ClassPanel data={data} address={address} seating={seating} tables={tables} />
+      <main
+        ref={arranging.area}
+        className={styles.planner}
+        onKeyDown={(event) => mode.onKey(event) || steer(event)}
+      >
+        {mode.isOn ? (
+          <TablesDrawing {...{ tables, mode, onUndo }} room={data.room} />
+        ) : (
+          <PlanDrawing
+            {...{ tables, arranging, onUndo }}
+            room={data.room}
+            seats={plan.seats}
+            rules={rules.rules}
+          />
+        )}
+        {mode.isOn && <TablesPanel {...{ tables, mode, standing }} />}
+        <ClassPanel {...{ data, address, seating, tables, mode, onMoveTables }} />
         <p className={styles.news} aria-live="polite">
           <span key={news.count}>{news.text}</span>
         </p>
@@ -90,7 +108,7 @@ export function Planner({ page, address, ...data }: Props) {
           onUnlock={() => plan.change({ type: "unlock everyone" })}
           seat={isSeated ? teacherTexts.again : teacherTexts.seat}
           onSeat={seatEveryone}
-          onClose={stopSolving}
+          onClose={seating.stopSolving}
         />
       )}
       <Notifications visibleToasts={1} mobileOffset={{ bottom: ABOVE_THE_BUTTON }} />
@@ -113,11 +131,15 @@ type PanelProps = Pick<Props, "address"> & {
   data: PlannerData;
   seating: ReturnType<typeof useSeating>;
   tables: TableWithNames[];
+  mode: TableMode;
+  /** Null while the plan is being published. */
+  onMoveTables: (() => void) | null;
 };
 
 /** Beside the drawing: how it went, and what the teacher can do. */
-function ClassPanel({ data, address, seating, tables }: PanelProps) {
-  const { plan, arranging, waiting, isSeated, seatEveryone, mainButton } = seating;
+function ClassPanel(props: PanelProps) {
+  const { data, address, seating, tables, mode, onMoveTables } = props;
+  const { standing, plan, arranging, waiting, isSeated, seatEveryone, mainButton } = seating;
   const canPublish = isSeated && waiting.length === 0;
 
   function saveAgain() {
@@ -127,7 +149,8 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
   }
 
   return (
-    <div className={styles.class}>
+    <div className={styles.class} hidden={mode.isOn}>
+      <MoveTables ref={mode.opener} onOpen={onMoveTables} />
       <Answer
         presses={plan.presses}
         saving={plan.saving}
@@ -136,6 +159,12 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         tables={tables}
         onSaveAgain={saveAgain}
       />
+      {!mode.isOn && standing.saving === "failed" && (
+        <SaveFailed
+          text={teacherTexts.tables.failed}
+          onSaveAgain={() => void standing.saveWaiting()}
+        />
+      )}
       <p className={styles.hint}>{teacherTexts.moving.how}</p>
       {waiting.length > 0 && <WaitingList students={waiting} arranging={arranging} />}
       <Publishing
@@ -143,6 +172,7 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
         address={address}
         canPublish={canPublish}
         seats={plan.seats}
+        tables={standing.spots}
         publishPlan={plan.publishPlan}
         published={data.published}
       />
@@ -158,8 +188,24 @@ function ClassPanel({ data, address, seating, tables }: PanelProps) {
   );
 }
 
+/** To where the tables are moved. On a phone it is right below the room. */
+function MoveTables({ ref, onOpen }: { ref: Ref<HTMLButtonElement>; onOpen: (() => void) | null }) {
+  return (
+    <button
+      ref={ref}
+      className={`press workspace-action secondary ${styles.moveTables}`}
+      aria-disabled={onOpen === null}
+      onClick={() => onOpen?.()}
+    >
+      <DeskIcon name="tables" />
+      {teacherTexts.tables.open}
+    </button>
+  );
+}
+
 function tablesWithNames(
-  { students, tables }: PlannerData,
+  students: PlannerData["students"],
+  tables: PlannerData["tables"],
   seats: PlannerData["seats"],
 ): TableWithNames[] {
   const names = new Map(students.map(({ id, name }) => [id, name]));

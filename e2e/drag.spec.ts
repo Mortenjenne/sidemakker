@@ -1,29 +1,19 @@
 import type { Locator } from "@playwright/test";
 import { crowdedClass } from "./made-up";
-import { again, button, middle, open, plan, saved, seat, settled, swapped, waiting } from "./seats";
+import {
+  again,
+  button,
+  fingers,
+  middle,
+  open,
+  plan,
+  saved,
+  seat,
+  settled,
+  swapped,
+  waiting,
+} from "./seats";
 import { expect, test, type Page } from "./test";
-
-/** Fingers as the browser meets them, because Playwright can only tap. */
-async function fingers(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  const send = (type: string, ...points: { x: number; y: number }[]) =>
-    session.send("Input.dispatchTouchEvent", {
-      type: type as "touchStart",
-      touchPoints: points.map((point, id) => ({ ...point, id })),
-    });
-  return {
-    down: (...at: { x: number; y: number }[]) => send("touchStart", ...at),
-    move: async (from: { x: number; y: number }, to: { x: number; y: number }) => {
-      for (let i = 1; i <= 8; i++) {
-        const part = i / 8;
-        const at = { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
-        await send("touchMove", at);
-      }
-    },
-    up: () => send("touchEnd"),
-    interrupt: () => send("touchCancel"),
-  };
-}
 
 const inTheAir = (page: Page) => page.locator('[popover="manual"]');
 

@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import type { StudentId } from "../../../../../seating/pairs";
 import { teacherTexts } from "../../../../../texts/teacher";
+import { useEscape } from "./use-escape";
 
 const texts = teacherTexts.moving;
 
@@ -33,14 +34,7 @@ export function useChosen(nameOf: (student: StudentId) => string) {
     setChosen(null);
   }
 
-  const isOn = chosen !== null;
-  const onEscape = useEffectEvent(cancel);
-  useEffect(() => {
-    if (!isOn) return;
-    const listen = ({ key }: KeyboardEvent) => void (key === "Escape" && onEscape());
-    window.addEventListener("keydown", listen);
-    return () => window.removeEventListener("keydown", listen);
-  }, [isOn]);
+  useEscape(chosen !== null, cancel);
 
   return { chosen, choose, cancel, forget, news, tell };
 }

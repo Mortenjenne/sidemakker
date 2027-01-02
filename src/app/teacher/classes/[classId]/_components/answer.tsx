@@ -1,6 +1,7 @@
 import { teacherTexts } from "../../../../../texts/teacher";
 import styles from "./answer.module.css";
 import type { Saving } from "../_lib/use-saving";
+import { SaveFailed } from "./save-failed";
 
 type Table = { names: readonly [string | null, string | null] };
 
@@ -30,14 +31,7 @@ export function Answer(props: Props) {
           </span>
         )}
       </p>
-      {saving === "failed" && (
-        <div className={styles.failed} role="alert">
-          <p>{teacherTexts.failed}</p>
-          <button className="press small" onClick={onSaveAgain}>
-            {teacherTexts.retry}
-          </button>
-        </div>
-      )}
+      {saving === "failed" && <SaveFailed text={teacherTexts.failed} onSaveAgain={onSaveAgain} />}
     </div>
   );
 }

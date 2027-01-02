@@ -63,7 +63,8 @@ export type NewClass = { name: string; students: string[] };
 /**
  * Makes the class with everyone in it, or nothing at all, and gives its number. "taken" if the teacher
  * has a class with that name. That is also the answer when they try again after a first try that
- * worked without them being told.
+ * worked without them being told. The database puts the class in the teacher's own room instead of
+ * the standard one, and makes that room with their first class: see 008-rooms.sql.
  */
 export function createClass(
   sql: Sql,
@@ -75,7 +76,7 @@ export function createClass(
     await one`select from teacher where id = ${teacherId} for no key update`;
     const [made] = await one<{ id: number }[]>`
       insert into classes (name, room_id, teacher_id)
-      select ${name}, (select min(id) from rooms), ${teacherId}::int
+      select ${name}, (select min(id) from rooms where teacher_id is null), ${teacherId}::int
       where not exists (
         select from classes where teacher_id = ${teacherId} and lower(name) = lower(${name})
       )

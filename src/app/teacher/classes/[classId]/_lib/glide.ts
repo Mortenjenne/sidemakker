@@ -15,14 +15,15 @@ export const BY_HAND = { duration: 260, delay: 0 };
 const names = () => [...document.querySelectorAll<HTMLElement>(".name b, [data-glides]")];
 
 /**
- * Lets every name glide from where it is on the screen right now to where it belongs after the
- * change. "Right now" is also the middle of another glide, so pressing again never makes a jump.
+ * Lets every name, or the `things` given, glide from where it is on the screen right now to where it
+ * belongs after the change. "Right now" is also the middle of another glide, so pressing again never
+ * makes a jump.
  */
-export function glide(change: () => void, pace = EVERYONE) {
-  const before = new Map(names().map((name) => [name.textContent, name.getBoundingClientRect()]));
+export function glide(change: () => void, pace = EVERYONE, things = names) {
+  const before = new Map(things().map((name) => [name.textContent, name.getBoundingClientRect()]));
   flushSync(change);
 
-  const moved = names();
+  const moved = things();
   for (const name of moved) for (const movement of name.getAnimations()) movement.cancel();
   // Everything is measured before anything moves, so the browser only has to work it out once.
   const after = moved.map((name) => name.getBoundingClientRect());
@@ -33,6 +34,15 @@ export function glide(change: () => void, pace = EVERYONE) {
     if (!from || isSamePlace(from, to)) return;
     move(name, from, to, { ...pace, delay: pace.delay * Math.sqrt(i) }, calm);
   });
+}
+
+const tables = () => [...document.querySelectorAll<HTMLElement>("[data-table]")];
+
+/** The same for the tables, each known by the number on it. */
+export function glideTables(change: () => void) {
+  // An arrow that is held down would make the table blink with every step.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) flushSync(change);
+  else glide(change, BY_HAND, tables);
 }
 
 const isSamePlace = (one: DOMRect, other: DOMRect) =>

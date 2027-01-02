@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { StudentId } from "../../../../../seating/pairs";
-import { watchDrags } from "./dragging";
+import { seatAt, watchDrags } from "./dragging";
 
 /** A student who is on their way through the air, and the seat they get if they are dropped now. */
 export type Lifted = { student: StudentId; over: number | null };
@@ -33,7 +33,8 @@ export function useDrag(area: RefObject<HTMLElement | null>, work: Work) {
   });
 
   useEffect(() => {
-    const drags = watchDrags(area.current!, {
+    const drags = watchDrags(area.current!, "student", {
+      overAt: seatAt,
       onLift,
       onDrop,
       onTap,

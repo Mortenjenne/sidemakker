@@ -46,6 +46,7 @@ Where things go:
 - **The student page is one query.** Publishing stores the finished plan as one row, found by its class code.
 - **The planner opens with at most three queries,** sent at the same time.
 - **The number of queries is fixed.** It may not grow with the number of students, tables or classes.
+- **Each teacher has a room, and the database sees to it.** A trigger on `classes` puts a class in its owner's room, and makes that room with their first class, as a copy of the standard room, which belongs to nobody. It is done there because a class gets its owner in three ways: when it is made, when the first account takes over the made-up classes, and by the version before, which puts every class in the standard room. A link between the tables makes it impossible for a class to be in another teacher's room.
 - **Work is done when the teacher saves or publishes,** not when someone looks.
 - **Every column we search by has an index,** including links between tables. A test checks it. The times of devices and wrong codes are the exception, because there are only ever a few.
 - **Only the needed columns are read.**
@@ -62,6 +63,7 @@ Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) unde
 - **A plan is one row per class, saved in one statement,** which refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
 - **The server checks the rules too,** because the page can be older than a rule. It only checks what chance made, since the teacher may break a rule by hand. So the page sends the last randomized plan along with the seats, until the server has said yes to it. The plan that is already saved may break a newer rule, and can be saved and published as it is.
 - **Locks are saved with the plan,** in a column of their own in `drafts`. A lock only counts for someone who has a seat in the plan. Locking alone doesn't make the plan a newer one.
+- **Tables are moved one at a time,** and not saved as a whole room, or two windows would undo each other's moves. The page and the server use the same logic, `src/room/moving.ts`. The server locks the room, checks that the spot is free, and answers with how all the tables stand, so the page can correct itself. Publishing waits until every move is saved.
 - **Changes to the students or rules of a class wait for each other,** so two windows can't give a student two partners.
 - **Students have a random id,** so a name can be corrected without losing the plan, and saving a plan sends no names.
 - **If the answer to a removal is lost, there is no undo.** That is the price of deleting the student at once.
@@ -97,7 +99,7 @@ The login page still missed the goal in one round. The health check wasn't chang
 ## Good to know
 
 - **On a phone, a table in true size is too small for a name.** The positions are true, but there the tables are drawn larger, as far as the space between them allows. On a computer they have their true size. Where that isn't enough, the room is drawn wider than the phone and scrolls sideways, so a table is about 80 pixels wide or more (`src/app/_lib/readable-width.ts`). It is CSS alone, because the student page has no JavaScript.
-- **Dragging is our own code,** in `_lib/dragging.ts`, without React. Tapping, dragging and the keyboard all end in the same change in `plan.ts`.
+- **Dragging is our own code,** in `_lib/dragging.ts`, without React, for names and for tables. Tapping, dragging and the keyboard all end in the same change: in `plan.ts` for a student, and in `use-tables.ts` for a table.
 - **Names glide with the browser's own animations,** from where they are on the screen, so pressing again midway makes no jump. View transitions can't be redirected midway.
 - **The app is built once,** by the gate, and copied into the container as it is. Next.js copies `.env` into its finished folder, so `scripts/pack.mjs` removes it again.
 

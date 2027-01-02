@@ -1,0 +1,25 @@
+const list = new Intl.ListFormat("da-DK");
+
+/** Moving the tables. Only for the teacher's page, as the rest of their texts. */
+export const daTables = {
+  open: "Ret bordene",
+  done: "Færdig",
+  forAll: "Gælder alle dine klasser i rummet.",
+  how: "Træk et bord, eller tryk på det og flyt det med pilene. Tæt på et andet bord klikker det på plads. Hver rude er 1\u00a0m.",
+  steer: "Brug piletasterne til at gå mellem bordene. Når et bord er valgt, flytter de bordet.",
+  choose: "Vælg et bord",
+  names: (names: readonly string[]) => list.format(names),
+  arrows: { left: "Til venstre", up: "Mod tavlen", down: "Væk fra tavlen", right: "Til højre" },
+  chosen: (table: number) => `Bord ${table} er valgt.`,
+  cancelled: "Intet bord er valgt.",
+  /** `beside` are the tables that it stands together with now. */
+  moved: (table: number, beside: readonly number[]) =>
+    beside.length === 0
+      ? `Bord ${table} er flyttet.`
+      : `Bord ${table} er flyttet. Det står sammen med bord ${list.format(beside.map(String))}.`,
+  blocked: (table: number) => `Bord ${table} kan ikke komme længere.`,
+  changed: "Bordene er flyttet i et andet vindue. Nu ser du, hvordan de står.",
+  failed:
+    "Bordene blev ikke gemt. De står sådan her, til du lukker siden. " +
+    "Er klassen slettet, eller er du logget ud, så genindlæs siden.",
+};
