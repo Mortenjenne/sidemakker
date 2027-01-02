@@ -106,10 +106,11 @@ button {
   place-items: center;
   min-height: var(--target-large);
   padding: 12px 26px;
-  /* Seen only when the computer uses its own few colours. */
+  /* Seen only when the computer uses its own few colours, or is asked for more contrast. */
   border: 1px solid transparent;
-  border-radius: var(--corner);
+  border-radius: var(--corner-button);
   background: var(--ink);
+  box-shadow: var(--button-light);
   color: var(--wall);
   font: inherit;
   font-weight: 600;
@@ -125,32 +126,43 @@ button {
   flex: none;
   min-height: var(--target-size);
   padding: var(--space-s) var(--space-m);
-  border-radius: var(--corner-small);
 }
 .press.workspace-action {
   min-height: var(--target-size);
-  padding: var(--space-s) var(--space-control);
-  border-radius: var(--corner-control);
+  padding: var(--space-s) var(--space-button);
   font-size: var(--text-note);
   line-height: 1.2;
   white-space: normal;
+  /* A long name inside is broken, instead of making the page wider. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .press.workspace-action.secondary {
-  border-color: var(--line-control);
-  background: transparent;
+  background: var(--button-quiet);
+  box-shadow: none;
   color: var(--ink);
 }
-.press.workspace-action.secondary:is(:hover, :active) {
-  background: var(--surface-hover);
+.press.workspace-action.secondary:active {
+  background: var(--button-quiet-down);
+}
+@media (prefers-contrast: more) {
+  .press.workspace-action.secondary {
+    border-color: var(--ink);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .press:hover {
     background-color: var(--button-over);
   }
+  .press.workspace-action.secondary:hover:not(:active) {
+    background: var(--button-quiet-over);
+  }
 }
 .press:active {
   transform: scale(0.97);
   background-color: var(--button-down);
+  /* Down at once, and a little softer on the way up. */
+  transition-duration: var(--motion-press);
 }
 @media (prefers-reduced-motion: reduce) {
   .press:active {

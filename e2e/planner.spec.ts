@@ -109,7 +109,7 @@ test("with an odd number, exactly one sits alone and is named", async ({ page })
 test("too many students: says how many are missing a seat", async ({ page }) => {
   await page.goto(await classOfItsOwn("For mange"));
   await button(page).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+  await expect(page.locator('[data-sonner-toast]:not([data-removed="true"])')).toContainText(
     "3 elever mangler en plads. Der er 24 pladser til 27 elever",
   );
   await expect(seated(page)).toHaveCount(0);
@@ -118,7 +118,9 @@ test("too many students: says how many are missing a seat", async ({ page }) => 
 test("rules that can't all be followed: says so and shows no plan", async ({ page }) => {
   await page.goto(await classOfItsOwn("Umulige regler"));
   await button(page).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("ikke alle følges");
+  await expect(page.locator('[data-sonner-toast]:not([data-removed="true"])')).toContainText(
+    "ikke alle følges",
+  );
   await expect(seated(page)).toHaveCount(0);
 });
 

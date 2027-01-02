@@ -1,17 +1,18 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { type Pair, PairSet, type Rules, type StudentId } from "../../../../../../seating/pairs";
-import type { Student } from "../../../../../../server/planner";
-import type { Rule, RuleRefusal } from "../../../../../../server/rules";
-import { teacherTexts } from "../../../../../../texts/teacher";
-import { ADD_RULE, REMOVE_RULE } from "../../../../_lib/addresses";
-import { askServer } from "../../../../_lib/ask-server";
+import { type Pair, PairSet, type Rules, type StudentId } from "../../../../../seating/pairs";
+import type { Student } from "../../../../../server/planner";
+import type { Rule, RuleRefusal } from "../../../../../server/rules";
+import { teacherTexts } from "../../../../../texts/teacher";
+import { ADD_RULE, REMOVE_RULE } from "../../../_lib/addresses";
+import { askServer } from "../../../_lib/ask-server";
 import { whyNot } from "./why-not";
 
 const texts = teacherTexts.rules;
 
 /** Each message takes the place of the one before, or they would cover the list on a phone. */
 const ONE_MESSAGE = { id: "rule" };
+export const tellInCorner = (problem: string): void => void toast.error(problem, ONE_MESSAGE);
 
 /** The rules for a class, and what the teacher can do with them. Each change is saved at once. */
 export function useRules(classId: number, students: Student[], atFirst: Rules) {
@@ -36,15 +37,15 @@ export function useRules(classId: number, students: Student[], atFirst: Rules) {
     return null;
   }
 
-  /** True when the rule is gone. */
-  async function remove(rule: Rule): Promise<boolean> {
+  /** True when the rule is gone. `tell` is told what went wrong. */
+  async function remove(rule: Rule, tell = tellInCorner): Promise<boolean> {
     // A second press while the first is on its way.
     if (leaving.current.has(rule.pair)) return false;
     leaving.current.add(rule.pair);
     const answer = await askServer<true>(REMOVE_RULE, { classId, ...rule });
     leaving.current.delete(rule.pair);
     if (answer !== true) {
-      toast.error(answer === null ? texts.changed : texts.noAnswer, ONE_MESSAGE);
+      tell(answer === null ? texts.changed : texts.noAnswer);
       return false;
     }
     const gone = new PairSet([rule.pair]);

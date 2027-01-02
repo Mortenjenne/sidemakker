@@ -1,13 +1,13 @@
-import { byStudentName } from "../../../../../../names/names";
+import { byStudentName } from "../../../../../names/names";
 import {
   oppositeOf,
   type Pair,
   ruleProblem,
   type Rules,
   type StudentId,
-} from "../../../../../../seating/pairs";
-import type { Rule } from "../../../../../../server/rules";
-import { teacherTexts } from "../../../../../../texts/teacher";
+} from "../../../../../seating/pairs";
+import type { Rule } from "../../../../../server/rules";
+import { teacherTexts } from "../../../../../texts/teacher";
 
 const texts = teacherTexts.rules;
 

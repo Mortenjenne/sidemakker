@@ -66,7 +66,7 @@ Decided on 2026-12-31:
 Recommended by Claude, and approved with the plan the same day:
 
 - **Pressing a class opens its seating plan.** Inside a class there are three tabs: Plan, Students and Rules. The plan belongs to a class, so it is a tab there and not a place of its own in the sidebar.
-- **Rules are on a tab of their own,** so they are never on the screen together with the plan when the class can see it.
+- **Rules are on a tab of their own,** so they are never on the screen together with the plan by accident. Only the box that explains why they can't be followed shows some of them over the plan, and only after the teacher has pressed "Vis reglerne".
 - **On a phone** the sidebar is closed and opens over the page.
 
 ### Making a class
@@ -119,6 +119,25 @@ Chosen by Claude while building, for the user to judge:
 - **A window that was open before the rule can't save a new plan that breaks it.** It asks the teacher to reload the page.
 - **A new rule doesn't make the published plan an old one,** because the students would see the same.
 - **Removing a rule has no undo.** It is quick to make again.
+
+### Rules that get in each other's way
+
+Decided in ticket 30:
+
+- **The app shows a small group of rules that can't be followed together,** on the plan and under Regler. Every rule in it is needed for the problem, so removing any one of them solves that group. If there is another group, it is shown next.
+- **The explanation says how many may sit alone,** because that is always part of the reason: nobody in a class with an even number, and one in a class with an odd number.
+- **The plan names nobody.** It only says that the rules can't all be followed.
+
+Asked for by the user on 2027-01-02:
+
+- **Why nobody was moved is a short message in the corner,** not red text on the page. "Se hvorfor" opens a box where the teacher sees the rules and can remove one without leaving the plan.
+
+Chosen by Claude while building, for the user to judge:
+
+- **The explanation is there as soon as a rule is one too many,** not only when the teacher has tried to seat the class.
+- **The app looks for a group about few students,** because that is easier to understand. The rules of the same student stand together, those of the student with the most rules first.
+- **The box is covered too, until the teacher presses "Vis reglerne",** because the class may be watching. It is covered again every time it opens.
+- **When nothing is in the way any more, the box has the button that gives everyone a seat.**
 
 ### Deleting a class
 

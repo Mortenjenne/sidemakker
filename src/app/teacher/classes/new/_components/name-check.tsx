@@ -3,6 +3,8 @@ import type { Question } from "../../../../../names/names";
 import { teacherTexts } from "../../../../../texts/teacher";
 import styles from "./new-class.module.css";
 
+const CHOICE = "press workspace-action secondary";
+
 const texts = teacherTexts.newClass;
 
 type Props = {
@@ -24,7 +26,7 @@ export function NameCheck({ ref, questions, onUse, onKeep, onCorrect }: Props) {
       <div className={styles.checkTitle}>
         <h2 id="look">{texts.look(questions.length)}</h2>
         {withSuggestion.length > 1 && (
-          <button type="button" className={styles.choice} onClick={() => onUse(withSuggestion)}>
+          <button type="button" className={CHOICE} onClick={() => onUse(withSuggestion)}>
             {texts.useAll}
           </button>
         )}
@@ -36,23 +38,15 @@ export function NameCheck({ ref, questions, onUse, onKeep, onCorrect }: Props) {
               <strong>{question.name}</strong> {whatIsWrong[question.kind]}
             </p>
             {question.suggestion === undefined ? (
-              <button
-                type="button"
-                className={styles.choice}
-                onClick={() => onCorrect(question.place)}
-              >
+              <button type="button" className={CHOICE} onClick={() => onCorrect(question.place)}>
                 {texts.correct(question.name)}
               </button>
             ) : (
               <>
-                <button type="button" className={styles.choice} onClick={() => onUse([question])}>
+                <button type="button" className={CHOICE} onClick={() => onUse([question])}>
                   {texts.use(question.suggestion)}
                 </button>
-                <button
-                  type="button"
-                  className={styles.choice}
-                  onClick={() => onKeep(question.name)}
-                >
+                <button type="button" className={CHOICE} onClick={() => onKeep(question.name)}>
                   {texts.keep(question.name)}
                 </button>
               </>
@@ -75,10 +69,10 @@ export function ColumnCheck(props: {
       <h2 id="columns">{texts.columns}</h2>
       <p>{texts.columnsHelp}</p>
       <div className={styles.checkTitle}>
-        <button type="button" className={styles.choice} onClick={props.onJoin}>
+        <button type="button" className={CHOICE} onClick={props.onJoin}>
           {texts.joinColumns}
         </button>
-        <button type="button" className={styles.choice} onClick={props.onKeep}>
+        <button type="button" className={CHOICE} onClick={props.onKeep}>
           {texts.keepColumns}
         </button>
       </div>

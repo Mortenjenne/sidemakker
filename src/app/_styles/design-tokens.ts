@@ -22,6 +22,16 @@ export const designTokens = /* CSS */ `
   --table-edge: #cfd3d7;
   --button-over: #35414a;
   --button-down: #474a53;
+  --button-quiet: #e9edf0;
+  --button-quiet-over: #dfe5e9;
+  --button-quiet-down: #d3dade;
+  /* A fine edge of light from above, and a soft shadow on the page. */
+  --button-light: inset 0 1px 0 rgb(255 255 255 / 16%), 0 1px 2px rgb(20 28 40 / 20%);
+  --well: #11653a;
+  --well-paper: #ecf9f0;
+  --well-line: #bfe5cc;
+  --wrong-paper: #fff0f0;
+  --wrong-line: #f6c9cb;
   --navigation: #274c78;
   --navigation-selected: #dee8f1;
   --surface-hover: #e8edf0;
@@ -41,15 +51,19 @@ export const designTokens = /* CSS */ `
   --space-s: 8px;
   --space-control: 12px;
   --space-m: 16px;
+  --space-button: 18px;
   --space-l: 24px;
   --space-xl: 32px;
   --corner-control: 6px;
+  /* Half of the largest button, so the ends are round, also when the text needs two lines. */
+  --corner-button: 26px;
   --corner-small: 11px;
   --corner: 14px;
   --corner-large: 20px;
   --target-size: 44px;
   --target-large: 52px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-press: 100ms;
   --motion-quick: 160ms;
 
   --lifted:

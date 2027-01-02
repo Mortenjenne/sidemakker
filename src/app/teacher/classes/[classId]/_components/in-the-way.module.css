@@ -1,0 +1,10 @@
+.why h3 {
+  color: var(--wrong);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+.why p {
+  margin-block-start: var(--space-xs);
+  text-wrap: pretty;
+}

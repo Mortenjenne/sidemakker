@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Rules } from "../../../../../../seating/pairs";
+import type { Rules } from "../../../../../seating/pairs";
 import { namesIn, whyNot } from "./why-not";
 
 const nameOf = (id: string) => ({ a: "Åse", b: "Bo", c: "Clara", d: "Dagny" })[id] ?? "";

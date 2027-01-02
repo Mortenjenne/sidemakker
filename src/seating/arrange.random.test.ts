@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { arrange } from "./arrange";
-import { brokenRules, neighbours, PairSet, splitPairs, type Pair } from "./pairs";
+import { explain } from "./explain";
+import { brokenRules, KINDS, neighbours, PairSet, splitPairs, type Pair } from "./pairs";
 
 const pick = (max: number) => Math.floor(Math.random() * max);
 
@@ -66,6 +67,34 @@ test("says that it can't be done only when it really can't", () => {
   // The test is worth nothing if the classes are all of one kind.
   expect(answers.yes).toBeGreaterThan(300);
   expect(answers.no).toBeGreaterThan(300);
+});
+
+test("the rules that are shown can't be followed together, and can without any one of them", () => {
+  let shown = 0;
+  for (let i = 0; i < 3000; i++) {
+    const task = randomClass(2 + pick(7));
+    const { students, rules } = task;
+    const canFollow = (some: Class["rules"], everyone = students) =>
+      canBeDone({ ...task, rules: some }, everyone, everyone.length % 2 === 1);
+    const group = explain(students, rules) as Class["rules"] | null;
+    const about = JSON.stringify({ task, group });
+    expect(group === null, about).toBe(canFollow(rules));
+    if (!group) continue;
+    shown++;
+    expect(canFollow(group), about).toBe(false);
+    for (const kind of KINDS) {
+      for (const rule of group[kind]) {
+        expect(rules[kind], about).toContain(rule);
+        const without = { ...group, [kind]: group[kind].filter((other) => other !== rule) };
+        expect(canFollow(without), about).toBe(true);
+      }
+    }
+    // An even number is always part of the reason: with one more, someone could sit alone.
+    if (students.length % 2 === 0) {
+      expect(canFollow(group, [...students, "one more"]), about).toBe(true);
+    }
+  }
+  expect(shown).toBeGreaterThan(300);
 });
 
 /** The fewest old neighbours who must meet again, by trying everything. Infinity if it can't be done. */

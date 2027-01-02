@@ -1,0 +1,53 @@
+.dialog {
+  inline-size: min(34rem, 100% - 2 * var(--space-m));
+  max-block-size: calc(100dvh - 2 * var(--space-m));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--wall);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* The buttons stay in sight, however many rules there are. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.dialog h2 {
+  padding: var(--space-l) var(--space-l) var(--space-s);
+  font-size: var(--text-heading-small);
+  outline: none;
+}
+
+.content {
+  flex: 1;
+  min-block-size: 0;
+  padding-inline: var(--space-l);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.content p {
+  font-size: var(--text-note);
+}
+
+.content p.wrong {
+  margin-block-end: var(--space-s);
+  color: var(--wrong);
+  font-weight: var(--weight-medium);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+  padding: var(--space-m) var(--space-l) var(--space-l);
+}
