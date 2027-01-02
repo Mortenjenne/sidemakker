@@ -4,6 +4,11 @@ export type Pair = readonly [StudentId, StudentId];
 /** What the teacher has decided. Never to be sent to a student or a show. */
 export type Rules = { apart: readonly Pair[]; together: readonly Pair[] };
 
+/** The two kinds of rules, in the order they are shown. */
+export const KINDS = ["apart", "together"] as const satisfies (keyof Rules)[];
+
+export const oppositeOf = (kind: keyof Rules) => (kind === "apart" ? "together" : "apart");
+
 /** Seats are a flat list: seats 0 and 1 are table 0, seats 2 and 3 are table 1, and so on. */
 export type Seats = readonly (StudentId | null)[];
 
@@ -74,7 +79,7 @@ export function ruleProblem(
   const lists = { apart: new PairSet(rules.apart), together };
   if (a === b) return "same";
   if (lists[kind].has(a, b)) return "exists";
-  if (lists[kind === "apart" ? "together" : "apart"].has(a, b)) return "opposite";
+  if (lists[oppositeOf(kind)].has(a, b)) return "opposite";
   if (kind === "together" && (together.includes(a) || together.includes(b))) return "partner";
   return null;
 }

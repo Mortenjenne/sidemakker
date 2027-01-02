@@ -10,6 +10,9 @@ import { whyNot } from "./why-not";
 
 const texts = teacherTexts.rules;
 
+/** Each message takes the place of the one before, or they would cover the list on a phone. */
+const ONE_MESSAGE = { id: "rule" };
+
 /** The rules for a class, and what the teacher can do with them. Each change is saved at once. */
 export function useRules(classId: number, students: Student[], atFirst: Rules) {
   const [rules, setRules] = useState(atFirst);
@@ -29,7 +32,7 @@ export function useRules(classId: number, students: Student[], atFirst: Rules) {
     // The rules on the screen had room for it, so they are older than those on the server.
     if (answer !== true) return texts.changed;
     change(rule.kind, (pairs) => [...pairs, rule.pair]);
-    toast.success(texts.added);
+    toast.success(texts.added, ONE_MESSAGE);
     return null;
   }
 
@@ -41,12 +44,12 @@ export function useRules(classId: number, students: Student[], atFirst: Rules) {
     const answer = await askServer<true>(REMOVE_RULE, { classId, ...rule });
     leaving.current.delete(rule.pair);
     if (answer !== true) {
-      toast.error(answer === null ? texts.changed : texts.noAnswer);
+      toast.error(answer === null ? texts.changed : texts.noAnswer, ONE_MESSAGE);
       return false;
     }
     const gone = new PairSet([rule.pair]);
     change(rule.kind, (pairs) => pairs.filter(([one, other]) => !gone.has(one, other)));
-    toast.success(texts.removed);
+    toast.success(texts.removed, ONE_MESSAGE);
     return true;
   }
 

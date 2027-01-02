@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
+import { KINDS } from "../../../../../../seating/pairs";
 import type { Student } from "../../../../../../server/planner";
 import type { Rule } from "../../../../../../server/rules";
 import { teacherTexts } from "../../../../../../texts/teacher";
@@ -75,7 +76,7 @@ export function NewRule(props: Props) {
         <Choice {...box} {...other} label={texts.second} />
       </div>
       <div className={styles.kinds}>
-        {(["apart", "together"] as const).map((kind) => (
+        {KINDS.map((kind) => (
           <button
             key={kind}
             type="button"

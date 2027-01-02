@@ -161,6 +161,6 @@ export const daTeacher = {
   missing: (missing: number, seats: number, students: number) =>
     `${missing === 1 ? "En elev mangler" : `${missing} elever mangler`} en plads. ` +
     `Der er ${seats} pladser til ${students} elever, så ingen er blevet flyttet.`,
-  breaksRules: "Planen følger ikke alle reglerne. Bland igen for at få en ny.",
+  breaksRules: "Planen følger ikke alle reglerne.",
   impossible: "Reglerne kan ikke alle følges på én gang, så ingen er blevet flyttet.",
 };

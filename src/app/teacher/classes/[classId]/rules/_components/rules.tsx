@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { byStudentName } from "../../../../../../names/names";
-import type { Rules as AllRules } from "../../../../../../seating/pairs";
+import { KINDS, type Rules as AllRules } from "../../../../../../seating/pairs";
 import type { Student } from "../../../../../../server/planner";
 import type { Rule } from "../../../../../../server/rules";
 import { teacherTexts } from "../../../../../../texts/teacher";
@@ -23,11 +23,19 @@ type Props = { classId: number; students: Student[]; rules: AllRules };
 /**
  * The most private page in the app, and the class may be watching the screen. So it is covered every
  * time it opens, also after a reload or with the Back button, until the teacher asks for the rules.
+ * That hides them from those who look at the screen, not from someone who has the teacher's computer.
  */
 export function Rules(props: Props) {
   const [isShown, setShown] = useState(false);
   const isReady = useIsReady();
   const title = useRef<HTMLHeadingElement>(null);
+
+  // The browser can keep the page and show it again as it was left, before anything here runs.
+  useEffect(() => {
+    const cover = () => flushSync(() => setShown(false));
+    window.addEventListener("pagehide", cover);
+    return () => window.removeEventListener("pagehide", cover);
+  }, []);
 
   function show() {
     flushSync(() => setShown(true));
@@ -65,8 +73,7 @@ export function Rules(props: Props) {
 /** `onGone` is told when a rule is removed with the button that the keyboard was on. */
 function OpenRules({ classId, students, rules: atFirst, onGone }: Props & { onGone: () => void }) {
   const { rules, nameOf, add, remove } = useRules(classId, students, atFirst);
-  const sentences = (["apart", "together"] as const)
-    .flatMap((kind) => rules[kind].map((pair): Rule => ({ kind, pair })))
+  const sentences = KINDS.flatMap((kind) => rules[kind].map((pair): Rule => ({ kind, pair })))
     .map((rule) => {
       const names = namesIn(rule.pair, nameOf);
       return { rule, names, name: names.join(" ") };

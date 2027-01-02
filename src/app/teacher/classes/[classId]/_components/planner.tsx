@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ComponentProps } from "react";
-import { followsRules, type Rules } from "../../../../../seating/pairs";
+import { followsRules, type Rules, type Seats } from "../../../../../seating/pairs";
 import type { PlannerData } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { SeatDrawing } from "../../../../_components/seat-drawing";
@@ -10,7 +10,6 @@ import { Answer } from "./answer";
 import styles from "./planner.module.css";
 import { Publishing } from "./publishing";
 import { SeatButton } from "./seat-button";
-import type { Plan } from "../_lib/plan";
 import { usePlan } from "../_lib/use-plan";
 import { WaitingList } from "./waiting-list";
 
@@ -55,7 +54,7 @@ export function Planner({ page, address, ...data }: Props) {
             tables={seated}
             onSaveAgain={saveAgain}
           />
-          <BrokenRules plan={plan} rules={data.rules} />
+          <BrokenRules seats={plan.seats} rules={data.rules} />
           <Publishing
             classId={classId}
             address={address}
@@ -80,9 +79,9 @@ export function Planner({ page, address, ...data }: Props) {
   );
 }
 
-/** Names nobody, because the class may be watching. After a try that failed, the answer says why instead. */
-function BrokenRules({ plan, rules }: { plan: Plan; rules: Rules }) {
-  if (plan.problem || followsRules(plan.seats, rules)) return null;
+/** Names nobody, because the class may be watching. */
+function BrokenRules({ seats, rules }: { seats: Seats; rules: Rules }) {
+  if (followsRules(seats, rules)) return null;
   return <p className={styles.broken}>{teacherTexts.breaksRules}</p>;
 }
 

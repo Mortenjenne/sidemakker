@@ -6,7 +6,7 @@ import type { Pair } from "../seating/pairs";
 import { createClass } from "./classes";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
-import { loadPeople, loadPlanner } from "./planner";
+import { loadPeople, loadPlanner, saveDraft, type Seats } from "./planner";
 import { publish } from "./publish";
 import { loadPublishedPlan } from "./published-plan";
 import { addRule, removeRule } from "./rules";
@@ -159,4 +159,33 @@ test("the tab takes one query, and a change the same number with 2 or 30 student
     counts.push(queries);
   }
   expect(counts[0]).toBe(counts[1]);
+});
+
+test("a window from before a rule can't save or publish a new plan that breaks it", async () => {
+  const { classId, ids } = await newClass();
+  const [a, b, c, d, e, f] = ids;
+  let number = 0;
+  const page = randomUUID();
+  const plan = (first: Seats) => ({
+    classId,
+    seats: Array.from({ length: 24 }, (_, i) => first[i] ?? null),
+    turn: { page, number: ++number },
+  });
+  const old = [a, b, c, null, d, e];
+  expect(await saveDraft(sql, me, plan(old))).toBe(true);
+  await addRule(sql, me, { classId, kind: "apart", pair: [a, b] });
+  await addRule(sql, me, { classId, kind: "together", pair: [c, d] });
+
+  const broken = [
+    [b, a, c, d, e, f],
+    [a, e, b, f, c, null, d],
+  ];
+  for (const seats of broken) {
+    expect(await saveDraft(sql, me, plan(seats))).toBe(false);
+    expect(await publish(sql, me, plan(seats))).toBe(null);
+  }
+  // The plan that was there before the rules may stay, and someone who waits breaks nothing.
+  expect(await saveDraft(sql, me, plan(old))).toBe(true);
+  expect(await saveDraft(sql, me, plan([a, e, b, f, c]))).toBe(true);
+  expect(await publish(sql, me, plan([a, e, b, f, d, c]))).not.toBe(null);
 });

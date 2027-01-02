@@ -1,5 +1,6 @@
 import { byStudentName } from "../../../../../../names/names";
 import {
+  oppositeOf,
   type Pair,
   ruleProblem,
   type Rules,
@@ -25,8 +26,7 @@ export function whyNot({ kind, pair }: Rule, rules: Rules, nameOf: NameOf): stri
   if (problem === "same") return texts.chooseTwo;
   if (problem === "exists") return texts.exists;
   if (problem === "opposite") {
-    const opposite = kind === "apart" ? "together" : "apart";
-    return texts.opposite(texts.sentence[opposite](...namesIn(pair, nameOf)));
+    return texts.opposite(texts.sentence[oppositeOf(kind)](...namesIn(pair, nameOf)));
   }
   const mateOf = (id: StudentId) =>
     rules.together.find((couple) => couple.includes(id))?.find((mate) => mate !== id);

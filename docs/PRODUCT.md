@@ -116,6 +116,7 @@ Chosen by Claude while building, for the user to judge:
 
 - **The rules are covered each time the tab opens,** also after a reload or with the Back button. The teacher presses "Vis reglerne" to see them, so a wrong press in front of the class shows nothing.
 - **A plan that breaks a new rule can still be published.** The notice stands by the button.
+- **A window that was open before the rule can't save a new plan that breaks it.** It asks the teacher to reload the page.
 - **A new rule doesn't make the published plan an old one,** because the students would see the same.
 - **Removing a rule has no undo.** It is quick to make again.
 

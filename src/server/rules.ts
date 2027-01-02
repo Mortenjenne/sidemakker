@@ -9,9 +9,8 @@ export type RuleRefusal = Exclude<ReturnType<typeof ruleProblem>, "exists" | nul
 
 /**
  * Adds a rule, or says why it can't stand next to the others. Null if the teacher has no such class,
- * or if one of the two isn't in it. Saying it twice changes nothing more,
- * so it is safe to try again after a lost answer. The published plan isn't made old by it, because
- * the students would see the same.
+ * or if one of the two isn't in it. Saying it twice changes nothing more, so it is safe to try again
+ * after a lost answer. The published plan isn't made old by it, because the students would see the same.
  */
 export function addRule(
   sql: Sql,

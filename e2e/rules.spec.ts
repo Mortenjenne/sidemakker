@@ -74,6 +74,8 @@ test("three rules are made, read as sentences, followed every time, and removed"
     "Bo og Ida skal sidde sammen.",
   ];
   await expect(rows(page)).toHaveText(sentences);
+  // The messages don't pile up over the list.
+  await expect(page.getByText("Reglen er gemt.")).toHaveCount(1);
 
   await tab(page, "Plan");
   await page.waitForLoadState();
@@ -107,6 +109,11 @@ test("the rules are covered until I ask for them, also after a reload and with t
     await expect(page.getByText("Alma")).toHaveCount(0);
   };
   await page.reload();
+  await isCovered();
+  await button(page, "Vis reglerne").click();
+  // Playwright turns off the browser's own copy of a page that is left. What can be tried is that the
+  // page is covered already when it is left.
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
   await isCovered();
   await button(page, "Vis reglerne").click();
   await expect(rows(page)).toHaveCount(1);
@@ -170,6 +177,24 @@ test("a window that is out of date is told, and breaks nothing", async ({ page, 
   await expect(rows(old)).toHaveCount(0);
   await openRules(old, address);
   await expect(rows(old)).toHaveText(["Alma og Bo skal sidde sammen."]);
+});
+
+test("a plan window from before a rule can't break it, and is told", async ({ page, context }) => {
+  const address = await newClass(page, ["Alma", "Bo"]);
+  const old = await context.newPage();
+  await old.goto(address);
+  await openRules(page, address);
+  await addRule(page, "Alma", "Bo", "Hver for sig");
+  await expect(rows(page)).toHaveCount(1);
+  // With only two in the class, they always share a table without the rule.
+  await button(old, "Giv alle en plads").click();
+  await expect(problem(old)).toContainText("genindlæs siden");
+  await button(old, "Udgiv").click();
+  await expect(old.getByText("Planen blev ikke udgivet")).toBeVisible();
+  await old.close();
+  await page.goto(address);
+  await button(page, "Giv alle en plads").click();
+  await expect(problem(page)).toContainText("Reglerne kan ikke alle følges");
 });
 
 test("without an answer nothing is pretended, and trying again is safe", async ({ page }) => {
