@@ -1,5 +1,4 @@
-import type { Locator } from "@playwright/test";
-import { expect, isListening, test, type Page } from "./test";
+import { expect, test, type Page } from "./test";
 import { classOfItsOwn } from "./made-up";
 
 const button = (page: Page) => page.getByRole("button", { name: /Giv alle en plads|Bland igen/ });
@@ -64,37 +63,6 @@ test("the rules are followed on the screen, and nobody gets the same neighbour t
     if (i > 0) expect(together.filter((pair) => before.includes(pair))).toEqual(["Yusuf + Åse"]);
     before = together;
   }
-});
-
-test("works with the keyboard alone, and the button stays where it is", async ({
-  page,
-  hasTouch,
-}) => {
-  await page.goto(await classOfItsOwn("Eksempel"));
-  await isListening(page);
-  const tabTo = async (control: Locator) => {
-    await page.keyboard.press("Tab");
-    await expect(control).toBeFocused();
-  };
-  await tabTo(page.getByRole("button", { name: "Klasser", exact: true }));
-  if (!hasTouch) await page.keyboard.press("Enter");
-  await tabTo(page.getByRole("button", { name: "Log ud" }));
-  if (!hasTouch) {
-    const links = page.getByRole("navigation", { name: "Klasser" }).getByRole("link");
-    for (const link of await links.all()) await tabTo(link);
-    await tabTo(page.getByRole("link", { name: "Ny klasse" }));
-  }
-  await tabTo(page.getByRole("button", { name: "Mere om Copy" }));
-  for (const name of ["Plan", "Elever", "Regler"])
-    await tabTo(page.getByRole("link", { name, exact: true }));
-  // All the names together are one stop.
-  for (const name of ["Fortryd", "Alma"]) await tabTo(page.getByRole("button", { name }));
-  await tabTo(button(page));
-  const before = await button(page).boundingBox();
-  await page.keyboard.press("Enter");
-  await expect(seated(page)).toHaveCount(24);
-  await expect(button(page)).toBeFocused();
-  expect(await button(page).boundingBox()).toEqual(before);
 });
 
 test("with an odd number, exactly one sits alone and is named", async ({ page }) => {

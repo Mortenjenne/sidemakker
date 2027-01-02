@@ -26,6 +26,18 @@
   pointer-events: none;
 }
 
+/* Kept while the tables are moved, because it knows what was published. */
+.planner .class[hidden] {
+  display: none;
+}
+
+.class .moveTables {
+  display: inline-flex;
+  gap: var(--space-s);
+  justify-self: start;
+  align-self: start;
+}
+
 .hint {
   color: var(--quiet);
   font-size: var(--text-small);
@@ -77,6 +89,15 @@
 }
 
 @container teacher-content (width < 48rem) {
+  /*
+   * Nor taller, as when a name leaves the waiting list and the page gets shorter: the button at the
+   * bottom would jump up until the name has landed. The margin is for the ring around the button.
+   */
+  .planner {
+    overflow: clip;
+    overflow-clip-margin: var(--space-s);
+  }
+
   .class {
     display: contents;
   }

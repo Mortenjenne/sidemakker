@@ -41,17 +41,20 @@ test("a migration that fails halfway leaves nothing behind, and can be tried aga
   rmSync(folder, { recursive: true });
 });
 
-/** A database as it was before the file that gives classes and devices an owner. */
-async function beforeOwners(name: string) {
+/** A database as it was before the file with this number. */
+async function before(number: string, name: string) {
   const old = postgres(await emptyDatabase(name), { onnotice: () => {} });
   const folder = pathToFileURL(`${mkdtempSync(join(tmpdir(), "migrations-"))}/`);
-  for (const file of migrationFiles().filter((each) => each < "005")) {
+  for (const file of migrationFiles().filter((each) => each < number)) {
     copyFileSync(new URL(`migrations/${file}`, import.meta.url), new URL(file, folder));
   }
   await migrate(old, folder);
   rmSync(folder, { recursive: true });
   return old;
 }
+
+/** Before classes and devices had an owner. */
+const beforeOwners = (name: string) => before("005", name);
 
 test("the teacher who is there already keeps the password, the devices and every class", async () => {
   const old = await beforeOwners("sidemakker_one_teacher_test");
@@ -113,6 +116,76 @@ test("without an account the classes wait for the first one", async () => {
   const old = await beforeOwners("sidemakker_no_account_test");
   await migrate(old);
   expect([...(await old`select distinct teacher_id as id from classes`)]).toEqual([{ id: null }]);
+  await old.end();
+});
+
+/** Two teachers with two classes each, in the one room that everybody shared. */
+async function beforeRooms(name: string) {
+  const old = await before("008", name);
+  await old`insert into teacher (id, email, password)
+    values (1, 'laerer@example.com', '$argon2id$x'), (2, 'kollega@example.com', '$argon2id$x')`;
+  await old`update classes set teacher_id = case when id <= 2 then 1 else 2 end`;
+  return old;
+}
+const roomsOf = (old: postgres.Sql) => old<{ teacher: number; room: number; owner: number }[]>`
+  select distinct classes.teacher_id as teacher, rooms.id as room, rooms.teacher_id as owner
+  from classes join rooms on rooms.id = room_id order by 1`;
+
+test("each teacher gets a room like the one they shared, and their plans stay as they are", async () => {
+  const old = await beforeRooms("sidemakker_rooms_test");
+  await old`insert into drafts (class_id, seats, page, number)
+    select id, array_fill(null::uuid, array[24]), gen_random_uuid(), 1 from classes`;
+  const drafts = await old`select * from drafts order by class_id`;
+  const [shared] = await old`select width, depth, tables from rooms`;
+  await migrate(old);
+  const rooms = await roomsOf(old);
+  expect(rooms.map(({ teacher, owner }) => [teacher, owner])).toEqual([
+    [1, 1],
+    [2, 2],
+  ]);
+  for (const { room } of rooms) {
+    expect((await old`select width, depth, tables from rooms where id = ${room}`)[0]).toEqual(
+      shared,
+    );
+  }
+  expect([...(await old`select * from drafts order by class_id`)]).toEqual([...drafts]);
+  await old.end();
+});
+
+test("the version before rooms had owners still makes classes, each in the teacher's own room", async () => {
+  const old = await beforeRooms("sidemakker_rooms_back_test");
+  await old`insert into teacher (id, email, password) values (3, 'ny@example.com', '$argon2id$x')`;
+  await migrate(old);
+  // As that version did it: everyone in the first room there is.
+  const create = (name: string, teacher: number) => old`
+    insert into classes (name, room_id, teacher_id)
+    select ${name}, (select min(id) from rooms), ${teacher}::int`;
+  for (const teacher of [1, 3]) await create("Fra før", teacher);
+  await create("Fra før igen", 3);
+  const rooms = await roomsOf(old);
+  expect(rooms.map(({ teacher, owner }) => [teacher, owner])).toEqual([
+    [1, 1],
+    [2, 2],
+    [3, 3],
+  ]);
+  await old.end();
+});
+
+test("the made-up classes get a room when the first account does", async () => {
+  const fresh = postgres(await freshDatabase("sidemakker_rooms_first_test"), {
+    onnotice: () => {},
+  });
+  await setTeacher(fresh, "laerer@example.com", "en lang kode kun til test", null);
+  expect((await roomsOf(fresh)).map(({ teacher, owner }) => [teacher, owner])).toEqual([[1, 1]]);
+  await fresh.end();
+});
+
+test("a class can't be put in another teacher's room", async () => {
+  const old = await beforeRooms("sidemakker_rooms_apart_test");
+  await migrate(old);
+  const [, theirs] = await roomsOf(old);
+  const move = old`update classes set room_id = ${theirs!.room} where id = 1`;
+  await expect(move).rejects.toThrow("foreign key");
   await old.end();
 });
 

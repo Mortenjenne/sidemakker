@@ -1,0 +1,65 @@
+.how {
+  color: var(--quiet);
+  font-size: var(--text-small);
+  line-height: 1.25rem;
+}
+
+/* On a phone: the arrows under the left thumb, and "Færdig" under the right one. */
+.bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-xs) var(--space-control);
+  align-items: center;
+}
+
+.name {
+  grid-column: 1 / -1;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: 1.25rem;
+}
+
+.arrows {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.bar .arrows button {
+  inline-size: 48px;
+  min-block-size: 48px;
+  padding: 0;
+  /* Held down, and never a scroll or a mark of text. */
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.arrows button[aria-disabled="true"]:is(:global(.press.workspace-action.secondary), :hover) {
+  background: var(--sidebar);
+  color: var(--line-field);
+  cursor: default;
+}
+
+.bar .done {
+  min-block-size: 48px;
+}
+
+@container teacher-content (width < 23rem) {
+  .bar .arrows button {
+    inline-size: 42px;
+  }
+}
+
+@container teacher-content (min-width: 48rem) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-s);
+  }
+
+  .arrows button {
+    flex: 1;
+  }
+
+  .bar .done {
+    margin-block-start: var(--space-s);
+  }
+}

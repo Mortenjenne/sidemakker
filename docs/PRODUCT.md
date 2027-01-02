@@ -173,6 +173,20 @@ Chosen by Claude while planning, for the user to judge:
 - **Undoing the removal of a student brings the lock back too.** If the table is gone by then, the student waits.
 - **A new teacher gets the standard room** together with their first class.
 
+Asked for by the user while trying ticket 33, on 2027-01-02:
+
+- **A table that is dropped close to another snaps to it:** right against it and in line, because tables often stand in groups. An outline shows where the table lands while it is dragged. Nothing turns red, because tables can't end up on top of each other.
+
+Chosen by Claude while building ticket 33, for the user to judge:
+
+- **"Close" is 25 cm.** For a small gap between two tables, the arrows move one of them out again.
+- **The last step of an arrow is shorter,** so a table can stand right against a wall or another table.
+- **Holding an arrow down is one move,** so "Fortryd" takes all of it back.
+- **A table that was dragged stays chosen,** so the arrows can take it the last bit.
+- **In "Ret bordene", "Fortryd" only takes back moves of tables,** because the students aren't on the screen. Afterwards it is about the last change, whatever it was.
+- **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand.
+- **"Ret bordene" can't be opened while a plan is being published.**
+
 Chosen by Claude while building ticket 32, for the user to judge:
 
 - **Nobody is chosen after "Lås" or "Lås op",** or the next name that is pressed would swap with that student.

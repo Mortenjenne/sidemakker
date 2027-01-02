@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
+import { isSameRoom } from "../../../../../room/moving";
 import type { PlannerData, Seats } from "../../../../../server/planner";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { spacedCode } from "../_lib/spaced-code";
@@ -14,42 +15,50 @@ type Props = {
   /** False while someone waits for a seat. What was published can still be shared. */
   canPublish: boolean;
   seats: Seats;
+  tables: PlannerData["tables"];
   publishPlan: () => Promise<string | null>;
   /** What the students could see when the page was opened. */
   published: PlannerData["published"];
 };
 
+/** What the students see: who sits where, and how the tables stand. */
+type Drawing = Pick<Props, "seats" | "tables">;
+const isSame = (one: Drawing | null, other: Drawing) =>
+  one?.seats === other.seats && isSameRoom(one.tables, other.tables);
+
 /** How it went the last time, and with which plan. It says nothing about a newer one. */
-type Attempt = { seats: Seats; went: "on its way" | "well" | "refused" | "unknown" };
+type Attempt = { drawing: Drawing; went: "on its way" | "well" | "refused" | "unknown" };
 type Went = Attempt["went"] | "not tried";
 
 function usePublication(props: Props) {
-  const { classId, seats, publishPlan, published } = props;
+  const { classId, seats, tables, publishPlan, published } = props;
+  const drawing: Drawing = { seats, tables };
   const [code, setCode] = useState(published?.code ?? null);
   const newCode = useNewCode(classId, code, setCode);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   /** The plan that the students see. Null if it isn't one from this page, or if nobody knows. */
-  const [visible, setVisible] = useState(published?.isNewest ? seats : null);
+  const [visible, setVisible] = useState(published?.isNewest ? drawing : null);
   const button = useRef<HTMLButtonElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
 
-  const isVisible = visible === seats;
-  const went: Went = attempt?.seats === seats ? attempt.went : isVisible ? "well" : "not tried";
+  const isVisible = isSame(visible, drawing);
+  const went: Went =
+    attempt && isSame(attempt.drawing, drawing) ? attempt.went : isVisible ? "well" : "not tried";
   const isWaiting = attempt?.went === "on its way";
 
   async function publish() {
     if (isWaiting || newCode.isWaiting) return;
-    setAttempt({ seats, went: "on its way" });
+    setAttempt({ drawing, went: "on its way" });
     const answer = await publishPlan();
     // Without an answer it may have worked all the same, so don't say that it didn't.
     if (answer === "no answer") {
-      setAttempt({ seats, went: "unknown" });
+      setAttempt({ drawing, went: "unknown" });
       setVisible(null);
       toast.error(teacherTexts.publishNoReply, { id: "publication" });
       return;
     }
     if (answer === null) {
-      setAttempt({ seats, went: "refused" });
+      setAttempt({ drawing, went: "refused" });
       toast.error(teacherTexts.publishRefused, { id: "publication" });
       return;
     }
@@ -57,8 +66,8 @@ function usePublication(props: Props) {
     flushSync(() => {
       setCode(answer);
       newCode.settle();
-      setAttempt({ seats, went: "well" });
-      setVisible(seats);
+      setAttempt({ drawing, went: "well" });
+      setVisible(drawing);
     });
     toast.success(teacherTexts.publishSuccess, { id: "publication" });
     // The button is gone now, and the keyboard needs somewhere to be.

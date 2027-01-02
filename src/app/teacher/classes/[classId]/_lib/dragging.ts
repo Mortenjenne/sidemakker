@@ -1,28 +1,37 @@
-import type { StudentId } from "../../../../../seating/pairs";
-
 /** A shorter touch is a tap or the start of a scroll. */
 const HOLD = 250;
 /** How far a pointer may slip, in pixels, and still be a tap. */
 const SLIP = { mouse: 4, touch: 10 };
-/** How close to the edge a name must be before the page follows along, and how fast it does. */
+/** How close to the edge it must be before the page follows along, and how fast it does. */
 const EDGE = 56;
 const FASTEST = 12;
 /** A name may be dropped this far from a seat. */
 const NEAR = 28;
 
-export type DragWork = {
-  onLift: (student: StudentId) => void;
+/** What is dragged is known by its `id`: the student's, or the number of the table. */
+export type DragWork<Over> = {
+  onLift: (id: string) => void;
   onFollow: (x: number, y: number, isTouch: boolean) => void;
-  /** The seat that the student gets if they are dropped now. */
-  onOver: (seat: number | null) => void;
-  onDrop: (student: StudentId, seat: number | null) => void;
+  /** What is under a point, such as a seat. Null where nothing can be dropped. */
+  overAt: (x: number, y: number) => Over | null;
+  /** It is over something else now. */
+  onOver?: (over: Over | null) => void;
+  /** Null if it is dropped where it can't be, or if something got in the way. */
+  onDrop: (id: string, over: Over | null) => void;
   /** Held and let go again on the same spot. */
-  onTap: (student: StudentId) => void;
+  onTap: (id: string) => void;
 };
 
-/** Lets every name in an area be dragged to a seat. A mouse drags at once, a finger has to rest first. */
-export function watchDrags(area: HTMLElement, work: DragWork) {
-  let press: Press | null = null;
+/**
+ * Lets everything of one kind in an area be dragged: what has `data-student`, or `data-table`. A mouse
+ * drags at once, a finger has to rest first.
+ */
+export function watchDrags<Over>(
+  area: HTMLElement,
+  kind: "student" | "table",
+  work: DragWork<Over>,
+) {
+  let press: Press<Over> | null = null;
   const watching = new AbortController();
   const { signal } = watching;
 
@@ -31,9 +40,9 @@ export function watchDrags(area: HTMLElement, work: DragWork) {
     (event) => {
       press?.stop();
       press = null;
-      const name = (event.target as Element).closest<HTMLElement>("[data-student]");
-      if (event.button !== 0 || !event.isPrimary || !name) return;
-      press = new Press(event, name.dataset["student"]!, work);
+      const thing = (event.target as Element).closest<HTMLElement>(`[data-${kind}]`);
+      if (event.button !== 0 || !event.isPrimary || !thing) return;
+      press = new Press(event, thing.dataset[kind]!, work);
     },
     { signal },
   );
@@ -50,7 +59,7 @@ export function watchDrags(area: HTMLElement, work: DragWork) {
     },
     { signal },
   );
-  // The click that a mouse gives after dropping a name is not a tap. A key has no presses to count.
+  // The click that a mouse gives after dropping something is not a tap. A key has no presses to count.
   area.addEventListener(
     "click",
     (event) => {
@@ -68,8 +77,8 @@ export function watchDrags(area: HTMLElement, work: DragWork) {
   };
 }
 
-/** One press on a name, from the finger comes down until it is lifted or something gets in the way. */
-class Press {
+/** One press on something, from the finger comes down until it is lifted or something gets in the way. */
+class Press<Over> {
   isLifted = false;
   wasLifted = false;
   readonly #isTouch: boolean;
@@ -77,14 +86,14 @@ class Press {
   readonly #from: { x: number; y: number };
   #at: { x: number; y: number };
   #hasMoved = false;
-  #over: number | null = null;
+  #over: Over | null = null;
   readonly #hold: ReturnType<typeof setTimeout> | undefined;
   readonly #listening = new AbortController();
 
   constructor(
     event: PointerEvent,
-    readonly student: StudentId,
-    readonly work: DragWork,
+    readonly id: string,
+    readonly work: DragWork<Over>,
   ) {
     this.#isTouch = event.pointerType !== "mouse";
     this.#pointer = event.pointerId;
@@ -106,11 +115,11 @@ class Press {
     return this.#isTouch && !this.#listening.signal.aborted;
   }
 
-  /** The name goes back to where it was. */
+  /** It goes back to where it was. */
   stop() {
     const wasLifted = this.isLifted;
     this.#end();
-    if (wasLifted) this.work.onDrop(this.student, null);
+    if (wasLifted) this.work.onDrop(this.id, null);
   }
 
   #end() {
@@ -121,7 +130,7 @@ class Press {
 
   #lift() {
     this.isLifted = this.wasLifted = true;
-    this.work.onLift(this.student);
+    this.work.onLift(this.id);
     this.#follow();
     requestAnimationFrame(() => this.#scrollAlong());
   }
@@ -142,18 +151,18 @@ class Press {
     const { isLifted } = this;
     this.#end();
     if (!isLifted) return;
-    if (this.#hasMoved) this.work.onDrop(this.student, this.#over);
-    else this.work.onTap(this.student);
+    if (this.#hasMoved) this.work.onDrop(this.id, this.#over);
+    else this.work.onTap(this.id);
   }
 
   #follow() {
     this.work.onFollow(this.#at.x, this.#at.y, this.#isTouch);
-    const over = this.#hasMoved ? seatAt(this.#at.x, this.#at.y) : null;
-    if (over !== this.#over) this.work.onOver(over);
+    const over = this.#hasMoved ? this.work.overAt(this.#at.x, this.#at.y) : null;
+    if (over !== this.#over) this.work.onOver?.(over);
     this.#over = over;
   }
 
-  /** The page, or a room that is wider than the screen, moves along when the name is at the edge. */
+  /** The page, or a room that is wider than the screen, moves along when it is at the edge. */
   #scrollAlong() {
     if (!this.isLifted) return;
     if (this.#hasMoved) {
@@ -173,7 +182,7 @@ function push(at: number, from: number, to: number): number {
 }
 
 /** The seat under a point, or the nearest one if it is close. Null outside the room. */
-function seatAt(x: number, y: number): number | null {
+export function seatAt(x: number, y: number): number | null {
   const here = document.elementFromPoint(x, y);
   const room = here?.closest(".walls");
   if (!room) return null;

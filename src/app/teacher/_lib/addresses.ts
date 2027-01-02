@@ -15,6 +15,8 @@ export const RESTORE_STUDENT = `${TEACHER}/api/restore-student`;
 export const ADD_RULE = `${TEACHER}/api/add-rule`;
 export const REMOVE_RULE = `${TEACHER}/api/remove-rule`;
 
+export const MOVE_TABLE = `${TEACHER}/api/move-table`;
+
 export const LOGIN = `${TEACHER}/login`;
 export const CHECK_PASSWORD = `${LOGIN}/check`;
 export const CHECK_CODE = `${LOGIN}/code`;

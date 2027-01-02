@@ -1,0 +1,82 @@
+/* A table and its two chairs: exactly the 120 x 105 cm that no other table may be in. */
+.table {
+  /* A button puts what it holds in the middle by itself. */
+  display: grid;
+  align-content: start;
+  aspect-ratio: 120 / 105;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.top {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2;
+  outline: 1px solid transparent;
+  border-radius: 3px;
+  background: var(--tabletop);
+  box-shadow:
+    0 0 0 1px var(--line-control),
+    var(--lifted);
+  font-size: calc(var(--width) * 0.32);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  transition: box-shadow var(--motion-quick) ease;
+}
+
+/* The chairs. Free, because nobody is moved here. */
+.table i {
+  position: absolute;
+  inset: 64% auto auto 9%;
+  inline-size: 26%;
+  block-size: 15%;
+  border-radius: 3px 3px 7px 7px;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.table i:last-child {
+  inset-inline: auto 9%;
+}
+
+@media (hover: hover) {
+  .table:hover .top {
+    background: var(--navigation-selected);
+  }
+}
+
+.table[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.table[aria-pressed="true"] .top {
+  background: var(--wall);
+  box-shadow:
+    0 0 0 3px var(--navigation),
+    var(--chosen-shadow);
+}
+
+.table[data-lifted] {
+  z-index: 2;
+  cursor: grabbing;
+}
+
+.table[data-lifted] .top {
+  background: var(--wall);
+  box-shadow: var(--lifted-name);
+}
+
+/* Where the table ends if it is dropped now. */
+.landing {
+  aspect-ratio: 120 / 105;
+  border-radius: 4px;
+  background: var(--navigation-selected);
+  box-shadow: inset 0 0 0 2px var(--navigation);
+}

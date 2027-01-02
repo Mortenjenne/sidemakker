@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { expect, type Page, test as base } from "@playwright/test";
+import { expect, type Locator, type Page, test as base } from "@playwright/test";
 
 /**
  * Every test comes from an address of its own. Otherwise the wrong codes in all of them together
@@ -23,4 +23,4 @@ export async function isListening(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /^Mere om / })).toBeEnabled();
 }
 
-export { expect, type Page };
+export { expect, type Locator, type Page };

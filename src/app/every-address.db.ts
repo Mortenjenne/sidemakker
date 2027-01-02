@@ -117,6 +117,8 @@ async function aboutMyClass() {
       kind: "apart",
       pair: [students[0]!.id, students[1]!.id],
       code: published?.code ?? "ABCD2345",
+      table: 1,
+      to: { x: 125, y: 118 },
     },
   };
 }
@@ -186,6 +188,7 @@ test.each(addresses.filter((file) => !OPEN.includes(file)))(
 /** Everything that is stored about the classes. */
 const everything = () => sql`
   select (select jsonb_agg(c order by id) from classes c) as classes,
+    (select jsonb_agg(r order by id) from rooms r) as rooms,
     (select jsonb_agg(s order by id) from students s) as students,
     (select jsonb_agg(r order by class_id, one, other) from rules r) as rules,
     (select jsonb_agg(d order by class_id) from drafts d) as drafts,

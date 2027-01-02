@@ -6,7 +6,6 @@ import { BY_HAND, glide } from "./glide";
 import { useChosen } from "./use-chosen";
 import { useDrag } from "./use-drag";
 import type { usePlan } from "./use-plan";
-import { useUndoKey } from "./use-undo-key";
 
 const texts = teacherTexts.moving;
 
@@ -59,18 +58,10 @@ export function useArranging(plan: ReturnType<typeof usePlan>, students: Student
     tell(texts.waits(nameOf(chosen)));
   }
 
-  function undo() {
-    if (!plan.canUndo) return;
-    stopDrag();
-    plan.change({ type: "undo" }, forget);
-    tell(texts.undone);
-  }
-
-  useUndoKey(undo);
-
-  const buttons = { pressSeat, pressWaiting, cancel, takeOff, undo };
+  const buttons = { pressSeat, pressWaiting, cancel, takeOff };
   const locks = locking(plan, choosing, nameOf);
-  return { area, chosen, lifted, flying, news, nameOf, stopDrag, ...locks, ...buttons };
+  const picture = { area, chosen, lifted, flying, news, nameOf };
+  return { ...picture, stopDrag, forget, tell, ...locks, ...buttons };
 }
 
 /** `other` is whoever sat there, or an empty text. */

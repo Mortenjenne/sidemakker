@@ -9,9 +9,10 @@ import { BY_HAND, EVERYONE, glide } from "./glide";
 import { type Change, changePlan, lockedSeats, openPlan, type Plan } from "./plan";
 import type { Problem } from "./tell-problem";
 import { useSaving, type Saving } from "./use-saving";
+import type { Tables } from "./use-tables";
 
 /** The plan on the screen, what the teacher can do to it, and how saving it goes. */
-export function usePlan(data: PlannerData, page: string) {
+export function usePlan(data: PlannerData, page: string, standing: Tables) {
   const { classId, tables } = data;
   const [atFirst] = useState(() => openPlan(data.seats, data.locked, tables.length));
   const [plan, setPlan] = useState(atFirst);
@@ -19,7 +20,7 @@ export function usePlan(data: PlannerData, page: string) {
   const { inOrder, wasAccepted, saving, savePlan, isSavedAlready } = useOrder(classId, page);
   const newestPlan = useRef(plan);
 
-  const publishPlan = usePlanPublishing(saving, wasAccepted);
+  const { publishPlan, isPublishing } = usePlanPublishing(saving, wasAccepted, standing);
 
   /** Shows the change at once and saves it. `also` happens in the same picture. */
   function change(what: Change, also = () => {}) {
@@ -32,6 +33,7 @@ export function usePlan(data: PlannerData, page: string) {
     glide(show, moved.length > 2 ? EVERYONE : BY_HAND);
     if (next === plan) return;
     newestPlan.current = next;
+    standing.forgetUndo();
     void savePlan(inOrder(next));
   }
 
@@ -48,11 +50,13 @@ export function usePlan(data: PlannerData, page: string) {
     seats: plan.seats,
     locked: plan.locked,
     lockedSeats: lockedSeats(plan),
-    canUndo: plan.before !== null,
+    /** Only the last change can be taken back, and that may have been a table. */
+    canUndo: plan.before !== null && !standing.isLast,
     change,
     presses,
     saving,
     seatEveryone,
+    isPublishing,
     /** Saves the plan as well, but that says nothing about one that is newer, or has other locks. */
     publishPlan: async () => {
       const answer = await publishPlan(inOrder(plan));
@@ -102,17 +106,20 @@ function useOrder(classId: number, page: string) {
 /** The answer is the class's code when it went well. */
 const wasPublished = (answer: string | null) => answer !== null && answer !== "no answer";
 
-function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void) {
+function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void, standing: Tables) {
   const [publishing, setPublishing] = useState(false);
   const blockNavigation = useContext(BlockClassNavigation);
+  const isUnsaved = saving !== "saved" || standing.saving !== "saved";
   useEffect(
-    () => blockNavigation(saving !== "saved" || publishing),
-    [blockNavigation, saving, publishing],
+    () => blockNavigation(isUnsaved || publishing),
+    [blockNavigation, isUnsaved, publishing],
   );
 
   async function publishPlan(sent: NewPlan) {
     setPublishing(true);
     try {
+      // The students get the tables as they are on the server.
+      if (!(await standing.allSaved())) return null;
       const answer = await askServer<string>(PUBLISH_PLAN, sent);
       if (wasPublished(answer)) wasAccepted(sent);
       return answer;
@@ -121,5 +128,5 @@ function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void)
     }
   }
 
-  return publishPlan;
+  return { publishPlan, isPublishing: publishing };
 }

@@ -33,7 +33,7 @@ The spec for 31 to 35 is [#74](https://github.com/Mortenjenne/sidemakker/issues/
 **What to watch:**
 
 - **A full room on a phone** is hard to drag in. 31 finds out, before the tables are made movable.
-- **33 and 35 each start with a change to the database:** a room for each teacher, and seats that belong to a table. That part is built first in the ticket.
+- **35 starts with a change to the database:** seats that belong to a table. That part is built first in the ticket.
 - **A plan is stored as a row of seats in the order of the tables.** Removing a table in a shared room would move students in every class. 35 has to solve that first, and it changes the database.
 - **Already built and tested, but not on the screen:** overlaps between turned tables, and the nearest free spot for a table.
 

@@ -3,6 +3,15 @@ import { askBeforeLeaving } from "../../../_lib/leaving";
 
 export type Saving = "saved" | "saving" | "failed";
 
+/** The browser asks before the page is closed with something that isn't saved. */
+export function useAskBeforeLeaving(isUnsaved: boolean) {
+  useEffect(() => {
+    if (!isUnsaved) return;
+    window.addEventListener("beforeunload", askBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", askBeforeLeaving);
+  }, [isUnsaved]);
+}
+
 /** Saves the newest plan and tells how it went. `save` answers false if it couldn't. */
 export function useSaving<Plan>(save: (plan: Plan) => Promise<boolean>) {
   const [saving, setSaving] = useState<Saving>("saved");
@@ -10,12 +19,7 @@ export function useSaving<Plan>(save: (plan: Plan) => Promise<boolean>) {
   const isBusy = useRef(false);
   const isSettled = useRef(false);
 
-  // The browser asks before the page is closed with a plan that isn't saved.
-  useEffect(() => {
-    if (saving === "saved") return;
-    window.addEventListener("beforeunload", askBeforeLeaving);
-    return () => window.removeEventListener("beforeunload", askBeforeLeaving);
-  }, [saving]);
+  useAskBeforeLeaving(saving !== "saved");
 
   /** One save at a time. Plans that are replaced while waiting are never sent. */
   async function savePlan(plan: Plan) {

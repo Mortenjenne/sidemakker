@@ -1,0 +1,118 @@
+import { expect, test } from "vitest";
+import { dropSpot, type Direction, isSameRoom, moveTable, stepSpot } from "./moving";
+import { insideRoom, overlaps } from "./placing";
+import type { Spot } from "./room";
+
+const room = { width: 800, depth: 800 };
+const start: Spot[] = [118, 312, 506, 700].flatMap((y) => [135, 400, 665].map((x) => ({ x, y })));
+
+test("a table is moved to a free spot, and the others stay", () => {
+  const moved = moveTable(start, 1, { x: 265, y: 215 }, room)!;
+  expect(moved[0]).toEqual({ x: 265, y: 215 });
+  expect(moved.slice(1)).toEqual(start.slice(1));
+});
+
+test("a table can't be put on another one, through a wall, or be one that isn't there", () => {
+  expect(moveTable(start, 1, { x: 390, y: 118 }, room)).toBe(null);
+  expect(moveTable(start, 1, { x: 30, y: 118 }, room)).toBe(null);
+  expect(moveTable(start, 13, { x: 265, y: 215 }, room)).toBe(null);
+  expect(moveTable(start, 0, { x: 265, y: 215 }, room)).toBe(null);
+});
+
+test("what else is known about a table stays with it", () => {
+  const known = [{ x: 200, y: 200, note: "by the window" }];
+  expect(moveTable(known, 1, { x: 300, y: 300 }, room)).toEqual([
+    { x: 300, y: 300, note: "by the window" },
+  ]);
+});
+
+test("a table that is dropped on another lands beside it", () => {
+  const spot = dropSpot(start, 1, { x: 400, y: 320 }, room)!;
+  expect(moveTable(start, 1, spot, room)).not.toBe(null);
+  expect(Math.hypot(spot.x - 400, spot.y - 320)).toBeLessThan(140);
+});
+
+test("a table that is dropped close to another stands right against it, and in line", () => {
+  const two = [
+    { x: 600, y: 600 },
+    { x: 303, y: 307 },
+  ];
+  // Beside it on both sides, behind it and in front of it.
+  expect(dropSpot(two, 1, { x: 440, y: 320 }, room)).toEqual({ x: 423, y: 307 });
+  expect(dropSpot(two, 1, { x: 170, y: 295 }, room)).toEqual({ x: 183, y: 307 });
+  expect(dropSpot(two, 1, { x: 310, y: 425 }, room)).toEqual({ x: 303, y: 412 });
+  expect(dropSpot(two, 1, { x: 290, y: 190 }, room)).toEqual({ x: 303, y: 202 });
+  // On top of it, mostly to the right.
+  expect(dropSpot(two, 1, { x: 360, y: 315 }, room)).toEqual({ x: 423, y: 307 });
+});
+
+test("further away it stays where it is dropped, and it never snaps to a spot that is taken", () => {
+  const two = [
+    { x: 600, y: 600 },
+    { x: 303, y: 307 },
+  ];
+  expect(dropSpot(two, 1, { x: 470, y: 305 }, room)).toEqual({ x: 470, y: 305 });
+  const three = [...two, { x: 423, y: 307 }];
+  const spot = dropSpot(three, 1, { x: 400, y: 310 }, room)!;
+  expect(moveTable(three, 1, spot, room)).not.toBe(null);
+});
+
+test("without a free spot there is nowhere to drop it", () => {
+  expect(dropSpot([{ x: 50, y: 50 }], 1, { x: 40, y: 40 }, { width: 100, depth: 100 })).toBe(null);
+});
+
+test("an arrow moves a table 10 cm", () => {
+  expect(stepSpot(start, 1, "right", room)).toEqual({ x: 145, y: 118 });
+  expect(stepSpot(start, 1, "left", room)).toEqual({ x: 125, y: 118 });
+  expect(stepSpot(start, 1, "down", room)).toEqual({ x: 135, y: 128 });
+  expect(stepSpot(start, 1, "up", room)).toEqual({ x: 135, y: 108 });
+});
+
+test("it stops right at a wall or another table, with a shorter last step", () => {
+  const close = [
+    { x: 66, y: 200 },
+    { x: 189, y: 200 },
+  ];
+  expect(stepSpot(close, 1, "left", room)).toEqual({ x: 60, y: 200 });
+  expect(stepSpot(close, 1, "right", room)).toEqual({ x: 69, y: 200 });
+  const there = [
+    { x: 60, y: 200 },
+    { x: 180, y: 200 },
+  ];
+  expect(stepSpot(there, 1, "left", room)).toBe(null);
+  expect(stepSpot(there, 1, "right", room)).toBe(null);
+});
+
+test("a room is the same again when a table is moved back", () => {
+  const moved = moveTable(start, 1, { x: 265, y: 215 }, room)!;
+  expect(isSameRoom(start, moved)).toBe(false);
+  expect(isSameRoom(start, moveTable(moved, 1, start[0]!, room)!)).toBe(true);
+  expect(isSameRoom(start, start.slice(1))).toBe(false);
+});
+
+test("thousands of drops and arrows never make tables overlap or leave the room", () => {
+  // Chance that is the same every time, so a mistake can be found again.
+  let seed = 33;
+  const chance = (below: number) => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % below;
+  };
+  const directions: Direction[] = ["left", "right", "up", "down"];
+  let tables: readonly Spot[] = start;
+  let steps = 0;
+  for (let i = 0; i < 3000; i++) {
+    const table = 1 + chance(12);
+    const spot =
+      i % 3 === 0
+        ? dropSpot(tables, table, { x: chance(1200) - 200, y: chance(1200) - 200 }, room)
+        : stepSpot(tables, table, directions[chance(4)]!, room);
+    if (!spot) continue;
+    steps++;
+    tables = moveTable(tables, table, spot, room)!;
+    const placed = tables.map((each) => ({ ...each, angle: 0 }));
+    expect(placed.every((each) => insideRoom(each, room))).toBe(true);
+    const moved = placed[table - 1]!;
+    expect(placed.some((other) => other !== moved && overlaps(moved, other))).toBe(false);
+  }
+  expect(steps).toBeGreaterThan(1500);
+});
