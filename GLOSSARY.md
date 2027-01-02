@@ -78,6 +78,10 @@ _Avoid_: password, PIN
 The film on the big screen that reveals the **Seats** of a finished **Plan**. The parachute jump is the first.
 _Avoid_: game, animation
 
+**Start Picture**:
+What the class sees before the **Show** begins: the name of the **Class**, and no **Seats** or **Students**.
+_Avoid_: lobby, intro, splash screen
+
 ## Login
 
 **Known Device**:
