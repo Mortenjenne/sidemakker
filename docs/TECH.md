@@ -30,7 +30,7 @@ One app with four parts that are kept apart:
 1. **Seating and room logic.** Plain functions that know nothing about screens or the database. Tested first and hardest.
 2. **Server.** The only part that talks to Postgres.
 3. **Planner and student page.** The screens.
-4. **Shows.** Each is its own module, and is only downloaded when used. It receives names, seats, tables and the room, never the rules.
+4. **Shows.** Each is its own module, and is only downloaded when used. It is given the plan, never the rules. A test checks that no page fetches anything from one yet.
 
 Where things go:
 
@@ -106,9 +106,16 @@ The login page still missed the goal in one round. The health check wasn't chang
 
 ## The show
 
-The biggest risk: the prototype ran at about 30 frames per second on the development computer, and **the classroom's computer isn't measured yet.** The tryout in `tryouts/parachute` has a button for it, and [its README](../tryouts/parachute/README.md) says how. Write the numbers here: pictures per second on average, and in the slowest twentieth, for each of the three levels of detail.
+The parachute jump is in `src/shows/parachute`, and no page uses it yet. The tryout in `tryouts/parachute` plays it with made-up names.
+
+- **`film.ts` is the only way in.** It gets names and a place to draw, and can play, skip to the end and stop. The seats, the tables and the room are still its own, in `movement/seats.ts`, until it is connected to real classes. It knows nothing about the server or the page, and tells the page what to write beside the picture.
+- **The movements are plain functions** in `movement/`, tested without a graphics card. The rest only draws, and is split by what it draws.
+- **Its files are in `public/teacher/shows/parachute`,** because everything under `/teacher` is behind the login. The app doesn't name the school, so nobody else may get the map around it from there. Code isn't behind the login: once a page uses the film, its scripts are in `/_next/static`, where anyone with the address can fetch them. So import it only from the teacher's pages, with `import()`, and keep what shows the place in the files. `scripts/pack.mjs` doesn't copy `public` yet, so the finished app is without these files until a page needs them.
+- **The order that materials are made in is part of the picture.** What is made first is drawn first, and wins where two surfaces touch.
+
+The biggest risk: the prototype ran at about 30 frames per second on the development computer, and **the classroom's computer isn't measured yet.** The tryout has a button for it, and [its README](../tryouts/parachute/README.md) says how. Write the numbers here: pictures per second on average, and in the slowest twentieth, for each of the three levels of detail.
 
 - **Everything alike is drawn in one go** (instancing). Only the bodies are drawn one by one. With 24 jumpers that is about 210 drawing calls and 600,000 triangles at the lowest level, and 710 calls and 1.6 million at the middle one, which also has shadows and glow.
 - **Watch the trees.** Leaves were three quarters of everything there was to draw, until each tree became a few flat bunches around a dark middle.
 - **Every moment is worked out from the time alone,** not from the moment before. A slow computer skips pictures but never falls behind.
-- **Models and pictures are free to use** (CC0), and the map is from OpenStreetMap, whose licence (ODbL) asks for a line on the screen. Together they are about 1 MB, and listed in `tryouts/parachute/assets`. A new one is only added when its licence is just as clear.
+- **Models and pictures are free to use** (CC0), and the map is from OpenStreetMap, whose licence (ODbL) asks for a line on the screen. Together they are about 1 MB, and listed beside them, in `public/teacher/shows/parachute`. A new one is only added when its licence is just as clear.

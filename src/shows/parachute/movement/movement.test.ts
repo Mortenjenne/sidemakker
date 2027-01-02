@@ -1,0 +1,108 @@
+import * as THREE from "three";
+import { expect, test } from "vitest";
+// Written down from the tryout, before its code was moved here.
+import before from "./before-the-move.json";
+import { direct } from "./camera";
+import { ENDING, endOf, jumpOf, momentOf, type Moment } from "./jump";
+import { seatOf } from "./seats";
+
+const classOf = (count: number) => Array.from({ length: count }, (_, i) => jumpOf(i));
+const lens = () => new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 6000);
+
+/** The bones that say how a body is held, as one row of numbers. */
+const joints = ({ body }: Moment) => Object.values(body).flat();
+
+test.each(Object.entries(before))("everything is where it was in the tryout: %s", (key, then) => {
+  const [count, t] = key.split("@").map(Number) as [number, number];
+  const jumps = classOf(count);
+  const camera = lens();
+  const inside = direct(camera, t, jumps, endOf(jumps));
+  const view = [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, inside];
+  then.camera.forEach((number, n) => expect(view[n], `camera ${n}`).toBeCloseTo(number, 4));
+  for (const [who, numbers] of Object.entries(then.people)) {
+    const moment = momentOf(jumps[Number(who)]!, t, endOf(jumps) + ENDING.cheer);
+    const { position, turn, canopy } = moment;
+    const now = [...position.toArray(), ...turn.toArray(), canopy, ...joints(moment)];
+    expect(now.length).toBe(numbers.length);
+    numbers.forEach((number, n) => expect(now[n], `jumper ${who}, ${n}`).toBeCloseTo(number, 4));
+  }
+});
+
+const canopyTurnOf = ({ turn, canopyTurn = turn }: Moment) => canopyTurn;
+
+// The show is played with 60 pictures a second.
+const STEP = 1 / 60;
+
+/**
+ * Goes through the film one picture at a time. Tells how far a place is from where the two pictures
+ * before it point. A speed alone wouldn't do, because the fastest fall is nearly two metres a picture.
+ */
+function* picturesOf<T>(end: number, at: (t: number) => T, placeOf: (one: T) => THREE.Vector3) {
+  let [older, last] = [at(0), at(STEP)];
+  for (let t = 2 * STEP; t < end + ENDING.over; t += STEP) {
+    const now = at(t);
+    const expected = placeOf(last).clone().multiplyScalar(2).sub(placeOf(older));
+    yield { t, now, last, off: placeOf(now).distanceTo(expected) };
+    [older, last] = [last, now];
+  }
+}
+
+test("no student jumps from one place or turn to another between two pictures", () => {
+  const jumps = classOf(24);
+  const end = endOf(jumps);
+  for (const jump of jumps) {
+    const moments = picturesOf(
+      end,
+      (t) => momentOf(jump, t, end),
+      ({ position }) => position,
+    );
+    for (const { t, now, last, off } of moments) {
+      const where = `jumper ${jump.i} at ${t.toFixed(2)}`;
+      // Everything is slow from a little before the landing, so even a small jump would be seen.
+      const isSlow = t > jump.land - 3;
+      expect(off, where).toBeLessThan(isSlow ? 0.01 : 0.12);
+      expect(now.turn.angleTo(last.turn), where).toBeLessThan(isSlow ? 0.02 : 0.15);
+      if (now.canopy > 0 && last.canopy > 0)
+        expect(canopyTurnOf(now).angleTo(canopyTurnOf(last)), where).toBeLessThan(0.05);
+      expect(Math.abs(now.canopy - last.canopy), where).toBeLessThan(0.05);
+      const were = joints(last);
+      const most = Math.max(...joints(now).map((joint, n) => Math.abs(joint - were[n]!)));
+      expect(most, where).toBeLessThan(0.4);
+    }
+  }
+});
+
+test.each([1, 2, 24])("the camera never cuts, with %i in the air", (count) => {
+  const jumps = classOf(count);
+  const end = endOf(jumps);
+  const cameraAt = (t: number) => {
+    const camera = lens();
+    direct(camera, t, jumps, end);
+    return camera;
+  };
+  for (const { t, now, last, off } of picturesOf(end, cameraAt, ({ position }) => position)) {
+    const where = `at ${t.toFixed(2)}`;
+    expect(off, where).toBeLessThan(0.08);
+    expect(now.quaternion.angleTo(last.quaternion), where).toBeLessThan(0.06);
+  }
+});
+
+test("everyone ends in a chair of their own, facing the board", () => {
+  const jumps = classOf(24);
+  const end = endOf(jumps);
+  const taken = jumps.map((jump) => {
+    const { position, turn, canopy } = momentOf(jump, end + ENDING.over, end);
+    const seat = seatOf(jump.i);
+    expect(Math.hypot(position.x - seat.x, position.z - seat.z)).toBeLessThan(0.001);
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(turn).z).toBeCloseTo(-1, 5);
+    expect(canopy).toBe(0);
+    return `${seat.x} ${seat.z}`;
+  });
+  expect(new Set(taken).size).toBe(24);
+});
+
+test("a moment is the same whichever moment was asked for before it", () => {
+  const [first, again] = [jumpOf(7), jumpOf(7)];
+  for (const t of [50, 3, 28, 12]) momentOf(first, t, 60);
+  expect(momentOf(first, 20, 60)).toEqual(momentOf(again, 20, 60));
+});

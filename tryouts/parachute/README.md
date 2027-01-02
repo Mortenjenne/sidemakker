@@ -1,6 +1,6 @@
 # The parachute jump, a tryout
 
-A prototype to learn from. It isn't part of the app, and it is thrown away when the real show is built. The names are made up.
+The way to play the parachute jump until the app has a page for it. The film itself is in `src/shows/parachute`. This is only the menu, the made-up names and the measuring, and it is thrown away when the app has taken over.
 
 ```sh
 pnpm install
