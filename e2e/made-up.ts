@@ -1,5 +1,6 @@
 import postgres, { type Sql } from "postgres";
 import { databaseServer } from "../scripts/fresh-database.mjs";
+import type { Standing } from "../src/room/room";
 import { newClassCode } from "../src/server/class-code";
 
 async function inDatabase<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
@@ -79,23 +80,53 @@ export function publishedPlan(): Promise<string> {
   });
 }
 
-/** A full class in a room where the tables stand as three groups of four, and touch each other. */
-export function crowdedClass(): Promise<string> {
+/** A full class in a room of its own, where the tables stand like this. */
+export function classWithTables(name: string, tables: readonly Standing[]): Promise<string> {
   return inDatabase(async (sql) => {
-    const classId = await copyClass(sql, "Eksempel", "Crowded");
-    const tables = [150, 400, 650].flatMap((x, group) =>
-      [-60, 60].flatMap((aside) =>
-        [-52.5, 52.5].map((behind) => ({ x: x + aside, y: 200 + group * 200 + behind })),
-      ),
-    );
+    const classId = await copyClass(sql, "Eksempel", name);
     await sql`
       with room as (
         insert into rooms (name, width, depth, tables, teacher_id)
-        select 'Crowded', 800, 800, ${sql.json(tables)}, teacher_id
+        select ${name}, 800, 800, ${sql.json([...tables])}, teacher_id
         from classes where id = ${classId} returning id
       )
       update classes set room_id = (select id from room) where id = ${classId}`;
     return `/teacher/classes/${classId}`;
+  });
+}
+
+/** Three groups of four tables that touch each other. */
+export const crowdedClass = () =>
+  classWithTables(
+    "Crowded",
+    [150, 400, 650].flatMap((x, group) =>
+      [-60, 60].flatMap((aside) =>
+        [-52.5, 52.5].map((behind) => ({ x: x + aside, y: 200 + group * 200 + behind })),
+      ),
+    ),
+  );
+
+/** Gives the students of a class the longest names that are common, so the drawing is tried hard. */
+export function withLongNames(address: string): Promise<void> {
+  const long = [
+    "Christoffer",
+    "Wilhelmina",
+    "Anne-Sophie",
+    "Maximilian",
+    "Charlotte M",
+    "Mohammed A",
+  ];
+  return inDatabase(async (sql) => {
+    const classId = Number(address.split("/").at(-1));
+    const students = await sql<{ id: string }[]>`
+      select id from students where class_id = ${classId} order by id`;
+    // Out of the way first, because two in a class can't have the same name on the way either.
+    await sql`update students set name = left(id::text, 30) where class_id = ${classId}`;
+    for (const [i, { id }] of students.entries()) {
+      const name =
+        i < long.length ? long[i]! : `${long[i % long.length]!} ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i]}`;
+      await sql`update students set name = ${name} where id = ${id}`;
+    }
   });
 }
 

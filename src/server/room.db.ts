@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import { insideRoom, overlaps } from "../room/placing";
+import type { Standing } from "../room/room";
 import { createClass, loadRoster } from "./classes";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
@@ -128,4 +129,22 @@ test("two windows that move different tables at once both get their way", async 
   expect((await open(teacher, one)).tables).toEqual(
     tables.with(0, { x: 125, y: 118 }).with(11, { x: 675, y: 700 }),
   );
+});
+
+test("a table that is turned keeps its angle when it is moved, and can't be turned into another", async () => {
+  const { teacher, one, other } = await newRoom();
+  const before = (await open(teacher, one)).tables;
+  const at = (to: Standing, table = 1) =>
+    moveTableInRoom(sql, teacher, { classId: one, table, to });
+  await at({ ...FREE, angle: 90 });
+  const moved = { x: 265, y: 195, angle: 90 };
+  // As from a window that was opened before the turn.
+  expect(await at({ x: 265, y: 195 })).toEqual({ isMoved: true, tables: before.with(0, moved) });
+  expect((await open(teacher, other)).tables[0]).toEqual(moved);
+
+  // Beside it there is space for one that faces the same way, and not for one that faces the board.
+  const beside = { x: 370, y: 195 };
+  expect((await at({ ...beside, angle: 90 }, 2))?.isMoved).toBe(true);
+  expect((await at({ ...beside, angle: 0 }, 2))?.isMoved).toBe(false);
+  expect((await open(teacher, one)).tables[1]).toEqual({ ...beside, angle: 90 });
 });

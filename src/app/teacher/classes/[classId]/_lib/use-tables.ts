@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { isSameRoom, moveTable } from "../../../../../room/moving";
-import type { Spot } from "../../../../../room/room";
+import type { Standing } from "../../../../../room/room";
 import type { PlannerData } from "../../../../../server/planner";
 import type { MovedTable, TableMove } from "../../../../../server/room";
 import { teacherTexts } from "../../../../../texts/teacher";
@@ -25,10 +25,10 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
   /** The same, for an arrow that is held down: it is quicker than the picture. */
   const newest = useRef(spots);
   /** The last move, until it is taken back. Null when the last change was to the plan. */
-  const [last, setLast] = useState<{ table: number; from: Spot | null } | null>(null);
+  const [last, setLast] = useState<{ table: number; from: Standing | null } | null>(null);
   const { saving, save, saveWaiting } = useMoves(showAsSaved);
 
-  function show(next: Spot[], also = () => {}) {
+  function show(next: Standing[], also = () => {}) {
     newest.current = next;
     glideTables(() => {
       also();
@@ -45,15 +45,14 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
     if (!isSameRoom(tables, newest.current)) show(tables);
   }
 
-  /** False if the spot isn't free. Then nothing happens. */
-  function move(table: number, to: Spot, { isMore = false, also }: How = {}): boolean {
+  /** Turns the table too if `to` has an angle. False if the spot isn't free. Then nothing happens. */
+  function move(table: number, to: Standing, { isMore = false, also }: How = {}): boolean {
     const from = newest.current[table - 1];
     const next = moveTable(newest.current, table, to, room);
     if (!from || !next) return false;
     show(next, also);
-    setLast((before) =>
-      isMore && before?.table === table && before.from ? before : { table, from },
-    );
+    const back = { table, from: wayBack(from, to) };
+    setLast((before) => (isMore && before?.table === table && before.from ? before : back));
     save({ classId, table, to });
     return true;
   }
@@ -82,6 +81,10 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
   };
 }
 
+/** A move says nothing about the angle, because another window may have turned the table since. */
+const wayBack = ({ x, y, angle = 0 }: Standing, to: Standing): Standing =>
+  to.angle === undefined ? { x, y } : { x, y, angle };
+
 const tellChanged = () => toast.error(teacherTexts.tables.changed, { id: "tables" });
 
 /** Sends the moves one at a time, in order, because one table may have made space for the next. */
@@ -92,9 +95,11 @@ function useMoves(onSaved: (answer: MovedTable) => void) {
   useAskBeforeLeaving(saving !== "saved");
 
   function save(move: TableMove) {
-    // Only where a table ends matters, when it is moved several times in a row.
-    if (waiting.current.at(-1)?.table === move.table) waiting.current.pop();
-    waiting.current.push(move);
+    // Only how a table stands in the end matters, when it is moved and turned several times in a row.
+    const before = waiting.current.at(-1);
+    const isSame = before?.table === move.table;
+    if (isSame) waiting.current.pop();
+    waiting.current.push(isSame ? { ...move, to: { ...before.to, ...move.to } } : move);
     void saveWaiting();
   }
 

@@ -1,6 +1,6 @@
 import type { ISql, Sql } from "postgres";
 import { byStudentName } from "../names/names";
-import type { Room, Spot } from "../room/room";
+import type { Room, Standing } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 import { classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
@@ -15,7 +15,7 @@ export type PlannerData = {
   students: Student[];
   rules: Rules;
   room: Room;
-  tables: Spot[];
+  tables: Standing[];
   /** Empty when the class has no plan yet. */
   seats: Seats;
   /** Those who keep their seat when the rest are randomized. All of them have one. */
@@ -79,7 +79,7 @@ export async function loadPlanner(
   const chosen = ownClass(sql, teacherId, classId);
   const [people, [room], [draft]] = await Promise.all([
     loadPeople(sql, teacherId, chosen),
-    sql<{ width: number; depth: number; tables: Spot[] }[]>`
+    sql<{ width: number; depth: number; tables: Standing[] }[]>`
       select width, depth, tables
       from rooms where id = (select room_id from classes where id = ${chosen})`,
     sql<{ seats: Seats; locked: StudentId[]; code: string | null; isNewest: boolean }[]>`

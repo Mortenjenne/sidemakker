@@ -1,3 +1,10 @@
+/* So that a turn can be animated, and the names stay level all the way. */
+@property --angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
 /* A table and its two chairs: exactly the 120 x 105 cm that no other table may be in. */
 .table {
   /* A button puts what it holds in the middle by itself. */
@@ -12,6 +19,12 @@
   cursor: grab;
   user-select: none;
   -webkit-touch-callout: none;
+  /* Also for one that isn't turned, because it may be on its way back. */
+  rotate: var(--angle);
+}
+
+.table :is(.name b, .number) {
+  rotate: calc(-1 * var(--angle));
 }
 
 .top {
@@ -53,6 +66,15 @@
     justify-self: end;
   }
 
+  :global(.aside) .top[data-named] {
+    grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+    padding: 0;
+  }
+
+  :global(.aside) .top[data-named] .name.name {
+    justify-self: center;
+  }
+
   .name b {
     display: block;
     font-size: min(
@@ -68,7 +90,9 @@
   /* Between the chairs, as in the plan. */
   .top[data-named] .number {
     position: absolute;
-    inset: calc(100% + 3px) 0 auto;
+    inset-block-start: calc(100% + 3px);
+    inset-inline-start: 50%;
+    translate: -50%;
     color: var(--quiet);
     font-size: 0.75rem;
     letter-spacing: normal;
@@ -158,13 +182,13 @@
   background: var(--navigation-selected);
 }
 
-/* As long as from one table to the other, and never thinner than it can be seen. */
+/* As long as from one table to the other. */
 .line {
   position: absolute;
   inset-block-start: var(--y);
   inset-inline-start: var(--x);
-  inline-size: max(2px, var(--wide));
-  block-size: max(2px, var(--deep));
+  inline-size: var(--long);
+  block-size: 2px;
   background: var(--navigation);
   translate: -50% -50%;
 }

@@ -1,5 +1,5 @@
 import type { Sql } from "postgres";
-import type { Room, Spot } from "../room/room";
+import type { Room, Standing } from "../room/room";
 import { callerOf } from "./caller";
 import { isClassCode, readClassCode } from "./class-code";
 import { inTime, studentDatabase } from "./database";
@@ -8,7 +8,7 @@ import { GuessLimit } from "./guess-limit";
 /** The whole of what a student may see: first names, tables, seats and the shape of the room. */
 export type PublishedPlan = {
   room: Room;
-  tables: (Spot & { names: [string | null, string | null] })[];
+  tables: (Standing & { names: [string | null, string | null] })[];
 };
 
 const limit = new GuessLimit();

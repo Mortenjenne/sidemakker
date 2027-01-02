@@ -180,3 +180,59 @@ test("thousands of drops and arrows never make tables overlap or leave the room"
   }
   expect(steps).toBeGreaterThan(1500);
 });
+
+test("a move keeps the angle, and a turn changes it", () => {
+  const tables = [{ x: 300, y: 300, angle: 90 }];
+  expect(moveTable(tables, 1, { x: 310, y: 300 }, room)).toEqual([{ x: 310, y: 300, angle: 90 }]);
+  expect(moveTable(tables, 1, { x: 300, y: 300, angle: 135 }, room)).toEqual([
+    { x: 300, y: 300, angle: 135 },
+  ]);
+  // Facing the board again it has no angle, like one that was never turned.
+  expect(moveTable(tables, 1, { x: 300, y: 300, angle: 0 }, room)![0]).toStrictEqual({
+    x: 300,
+    y: 300,
+  });
+});
+
+test("a turned table takes up the space of its own shape", () => {
+  const two = [
+    { x: 300, y: 300, angle: 90 },
+    { x: 600, y: 600, angle: 90 },
+  ];
+  expect(moveTable(two, 2, { x: 405, y: 300 }, room)).not.toBe(null);
+  expect(moveTable(two, 2, { x: 300, y: 405 }, room)).toBe(null);
+  expect(moveTable(two, 2, { x: 300, y: 420 }, room)).not.toBe(null);
+  expect(stepSpot([{ x: 54, y: 300, angle: 90 }], 1, "left", room)).toEqual({ x: 53, y: 300 });
+});
+
+test("turned tables are pulled together too, when their sides fit", () => {
+  const facing = [
+    { x: 600, y: 600, angle: 270 },
+    { x: 300, y: 300, angle: 90 },
+  ];
+  // Front against front, and side by side.
+  expect(dropSpot(facing, 1, { x: 411, y: 308 }, room)).toEqual({ x: 405, y: 300 });
+  const beside = [{ ...facing[0]!, angle: 90 }, facing[1]!];
+  expect(dropSpot(beside, 1, { x: 306, y: 425 }, room)).toEqual({ x: 300, y: 420 });
+});
+
+test("slanted tables are pulled together along their own sides, and stay on half centimetres", () => {
+  const slanted = [
+    { x: 600, y: 600, angle: 45 },
+    { x: 300, y: 300, angle: 45 },
+  ];
+  const spot = dropSpot(slanted, 1, { x: 388, y: 384 }, room)!;
+  expect(spot).toEqual({ x: 385, y: 385 });
+  expect(tablesBeside(slanted, 1, spot)).toEqual([2]);
+  expect(tablesInLine(slanted, 1, { x: 400, y: 400 })).toEqual([2]);
+  // One that is slanted and one that isn't have no sides that fit, so they are never in line.
+  const mixed = [{ x: 600, y: 600 }, slanted[1]!];
+  expect(tablesInLine(mixed, 1, { x: 450, y: 300 })).toEqual([]);
+  expect(dropSpot(mixed, 1, { x: 450, y: 305 }, room)).toEqual({ x: 450, y: 305 });
+});
+
+test("a room isn't the same when a table has turned", () => {
+  const turned = moveTable(start, 1, { ...start[0]!, angle: 45 }, room)!;
+  expect(isSameRoom(start, turned)).toBe(false);
+  expect(isSameRoom(start, moveTable(turned, 1, { ...start[0]!, angle: 0 }, room)!)).toBe(true);
+});

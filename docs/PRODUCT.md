@@ -191,6 +191,19 @@ Chosen by Claude while building ticket 33, for the user to judge:
 - **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand. So do moves made after it that weren't saved yet. If it happens while publishing, nothing is published until the teacher has seen the room.
 - **"Ret bordene" can't be opened while a plan is being published.**
 
+Asked for by the user while ticket 34 was built, on 2027-01-02:
+
+- **Turned tables click into place as the others do,** so that horseshoes and other shapes are easy to build. Two tables with their fronts together make a group of four, face to face.
+
+Chosen by Claude while building ticket 34, for the user to judge:
+
+- **It is the table tops that come in line,** not the chairs, because the tops are what is seen. A turned table can be flush with either end of another one or stand at its middle.
+- **Front corners meet,** also those of a slanted table, so that it can round the corner of a horseshoe.
+- **The two arms of a horseshoe come in line across the room,** when they face each other and are up to 5 metres apart.
+- **A long name on a turned table may take two lines,** and may reach a little past the edge at 90 degrees too.
+- **On a phone, a room with turned tables is drawn wider,** so the names can be read. On a computer the whole room stays on the screen, so there the longest names in groups of four get small on a small laptop.
+- **If a table can't be turned anywhere in the room, the page says so** and nothing changes.
+
 Chosen by Claude while building ticket 32, for the user to judge:
 
 - **Nobody is chosen after "Lås" or "Lås op",** or the next name that is pressed would swap with that student.

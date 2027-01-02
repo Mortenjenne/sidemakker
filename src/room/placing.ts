@@ -1,27 +1,17 @@
-import { FOOTPRINT, type Room, type Spot } from "./room";
+import { FOOTPRINT, type Room, sidesOf, type Spot, type Towards } from "./room";
 
 /** A table somewhere in the room, turned by some degrees. */
 export type PlacedTable = Spot & { angle: number };
-
-type Direction = readonly [x: number, y: number];
 
 const GRID = 5;
 /** Tables may touch, and sums with decimals are never quite exact. */
 const TOUCH = 0.01;
 
-function sidesOf({ angle }: PlacedTable): [Direction, Direction] {
-  const turned = (angle * Math.PI) / 180;
-  return [
-    [Math.cos(turned), Math.sin(turned)],
-    [-Math.sin(turned), Math.cos(turned)],
-  ];
-}
-
-export function corners(table: PlacedTable): Direction[] {
+export function corners(table: PlacedTable): Towards[] {
   const [along, across] = sidesOf(table);
   const w = FOOTPRINT.width / 2;
   const d = FOOTPRINT.depth / 2;
-  const outline: Direction[] = [
+  const outline: Towards[] = [
     [-w, -d],
     [w, -d],
     [w, d],
@@ -40,7 +30,7 @@ export function overlaps(a: PlacedTable, b: PlacedTable): boolean {
   const cornersOfA = corners(a);
   const cornersOfB = corners(b);
   return [...sidesOf(a), ...sidesOf(b)].every(([x, y]) => {
-    const seenFromHere = (corner: Direction) => corner[0] * x + corner[1] * y;
+    const seenFromHere = (corner: Towards) => corner[0] * x + corner[1] * y;
     const ofA = cornersOfA.map(seenFromHere);
     const ofB = cornersOfB.map(seenFromHere);
     return (

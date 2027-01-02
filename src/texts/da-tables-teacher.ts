@@ -1,11 +1,11 @@
 const list = new Intl.ListFormat("da-DK");
 
-/** Moving the tables. Only for the teacher's page, as the rest of their texts. */
+/** Moving and turning the tables. Only for the teacher's page, as the rest of their texts. */
 export const daTables = {
   open: "Ret bordene",
   done: "Færdig",
   forAll: "Gælder alle dine klasser i rummet.",
-  how: "Træk et bord, eller tryk på det og flyt det med pilene. Tæt på et andet bord klikker det på plads. Hver rude er 1\u00a0m.",
+  how: "Træk et bord, eller tryk på det, og flyt eller drej det med knapperne. Tæt på et andet bord klikker det på plads, også når det er drejet. Hver rude er 1\u00a0m.",
   steer: "Brug piletasterne til at gå mellem bordene. Når et bord er valgt, flytter de bordet.",
   choose: "Vælg et bord",
   names: (names: readonly string[]) => list.format(names),
@@ -18,6 +18,18 @@ export const daTables = {
       ? `Bord ${table} er flyttet.`
       : `Bord ${table} er flyttet. Det står sammen med bord ${list.format(beside.map(String))}.`,
   blocked: (table: number) => `Bord ${table} kan ikke komme længere.`,
+  turn: "Drej",
+  turnHow: "Drej bordet 45 grader med uret",
+  /** `isAside` is true if it had to go to another spot to have the space. */
+  turned: (table: number, isAside: boolean, beside: readonly number[]) =>
+    [
+      `Bord ${table} er drejet.`,
+      isAside && "Det er rykket, så der er plads.",
+      beside.length > 0 && `Det står sammen med bord ${list.format(beside.map(String))}.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  noSpaceToTurn: (table: number) => `Der er ikke plads til at dreje bord ${table}.`,
   changed: "Bordene er flyttet i et andet vindue. Nu ser du, hvordan de står.",
   failed:
     "Bordene blev ikke gemt. De står sådan her, til du lukker siden. " +

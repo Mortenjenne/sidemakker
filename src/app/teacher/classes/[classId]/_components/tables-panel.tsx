@@ -17,9 +17,9 @@ const DIRECTIONS: Direction[] = ["left", "up", "down", "right"];
 
 type Props = { tables: readonly TableWithNames[]; mode: TableMode; standing: Tables };
 
-/** Beside the drawing while the tables are moved: the arrows, and the way back to the students. */
+/** Beside the drawing while the tables are moved: the arrows, "Drej", and the way back to the students. */
 export function TablesPanel({ tables, mode, standing }: Props) {
-  const { chosen, step, closer, close } = mode;
+  const { chosen, step, turn, closer, close } = mode;
   const { saving, isLast, saveWaiting } = standing;
   const name = chosen === null ? texts.choose : everyones.plan.table(chosen);
   const names = chosen === null ? [] : tables[chosen - 1]!.names.filter((each) => each !== null);
@@ -50,6 +50,16 @@ export function TablesPanel({ tables, mode, standing }: Props) {
             />
           ))}
         </div>
+        <button
+          type="button"
+          className={`press workspace-action secondary ${styles.turn}`}
+          aria-disabled={chosen === null}
+          title={texts.turnHow}
+          onClick={turn}
+        >
+          <DeskIcon name="turn" />
+          {texts.turn}
+        </button>
         <button ref={closer} className={`press workspace-action ${styles.done}`} onClick={close}>
           {texts.done}
         </button>

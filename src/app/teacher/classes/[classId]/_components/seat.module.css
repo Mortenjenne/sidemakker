@@ -15,6 +15,10 @@
   right: 9%;
 }
 
+:global(.turned) .padlock {
+  rotate: calc(-1 * var(--angle));
+}
+
 .padlock path {
   fill: none;
   stroke: var(--ink);

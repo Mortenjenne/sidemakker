@@ -17,6 +17,11 @@ export const seatDrawingStyles = /* CSS */ `
     min-width: var(--readable);
   }
 }
+@container (30rem <= width < 52rem) {
+  .crowded .drawing {
+    min-width: var(--readable-large);
+  }
+}
 .board {
   width: 44%;
   margin: 0 auto;
@@ -29,10 +34,10 @@ export const seatDrawingStyles = /* CSS */ `
   letter-spacing: 0.03em;
   text-align: center;
 }
-/* Placed without a transform, so that nothing in the room gets a layer of its own. */
+/* Placed without a transform, so that only a turned table gets a layer of its own. */
 .desk {
   /* True to the room, measured between the walls. Only larger where a name couldn't be read. */
-  --smallest: 5.5rem;
+  --smallest: max(5.5rem, var(--readable-table));
   --true: calc((100cqw - 2 * var(--thick)) * var(--life-size));
   --width: max(var(--true), min(var(--true) * var(--grow), var(--smallest)));
   position: absolute;
@@ -42,7 +47,7 @@ export const seatDrawingStyles = /* CSS */ `
 }
 @container (min-width: 30rem) {
   .desk {
-    --smallest: 5rem;
+    --smallest: max(5rem, var(--readable-table));
   }
 }
 .top {
@@ -58,6 +63,8 @@ export const seatDrawingStyles = /* CSS */ `
 .name {
   display: grid;
   align-items: center;
+  /* As wide as what is written, because a name glides from its middle. */
+  justify-items: start;
   padding: 0 5%;
   line-height: 1.1;
 }
@@ -105,5 +112,42 @@ export const seatDrawingStyles = /* CSS */ `
   font-weight: 600;
   line-height: 1.5;
   text-align: center;
+}
+/* Turned around the middle of the table and its chairs. What is written stays level. */
+.turned {
+  /* The light still comes from the left. */
+  --right: cos(var(--angle));
+  --down: sin(var(--angle));
+  --lifted:
+    calc(2px * var(--down)) calc(2px * var(--right)) 0 var(--table-edge),
+    calc(1px * var(--right) + 4px * var(--down)) calc(4px * var(--right) - 1px * var(--down)) 4px rgb(20 28 40 / 10%),
+    calc(6px * var(--right) + 13px * var(--down)) calc(13px * var(--right) - 6px * var(--down)) 22px -6px rgb(20 28 40 / 26%);
+  rotate: var(--angle);
+  transform-origin: 50% calc(var(--width) * 0.4375);
+}
+.turned :is(.name b, .number) {
+  rotate: calc(-1 * var(--angle));
+}
+.turned .number {
+  width: max-content;
+  margin: 0 auto;
+}
+/* Each name over the middle of its own half, which is as deep as it is wide. */
+.aside .top {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aside .name.name {
+  /* Or a name that is wider than its half would start at the edge, and not be in the middle. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: 0;
+}
+.aside.aside b {
+  width: max-content;
+  max-width: calc(var(--width) * var(--share));
+  font-size: min(var(--largest-name, 1.25rem), var(--width) * 0.15, var(--width) * var(--share) / max(var(--letters-on-two), 1));
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
 }
 `;

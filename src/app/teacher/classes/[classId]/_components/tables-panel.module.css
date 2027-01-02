@@ -4,7 +4,7 @@
   line-height: 1.25rem;
 }
 
-/* On a phone: the arrows under the left thumb, and "Færdig" under the right one. */
+/* On a phone: the arrows under the left thumb, and "Færdig" under the right one, with "Drej" above. */
 .bar {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -13,7 +13,6 @@
 }
 
 .name {
-  grid-column: 1 / -1;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -28,6 +27,11 @@
   gap: var(--space-xs);
 }
 
+.bar .turn {
+  grid-area: 1 / 2;
+  min-block-size: var(--target-size);
+}
+
 .bar .arrows button {
   inline-size: var(--target-large);
   min-block-size: var(--target-large);
@@ -37,7 +41,7 @@
   -webkit-touch-callout: none;
 }
 
-.arrows button[aria-disabled="true"]:is(:global(.press.workspace-action.secondary), :hover) {
+.bar button[aria-disabled="true"]:is(:global(.press.workspace-action.secondary), :hover) {
   background: var(--sidebar);
   color: var(--line-field);
   cursor: default;
@@ -65,6 +69,10 @@
 
   .arrows button {
     flex: 1;
+  }
+
+  .bar .turn {
+    grid-area: auto;
   }
 
   .bar .done {
