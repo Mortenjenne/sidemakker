@@ -8,7 +8,7 @@
 - **Simple Scandinavian design**, creative and clearly better than the existing apps.
 - **One room, two moods.** The planner looks like a calm, precise architect's drawing. When the show starts, the same room goes dark and becomes a stage.
 
-- **Better looking counts more than being done fast** (2026-12-30). Every screen is built with the skills `emil-design-eng` by Emil Kowalski and `apple-design`, which are in `.claude/skills`.
+- **Better looking counts more than being done fast** (2026-12-30). Every screen is built with the skills `emil-design-eng` by Emil Kowalski and `apple-design`, which are in `.claude/skills` and `.agents/skills`.
 
 ## How the pages look
 
@@ -53,13 +53,10 @@ Dropped by the user: the night sky.
 
 The user wants it better animated, with a jump more like the start of a battle royale game such as Fortnite. We take the feeling, not the look: no copied figures, vehicles, music or sounds, and no weapons or elimination.
 
-Proposed by Claude, not confirmed:
+Proposed by Claude, and part of the tryout that the user judged as good:
 
-- **Real bodies.** Figures with arms and legs that run, leap, dive, steer, brake and sit down, instead of today's stiff wooden pieces.
 - **Helmets and flight suits.** Nobody is given a skin colour, hair or gender by chance. Students tell figures apart by name and colour.
-- **The build-up.** Inside the plane: the door opens, a red lamp turns green, and everyone runs out.
-- **The dive.** The whole class falls head first towards the school, overtaking each other, with the camera in the middle of it.
-- **The parachutes** open one after another over the city, and a counter shows how many are still in the air.
+- **The parachutes** open one after another, and a counter shows how many are still in the air.
 - **The landing** stays slow and clear, two by two, because that is the moment everyone waits for.
 
 All of this can be seen in the tryout in `tryouts/parachute`. The user judged it on 2026-12-30: good, and only the start had to be better, which was then done. What we learned from building it:
@@ -89,17 +86,8 @@ Avoid all of these:
 
 ## Other apps, for reference only
 
-Nothing here is decided or to be copied. Looked at on 2026-12-30: on screen, except Coddy, which was only read. Only Albert's randomize button was tried.
+Looked at on 2026-12-30. Nothing here is to be copied. None of the pages described revealing a plan seat by seat as a show, or stopping tables from overlapping.
 
-| App                                                                                                    | What we saw                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Albert](https://www.albert.io/blog/seating-chart-generator/)                                          | Useful rules and locks, but the room is a grid of boxes inside a web article. Names simply change when you randomize.                                                                          |
-| [planning.wedding](https://planning.wedding/seating-chart/app)                                         | Strong. The room fills the screen, tables sit anywhere, and walls have real measurements. Clip-art guests and a dated look.                                                                    |
-| [AhaSlides](https://ahaslides.com/features/random-name-picker/)                                        | Real suspense in its duck race, but a cartoon style, and it produces an order, not seats.                                                                                                      |
-| [Coddy](https://coddy.tech/tools/group-generator/seating-chart-maker)                                  | Similar to Albert, with separate student and teacher views.                                                                                                                                    |
-| [Seating Plan](https://seatingplan.com/)                                                               | Strong. Says 170,991 teachers use it. Furniture of any shape can be placed and turned, and it makes thousands of plans and picks the best. Built for schools' data: photos, grades, behaviour. |
-| [Floorplanner](https://floorplanner.com/da)                                                            | A flat plan and a 3D room of the same place.                                                                                                                                                   |
-| [HAY](https://www.hay.com/), [Muuto](https://www.muuto.com/), [Fritz Hansen](https://fritzhansen.com/) | Calm surfaces, few elements, one confident colour, warm light.                                                                                                                                 |
-| [Teenage Engineering](https://teenage.engineering/)                                                    | One object, lit in the dark. Dramatic with almost nothing on screen.                                                                                                                           |
-
-None of the pages described revealing a seating plan seat by seat as a show, or stopping tables from overlapping.
+- **Strong:** [planning.wedding](https://planning.wedding/seating-chart/app) (the room fills the screen, walls have real measurements) and [Seating Plan](https://seatingplan.com/) (furniture of any shape, and the best of thousands of plans).
+- **What to avoid:** [Albert](https://www.albert.io/blog/seating-chart-generator/) and [Coddy](https://coddy.tech/tools/group-generator/seating-chart-maker) (a grid of boxes), and [AhaSlides](https://ahaslides.com/features/random-name-picker/) (real suspense, but a cartoon).
+- **For the look:** [Floorplanner](https://floorplanner.com/da) (a flat plan and a 3D room of the same place), [HAY](https://www.hay.com/), [Muuto](https://www.muuto.com/) and [Fritz Hansen](https://fritzhansen.com/) (calm surfaces, one confident colour, warm light), and [Teenage Engineering](https://teenage.engineering/) (one object, lit in the dark).

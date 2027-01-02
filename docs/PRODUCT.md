@@ -169,26 +169,25 @@ Chosen by Claude while building, for the user to judge:
 - A table dropped on top of another, or through a wall, goes to the nearest free spot.
 - A plan that is already published keeps its drawing when a table is moved, until it is published again.
 
-## Open questions
-
-None right now. The first ones, about broken rules, locked students, repeated neighbours, old plans, language and deletion, were answered by the user on 2026-12-30. The answers are in the [spec](../SPEC.md#answers-to-the-first-open-questions).
-
 ## Ideas for later
 
 - Play the reveal show in sync on students' phones.
 - A room editor for drawing walls and doors.
+- **Students:** tap your own name in the list, and your table lights up. A version made for printing, for the classroom door. "Opdateret i dag" on the page, so a student knows that the plan is the newest.
+- **Teacher:** seat only half of the class again. Keep a plan on the device, so it survives a closed browser without a connection. Be told that the plan, or the class code, was changed in another window. A button that copies the link.
+- **Login:** show the password while you type it. A list of known devices, with a button to forget one or log all of them out. Commands that show which accounts there are, and close the account of a teacher who leaves.
+- **Show:** the landing follows a real plan, so everyone comes down in their own seat. Lamps along the lakes that light up as it gets dark.
 
 ## How it is done today
 
 The teacher makes groups in [Classroomscreen](https://classroomscreen.com/widgets/group-maker). Checked on 2026-12-30: tried without an account, the rest read on its own pages.
 
 - It has both kinds of rule, called "Priority pairing" and "Prevent combinations". They are set student by student on a saved name list, which needs an account.
-- It makes groups, shown as lists of names. It does not place students in a room; its seating chart is a separate template filled in by hand.
-- Without an account, all groups appeared at once about a second after the click.
+- It makes groups, shown as lists of names, about a second after the click. It does not place students in a room.
 - So the bar to beat is speed: type names, click once, done. Sidemakker must be as quick, and add the room, the show and the student view.
 
 ## Technical facts
 
 - **The database is Postgres** (decided by the user), because it already runs on their own server.
-- The rest of the technology is agreed in [TECH.md](TECH.md): Next.js, in a public repository.
+- The rest of the technology is in [TECH.md](TECH.md).
 - **The school is OK with the app**, according to the user on 2026-12-30.

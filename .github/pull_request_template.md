@@ -1,13 +1,15 @@
 Part of #
 
-<!-- Not "Closes": the ticket stays open until the result has been measured. -->
+<!-- One person reads this. Write at most 150 words, in plain language. -->
 
-## What changes and why
+## What changed
 
-## What someone can do now that they couldn't before
+<!-- Two or three sentences. -->
 
-## Checked
+## Try it
 
-## Not checked
+<!-- At most five steps, in two minutes. docs/TRY-IT.md says how to start the app. -->
 
-## Choices made, with the reason
+## Worth knowing
+
+<!-- Only what the user must decide, do or watch for, and what nobody has checked. Otherwise "Nothing". -->

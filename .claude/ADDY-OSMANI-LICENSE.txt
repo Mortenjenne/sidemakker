@@ -1,13 +1,9 @@
 These skills and agents are by Addy Osmani, copied from version 0.6.22 of
 https://github.com/addyosmani/agent-skills:
 
-- skills/test-driven-development
-- skills/incremental-implementation
 - skills/frontend-ui-engineering
-- skills/code-review-and-quality
 - skills/security-and-hardening
 - skills/performance-optimization
-- skills/debugging-and-error-recovery
 - agents/code-reviewer.md
 - agents/test-engineer.md
 - agents/security-auditor.md
@@ -15,7 +11,7 @@ https://github.com/addyosmani/agent-skills:
 The only change: an example IP address in security-and-hardening is written in
 words, because our privacy check stops every IP address.
 
-Everything else in this folder is Sidemakker's own.
+Other licences are beside this file. The rest of this folder is Sidemakker's own.
 
 MIT License
 

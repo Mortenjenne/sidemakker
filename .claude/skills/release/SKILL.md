@@ -46,7 +46,7 @@ The three rules at the top of the [ticket skill](../ticket/SKILL.md) and its sec
    Use `###` for headings inside the notes, never `##`. Write for the teacher, not for developers. Leave out changes that nobody notices. Say so if people must do something.
 
 3. Set the same number in `package.json`. The gate refuses it when the number and the newest notes don't match.
-4. Open a pull request with only these two files, and call it "Release 0.1.0". Leave out "Part of", because a release has no ticket. It is reviewed and merged like any other change, with one fresh agent that compares the notes with what was really merged.
+4. Open a pull request with only these two files, and call it "Release 0.1.0". Leave out "Part of", because a release has no ticket. One fresh agent compares the notes with what was really merged. The user merges it, like any other change.
 5. When main is green, GitHub creates the version tag and the release. Check that it is there, and give the user the link and the notes. If it isn't, read the failed run and tell the user why.
 
 Never create a release or push a tag yourself, change a published release or use a number again. If a release was wrong, fix it in a new one.

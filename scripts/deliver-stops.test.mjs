@@ -77,8 +77,10 @@ test("it stops on main, with unsaved work, and for a pull request that isn't rea
 });
 
 test("a private email address on main is told, without showing it", async (t) => {
-  const { send, hub } = built(t);
+  const { send, userMerges, hub } = built(t);
+  await send();
   hub.email = "someone@example.com";
+  userMerges();
   await assert.rejects(send(), (error) => {
     assert.match(error.message, /private email address/);
     assert.doesNotMatch(error.message, /example/);

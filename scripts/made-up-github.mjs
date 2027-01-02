@@ -151,5 +151,11 @@ export function builtTicket(t, deliver) {
   project.git("switch", "--quiet", "--create", "ticket-26");
   const reviewed = project.commit("seat");
   const send = (more) => deliver({ reviewed, text, ...more }, project.tools);
-  return { ...project, reviewed, send };
+  /** What the user does on GitHub. An agent never does it. */
+  const userMerges = () => {
+    const { number, title, head } = project.hub.pulls.at(-1);
+    const words = ["--match-head-commit", head.sha, "--subject", `${title} (#${number})`];
+    project.tools.gh("pr", "merge", String(number), ...words);
+  };
+  return { ...project, reviewed, send, userMerges };
 }
