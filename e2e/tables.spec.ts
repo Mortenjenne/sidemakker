@@ -1,60 +1,7 @@
 import { classesInOwnRoom } from "./made-up";
-import { again, button, fingers, middle, plan, saved, seat, settled, swapped, undo } from "./seats";
-import { expect, isListening, test, type Page } from "./test";
-
-const table = (page: Page, number: number) => page.locator(`[data-table="${number}"]`);
-const arrow = (page: Page, name: string) => button(page, name);
-const arrange = (page: Page) => button(page, "Ret bordene").click();
-const done = (page: Page) => button(page, "Færdig").click();
-
-/** Where the tables are, in whole centimetres, read from the drawing and not from the app's memory. */
-async function spots(page: Page) {
-  await settled(page);
-  return page.locator("[data-table]").evaluateAll((tables) =>
-    tables.map((each) => {
-      const walls = each.closest<HTMLElement>(".walls")!;
-      const { left, top } = walls.getBoundingClientRect();
-      const box = each.getBoundingClientRect();
-      const scale = 800 / walls.clientWidth;
-      return {
-        x: Math.round((box.left + box.width / 2 - left - walls.clientLeft) * scale),
-        y: Math.round((box.top + box.height / 2 - top - walls.clientTop) * scale),
-      };
-    }),
-  );
-}
-type Spots = Awaited<ReturnType<typeof spots>>;
-
-/** The drawing is measured in pixels, so a centimetre or two may be lost on the way. */
-function expectSpots(found: Spots, wanted: Spots) {
-  expect(found).toHaveLength(wanted.length);
-  found.forEach(({ x, y }, i) => {
-    expect(Math.abs(x - wanted[i]!.x), `table ${i + 1}, x`).toBeLessThanOrEqual(2);
-    expect(Math.abs(y - wanted[i]!.y), `table ${i + 1}, y`).toBeLessThanOrEqual(2);
-  });
-}
-
-function expectNoOverlap(found: Spots) {
-  for (const [i, one] of found.entries()) {
-    expect(one.x).toBeGreaterThanOrEqual(58);
-    expect(one.x).toBeLessThanOrEqual(742);
-    expect(one.y).toBeGreaterThanOrEqual(50);
-    expect(one.y).toBeLessThanOrEqual(750);
-    for (const other of found.slice(i + 1)) {
-      const isApart = Math.abs(one.x - other.x) >= 117 || Math.abs(one.y - other.y) >= 102;
-      expect(isApart, JSON.stringify([one, other])).toBe(true);
-    }
-  }
-}
-
-const movesSaved = (page: Page) =>
-  page.waitForResponse((answer) => answer.url().endsWith("/move-table") && answer.ok());
-
-async function seatEveryone(page: Page, address: string) {
-  await page.goto(address);
-  await button(page, "Giv alle en plads").click();
-  await saved(page);
-}
+import { button, fingers, middle, undo } from "./seats";
+import { arrange, arrow, expectNoOverlap, expectSpots, movesSaved, spots, table } from "./tables";
+import { expect, isListening, test } from "./test";
 
 test.describe("with a mouse", () => {
   test.skip(({ hasTouch }) => hasTouch);
@@ -170,6 +117,34 @@ test("a table is moved with the arrows alone, and it stops at the wall", async (
   await expect(undo(page)).toHaveAttribute("aria-disabled", "true");
 });
 
+test("holding an arrow ends when the table is no longer chosen, and with Enter it is one move too", async ({
+  page,
+}) => {
+  await page.goto((await classesInOwnRoom()).one);
+  await arrange(page);
+  const before = await spots(page);
+  await table(page, 1).click();
+  const right = arrow(page, "Til højre");
+  const at = await middle(right);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await expect.poll(async () => (await spots(page))[0]!.x).toBeGreaterThan(before[0]!.x + 15);
+  await page.keyboard.press("Escape");
+  const stopped = await spots(page);
+  await page.waitForTimeout(300);
+  expectSpots(await spots(page), stopped);
+  await page.mouse.up();
+
+  await table(page, 1).click();
+  await right.focus();
+  // Without letting go in between, the browser says that the key is repeated.
+  for (let i = 0; i < 4; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  expectSpots(await spots(page), stopped.with(0, { x: stopped[0]!.x + 40, y: stopped[0]!.y }));
+  await undo(page).click();
+  expectSpots(await spots(page), stopped);
+});
+
 test("with the keyboard: the arrows find a table, and then they move it", async ({ page }) => {
   await page.goto((await classesInOwnRoom()).one);
   await isListening(page);
@@ -197,135 +172,4 @@ test("with the keyboard: the arrows find a table, and then they move it", async 
   await button(page, "Færdig").focus();
   await page.keyboard.press("Enter");
   await expect(button(page, "Ret bordene")).toBeFocused();
-});
-
-test("a table that moves in one class moves in the other, with everyone at it", async ({
-  page,
-}) => {
-  const { one, other } = await classesInOwnRoom();
-  for (const address of [one, other]) {
-    await seatEveryone(page, address);
-    await button(page, "Udgiv").click();
-    await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
-  }
-  const students = await plan(page);
-  const newest = page.getByText("Eleverne kan se planen med koden");
-  const older = page.getByText("Eleverne ser den gamle plan");
-
-  await arrange(page);
-  await expect(page.getByText("Gælder alle dine klasser i rummet.")).toBeVisible();
-  // Nobody can be moved, seated or published here.
-  await expect(page.locator("[data-seat]")).toHaveCount(0);
-  await expect(again(page)).toBeHidden();
-  await expect(page.getByRole("region", { name: "Udgiv" })).toBeHidden();
-  await table(page, 1).click();
-  const isSaved = movesSaved(page);
-  await arrow(page, "Væk fra tavlen").click();
-  await isSaved;
-  const moved = await spots(page);
-  await done(page);
-  await expect(older).toBeVisible();
-  expect(await plan(page)).toEqual(students);
-
-  await page.goto(one);
-  await expect(older).toBeVisible();
-  await arrange(page);
-  expectSpots(await spots(page), moved);
-  await page.goto(`${one}/students`);
-  await expect(page.getByText("Eleverne ser stadig den gamle plan.")).toBeVisible();
-
-  // Moved back from here, both are as the students see them.
-  await page.goto(other);
-  await arrange(page);
-  await table(page, 1).click();
-  const isBack = movesSaved(page);
-  await arrow(page, "Mod tavlen").click();
-  await isBack;
-  await page.reload();
-  await expect(newest).toBeVisible();
-  await page.goto(one);
-  await expect(newest).toBeVisible();
-});
-
-test("Fortryd takes back the last change, whether it was a table or a student", async ({
-  page,
-}) => {
-  await seatEveryone(page, (await classesInOwnRoom()).one);
-  const before = await plan(page);
-  await seat(page, 0).click();
-  await seat(page, 5).click();
-  await arrange(page);
-  // The student isn't on the screen, so that can't be taken back from here.
-  await expect(undo(page)).toHaveAttribute("aria-disabled", "true");
-  const tables = await spots(page);
-  await table(page, 1).click();
-  await arrow(page, "Til højre").click();
-  await done(page);
-  await undo(page).click();
-  await expect(undo(page)).toHaveAttribute("aria-disabled", "true");
-  expect(await plan(page)).toEqual(swapped(before, 0, 5));
-  await arrange(page);
-  expectSpots(await spots(page), tables);
-
-  await table(page, 1).click();
-  await arrow(page, "Til højre").click();
-  const moved = await spots(page);
-  await done(page);
-  await seat(page, 0).click();
-  await seat(page, 5).click();
-  await undo(page).click();
-  expect(await plan(page)).toEqual(swapped(before, 0, 5));
-  await arrange(page);
-  expectSpots(await spots(page), moved);
-});
-
-test("when another window has taken the spot, the table goes back and the page says why", async ({
-  page,
-}) => {
-  const { one, other } = await classesInOwnRoom();
-  const second = await page.context().newPage();
-  for (const [window, address] of [
-    [page, one],
-    [second, other],
-  ] as const) {
-    await window.goto(address);
-    await arrange(window);
-  }
-  // Table 2 goes left until it touches table 1, and the first window doesn't know.
-  await table(second, 2).click();
-  for (let i = 0; i < 15; i++) await second.keyboard.press("ArrowLeft");
-  await expect(second.getByRole("status").filter({ hasText: "Gemt." })).toBeVisible();
-  const there = await spots(second);
-
-  await table(page, 1).click();
-  await arrow(page, "Til højre").click();
-  await expect(page.getByText("Bordene er flyttet i et andet vindue.")).toBeVisible();
-  await expect.poll(async () => (await spots(page))[1]!.x).toBeLessThan(290);
-  expectSpots(await spots(page), there);
-  await second.close();
-});
-
-test("a move that couldn't be saved stays on the screen, and is saved before publishing", async ({
-  page,
-}) => {
-  await seatEveryone(page, (await classesInOwnRoom()).one);
-  await arrange(page);
-  await page.route("**/move-table", (route) => route.abort());
-  await table(page, 1).click();
-  await arrow(page, "Til højre").click();
-  await expect(page.getByText("Bordene blev ikke gemt.")).toBeVisible();
-  const moved = await spots(page);
-  await done(page);
-  await expect(page.getByText("Bordene blev ikke gemt.")).toBeVisible();
-  await button(page, "Udgiv").click();
-  await expect(page.getByText("Kunne ikke udgive planen")).toBeVisible();
-
-  await page.unroute("**/move-table");
-  await button(page, "Udgiv").click();
-  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
-  await expect(page.getByText("Bordene blev ikke gemt.")).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByText("Eleverne kan se planen med koden")).toBeVisible();
-  await arrange(page);
-  expectSpots(await spots(page), moved);
 });

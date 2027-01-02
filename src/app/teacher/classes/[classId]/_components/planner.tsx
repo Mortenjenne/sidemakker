@@ -162,7 +162,7 @@ function ClassPanel(props: PanelProps) {
       {!mode.isOn && standing.saving === "failed" && (
         <SaveFailed
           text={teacherTexts.tables.failed}
-          onSaveAgain={() => void standing.allSaved()}
+          onSaveAgain={() => void standing.saveWaiting()}
         />
       )}
       <p className={styles.hint}>{teacherTexts.moving.how}</p>

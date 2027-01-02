@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { dropSpot } from "../../../../../room/moving";
+import { dropSpot, isSameSpot } from "../../../../../room/moving";
 import type { Room, Spot } from "../../../../../room/room";
 import { watchDrags } from "./dragging";
 
@@ -8,7 +8,7 @@ type Work = {
   /** How the tables stand right now. */
   now: () => readonly Spot[];
   /**
-   * `to` is the nearest free spot, or null if the table goes back. `putDown` belongs in the same
+   * `to` is a free spot, or null if the table goes back. `putDown` belongs in the same
    * picture as the move.
    */
   onDrop: (table: number, to: Spot | null, putDown: () => void) => void;
@@ -43,7 +43,7 @@ export function useTableDrag(area: RefObject<HTMLElement | null>, room: Room, wo
     const landing = dropSpot(work.now(), table, at, room);
     held.current.landing = landing;
     setLifted((before) =>
-      before?.landing?.x === landing?.x && before?.landing?.y === landing?.y
+      before?.landing && landing && isSameSpot(before.landing, landing)
         ? before
         : { table, landing },
     );

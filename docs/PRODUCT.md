@@ -184,7 +184,7 @@ Chosen by Claude while building ticket 33, for the user to judge:
 - **Holding an arrow down is one move,** so "Fortryd" takes all of it back.
 - **A table that was dragged stays chosen,** so the arrows can take it the last bit.
 - **In "Ret bordene", "Fortryd" only takes back moves of tables,** because the students aren't on the screen. Afterwards it is about the last change, whatever it was.
-- **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand.
+- **If another window has taken the spot, the table goes back,** and the page says so and shows how the tables stand. So do moves made after it that weren't saved yet. If it happens while publishing, nothing is published until the teacher has seen the room.
 - **"Ret bordene" can't be opened while a plan is being published.**
 
 Chosen by Claude while building ticket 32, for the user to judge:

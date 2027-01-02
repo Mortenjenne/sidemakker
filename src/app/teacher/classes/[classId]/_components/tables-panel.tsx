@@ -17,7 +17,7 @@ const DIRECTIONS: Direction[] = ["left", "up", "down", "right"];
 /** Beside the drawing while the tables are moved: the arrows, and the way back to the students. */
 export function TablesPanel({ mode, standing }: { mode: TableMode; standing: Tables }) {
   const { chosen, step, closer, close } = mode;
-  const { saving, isLast, allSaved } = standing;
+  const { saving, isLast, saveWaiting } = standing;
   const name = chosen === null ? texts.choose : everyones.plan.table(chosen);
   return (
     <div className={planner.class}>
@@ -31,7 +31,7 @@ export function TablesPanel({ mode, standing }: { mode: TableMode; standing: Tab
           )}
         </p>
         {saving === "failed" && (
-          <SaveFailed text={texts.failed} onSaveAgain={() => void allSaved()} />
+          <SaveFailed text={texts.failed} onSaveAgain={() => void saveWaiting()} />
         )}
       </div>
       <div className={`${bar.bar} ${styles.bar}`}>

@@ -15,8 +15,9 @@ export const BY_HAND = { duration: 260, delay: 0 };
 const names = () => [...document.querySelectorAll<HTMLElement>(".name b, [data-glides]")];
 
 /**
- * Lets every name glide from where it is on the screen right now to where it belongs after the
- * change. "Right now" is also the middle of another glide, so pressing again never makes a jump.
+ * Lets every name, or the `things` given, glide from where it is on the screen right now to where it
+ * belongs after the change. "Right now" is also the middle of another glide, so pressing again never
+ * makes a jump.
  */
 export function glide(change: () => void, pace = EVERYONE, things = names) {
   const before = new Map(things().map((name) => [name.textContent, name.getBoundingClientRect()]));

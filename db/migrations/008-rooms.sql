@@ -1,3 +1,6 @@
+-- In the order the app takes them, or a teacher who publishes meanwhile could stop this halfway.
+lock table teacher, classes, rooms in access exclusive mode;
+
 -- Each teacher has a room of their own, so nobody can move another teacher's tables. The one that
 -- everybody shared belongs to nobody now. It is the standard room, which the others start as a copy of.
 alter table rooms add column teacher_id integer references teacher;
@@ -29,6 +32,8 @@ begin
   return new;
 end
 $$;
+-- Nobody calls it by hand, least of all the student page's user.
+revoke execute on function put_class_in_own_room() from public;
 create trigger put_class_in_own_room before insert or update of teacher_id on classes
   for each row execute function put_class_in_own_room();
 

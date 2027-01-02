@@ -25,8 +25,8 @@
 }
 
 .bar .arrows button {
-  inline-size: 48px;
-  min-block-size: 48px;
+  inline-size: var(--target-large);
+  min-block-size: var(--target-large);
   padding: 0;
   /* Held down, and never a scroll or a mark of text. */
   touch-action: none;
@@ -40,12 +40,16 @@
 }
 
 .bar .done {
-  min-block-size: 48px;
+  min-block-size: var(--target-large);
 }
 
 @container teacher-content (width < 23rem) {
   .bar .arrows button {
-    inline-size: 42px;
+    inline-size: var(--target-size);
+  }
+
+  .bar .done {
+    padding-inline: var(--space-s);
   }
 }
 

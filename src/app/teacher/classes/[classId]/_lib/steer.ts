@@ -24,11 +24,16 @@ export function nextTowards(places: readonly Point[], from: number, towards: Poi
   return best;
 }
 
+/** The arrow that was pressed. With another key it belongs to the browser, such as Alt and left. */
+export function arrowIn(event: KeyboardEvent): keyof typeof ARROWS | null {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  return Object.hasOwn(ARROWS, event.key) ? (event.key as keyof typeof ARROWS) : null;
+}
+
 /** Lets the arrow keys go between the seats and the names, so Tab doesn't have to pass all of them. */
 export function steer(event: KeyboardEvent<HTMLElement>) {
-  // With another key they belong to the browser, such as Alt and left for going back.
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (!Object.hasOwn(ARROWS, event.key)) return;
+  const arrow = arrowIn(event);
+  if (!arrow) return;
   const all = [...document.querySelectorAll<HTMLElement>("[data-steer]")];
   const from = all.findIndex((place) => place === event.target);
   if (from < 0) return;
@@ -37,5 +42,5 @@ export function steer(event: KeyboardEvent<HTMLElement>) {
     const { left, top, width, height } = place.getBoundingClientRect();
     return { x: left + width / 2, y: top + height / 2 };
   });
-  all[nextTowards(middles, from, ARROWS[event.key as keyof typeof ARROWS])]!.focus();
+  all[nextTowards(middles, from, ARROWS[arrow])]!.focus();
 }

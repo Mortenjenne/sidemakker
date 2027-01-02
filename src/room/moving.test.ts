@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { dropSpot, type Direction, isSameRoom, moveTable, stepSpot } from "./moving";
-import { insideRoom, overlaps } from "./placing";
+import { insideRoom, nearestFree, overlaps } from "./placing";
 import type { Spot } from "./room";
 
 const room = { width: 800, depth: 800 };
@@ -55,6 +55,19 @@ test("further away it stays where it is dropped, and it never snaps to a spot th
   const three = [...two, { x: 423, y: 307 }];
   const spot = dropSpot(three, 1, { x: 400, y: 310 }, room)!;
   expect(moveTable(three, 1, spot, room)).not.toBe(null);
+});
+
+test("dropped far outside the room, it still lands at the free spot that is nearest", () => {
+  for (const at of [
+    { x: 1000, y: 210 },
+    { x: -500, y: 620 },
+    { x: 400, y: 1500 },
+  ]) {
+    const others = start.slice(1).map((spot) => ({ ...spot, angle: 0 }));
+    const nearest = nearestFree({ ...at, angle: 0 }, others, room)!;
+    const spot = dropSpot(start, 1, at, room)!;
+    expect(Math.hypot(spot.x - nearest.x, spot.y - nearest.y)).toBeLessThanOrEqual(25);
+  }
 });
 
 test("without a free spot there is nowhere to drop it", () => {

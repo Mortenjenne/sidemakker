@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 
 /** How long a button is held before it goes on by itself, and then how often, in milliseconds. */
 const PATIENCE = 350;
@@ -9,11 +9,16 @@ export function useHold(work: (isMore: boolean) => boolean) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The click that follows a press is the same press. One without a press comes from a key. */
   const wasPressed = useRef(false);
+  /** A key that is held down gives one click after another. */
+  const isRepeated = useRef(false);
+  /** What is chosen can change while the button is held. */
+  const newest = useRef(work);
+  useEffect(() => void (newest.current = work));
   const stop = () => clearTimeout(timer.current);
   useEffect(() => stop, []);
 
   function goOn(wait: number) {
-    timer.current = setTimeout(() => work(true) && goOn(PACE), wait);
+    timer.current = setTimeout(() => newest.current(true) && goOn(PACE), wait);
   }
 
   return {
@@ -32,10 +37,13 @@ export function useHold(work: (isMore: boolean) => boolean) {
     onBlur: stop,
     onClick: () => {
       stop();
-      if (!wasPressed.current) work(false);
-      wasPressed.current = false;
+      if (!wasPressed.current) work(isRepeated.current);
+      wasPressed.current = isRepeated.current = false;
     },
-    onKeyDown: () => void (wasPressed.current = false),
+    onKeyDown: ({ repeat }: KeyboardEvent) => {
+      wasPressed.current = false;
+      isRepeated.current = repeat;
+    },
     // A finger that rests opens a menu on some phones.
     onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
   };

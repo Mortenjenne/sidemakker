@@ -118,8 +118,8 @@ function usePlanPublishing(saving: Saving, wasAccepted: (sent: NewPlan) => void,
   async function publishPlan(sent: NewPlan) {
     setPublishing(true);
     try {
-      // The students get the tables as they are on the server.
-      if (!(await standing.allSaved())) return null;
+      // The students get the tables as they are on the server, so the teacher must have seen them.
+      if (!(await standing.saveWaiting())) return null;
       const answer = await askServer<string>(PUBLISH_PLAN, sent);
       if (wasPublished(answer)) wasAccepted(sent);
       return answer;

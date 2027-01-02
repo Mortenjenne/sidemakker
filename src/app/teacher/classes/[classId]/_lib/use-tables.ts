@@ -26,7 +26,7 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
   const newest = useRef(spots);
   /** The last move, until it is taken back. Null when the last change was to the plan. */
   const [last, setLast] = useState<{ table: number; from: Spot | null } | null>(null);
-  const { saving, save, allSaved } = useMoves(showAsSaved);
+  const { saving, save, saveWaiting } = useMoves(showAsSaved);
 
   function show(next: Spot[], also = () => {}) {
     newest.current = next;
@@ -40,7 +40,7 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
   function showAsSaved({ isMoved, tables }: MovedTable) {
     if (!isMoved) {
       setLast(null);
-      toast.error(teacherTexts.tables.changed, { id: "tables" });
+      tellChanged();
     }
     if (!isSameRoom(tables, newest.current)) show(tables);
   }
@@ -62,6 +62,8 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
     if (!last?.from) return false;
     const isBack = move(last.table, last.from);
     setLast({ table: last.table, from: null });
+    // Another window has put a table there since.
+    if (!isBack) tellChanged();
     return isBack;
   }
 
@@ -76,9 +78,11 @@ export function useTables({ classId, room, tables: atFirst }: PlannerData) {
     /** The plan was changed, so that is what can be taken back now. */
     forgetUndo: () => setLast(null),
     saving,
-    allSaved,
+    saveWaiting,
   };
 }
+
+const tellChanged = () => toast.error(teacherTexts.tables.changed, { id: "tables" });
 
 /** Sends the moves one at a time, in order, because one table may have made space for the next. */
 function useMoves(onSaved: (answer: MovedTable) => void) {
@@ -91,16 +95,20 @@ function useMoves(onSaved: (answer: MovedTable) => void) {
     // Only where a table ends matters, when it is moved several times in a row.
     if (waiting.current.at(-1)?.table === move.table) waiting.current.pop();
     waiting.current.push(move);
-    void allSaved();
+    void saveWaiting();
   }
 
-  /** Tries the moves that are left. False if the server can't be reached, or says no to all of it. */
-  function allSaved(): Promise<boolean> {
+  /**
+   * Sends the moves that are left. False if they aren't saved, or if the tables don't stand as the
+   * teacher thought, because another window had taken a spot.
+   */
+  function saveWaiting(): Promise<boolean> {
     working.current ??= work().finally(() => void (working.current = null));
     return working.current;
   }
 
   async function work(): Promise<boolean> {
+    let isAsShown = true;
     for (let move = waiting.current.shift(); move; move = waiting.current.shift()) {
       setSaving("saving");
       const answer = await askServer<MovedTable>(MOVE_TABLE, move);
@@ -110,12 +118,15 @@ function useMoves(onSaved: (answer: MovedTable) => void) {
         return false;
       }
       // What was moved since then was moved in a room that isn't like that.
-      if (!answer.isMoved) waiting.current = [];
+      if (!answer.isMoved) {
+        waiting.current = [];
+        isAsShown = false;
+      }
       if (waiting.current.length === 0) onSaved(answer);
     }
     setSaving("saved");
-    return true;
+    return isAsShown;
   }
 
-  return { saving, save, allSaved };
+  return { saving, save, saveWaiting };
 }

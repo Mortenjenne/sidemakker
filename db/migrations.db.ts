@@ -171,6 +171,23 @@ test("the version before rooms had owners still makes classes, each in the teach
   await old.end();
 });
 
+test("someone who publishes while the rooms are shared out doesn't stop it", async () => {
+  const old = await beforeRooms("sidemakker_rooms_busy_test");
+  const migrating = await old.begin(async (tx) => {
+    // As the app does it: first the class, and then its room.
+    await tx`select from classes where id = 1 for no key update`;
+    const started = migrate(old).then(
+      () => "done",
+      (error: Error) => error.message,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await tx`select tables from rooms`;
+    return { started };
+  });
+  expect(await migrating.started).toBe("done");
+  await old.end();
+});
+
 test("the made-up classes get a room when the first account does", async () => {
   const fresh = postgres(await freshDatabase("sidemakker_rooms_first_test"), {
     onnotice: () => {},
