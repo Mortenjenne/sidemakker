@@ -70,8 +70,33 @@ test("the rules are covered again when I close them, also with the keyboard", as
   await expect(inTheWay(page)).toHaveCount(23);
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
+  await expect(button(page, "Giv alle en plads")).toBeFocused();
   await askWhy(page);
   await expect(inTheWay(page)).toHaveCount(0);
+});
+
+test("when the box is closed before a removal fails, I am still told", async ({ page }) => {
+  await page.goto(await classOfItsOwn("Umulige regler"));
+  await askWhy(page);
+  await button(page, "Vis reglerne").click();
+  const { promise: closed, resolve: fail } = Promise.withResolvers<void>();
+  await page.route("/teacher/api/remove-rule", async (route) => {
+    await closed;
+    await route.abort();
+  });
+  await button(page, "Fjern reglen om Bo og Noah").click();
+  await button(page, "Luk").click();
+  await expect(dialog(page)).toHaveCount(0);
+  fail();
+  await expect(toast(page).filter({ hasText: "Der kom intet svar" })).toBeVisible();
+});
+
+test("a double click removes only one rule", async ({ page }) => {
+  await page.goto(`${await classOfItsOwn("Umulige regler")}/rules`);
+  await button(page, "Vis reglerne").click();
+  await button(page, "Fjern reglen om Bo og Noah").dblclick({ delay: 150 });
+  await expect(page.getByText("Reglen er fjernet.")).toBeVisible();
+  await expect(rowsOf(page, "Regler")).toHaveCount(22);
 });
 
 test("a rule too many is explained at once, apart from the rules that do no harm", async ({

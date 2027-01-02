@@ -45,6 +45,19 @@ test("when one group is solved, the other is shown", () => {
   );
 });
 
+test("two groups without a rule in common are shown one at a time", () => {
+  // s0 may sit with nobody, and six others can't all get one of the four who are left.
+  const students = names(10);
+  const alone = apartFromAll("s0", students);
+  const six = pairs(students.slice(1, 7));
+  expect(explain(students, { apart: [...six, ...alone], together: [] })?.apart).toEqual(alone);
+  const second = explain(students, { apart: [...six, ...alone.slice(1)], together: [] });
+  expect(second).not.toBe(null);
+  // Without the six, s0 was all that was wrong.
+  expect(explain(students, { apart: alone.slice(1), together: [] })).toBe(null);
+  expect(explain(students, { apart: six, together: [] })?.apart).toEqual(six);
+});
+
 test("the rules of the same student stand together, and the busiest student comes first", () => {
   // Four who must all sit apart, in a class with only two others.
   const apart: Pair[] = [

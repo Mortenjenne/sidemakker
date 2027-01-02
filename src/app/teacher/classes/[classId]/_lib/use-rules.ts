@@ -12,7 +12,7 @@ const texts = teacherTexts.rules;
 
 /** Each message takes the place of the one before, or they would cover the list on a phone. */
 const ONE_MESSAGE = { id: "rule" };
-const tellInCorner = (problem: string): void => void toast.error(problem, ONE_MESSAGE);
+export const tellInCorner = (problem: string): void => void toast.error(problem, ONE_MESSAGE);
 
 /** The rules for a class, and what the teacher can do with them. Each change is saved at once. */
 export function useRules(classId: number, students: Student[], atFirst: Rules) {

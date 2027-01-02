@@ -5,7 +5,7 @@ import type { Saving } from "../_lib/use-saving";
 type Table = { names: readonly [string | null, string | null] };
 
 type Props = {
-  /** How many times the teacher has asked for a new plan. */
+  /** How many times everyone has been given a new seat. */
   presses: number;
   saving: Saving;
   classSize: number;

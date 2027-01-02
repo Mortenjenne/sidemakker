@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Rules } from "../../../../../seating/pairs";
 import { teacherTexts } from "../../../../../texts/teacher";
 import styles from "./in-the-way.module.css";
-import { listRules, RuleList, type RuleListProps } from "./rule-list";
+import { listByStudent } from "../_lib/list-rules";
+import { RuleList, type RuleListProps } from "./rule-list";
 
 const texts = teacherTexts.rules;
 
@@ -17,12 +18,12 @@ type Props = Pick<RuleListProps, "nameOf" | "onRemove"> & {
 
 /** Why the rules can't all be followed, and the ones to choose between. */
 export function InTheWay({ group, classSize, heading, children, ...list }: Props) {
-  const rules = group ? listRules(group) : [];
+  const rules = group ? listByStudent(group) : [];
   const [first, ...rest] = rules;
   const inAll = first?.pair.find((id) => rest.every(({ pair }) => pair.includes(id)));
   return (
     <>
-      {/* Always here, so a screen reader notices when it changes. */}
+      {/* Stays when the rules change, so a screen reader notices the new text. */}
       <div role="status" className={styles.why}>
         {group ? (
           <>

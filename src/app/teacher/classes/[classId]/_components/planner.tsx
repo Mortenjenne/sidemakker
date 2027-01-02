@@ -31,17 +31,23 @@ function useSeating(data: PlannerData, page: string) {
   const rules = useRules(data.classId, data.students, data.rules);
   const plan = usePlan({ ...data, rules: rules.rules }, page);
   const [isSolving, setSolving] = useState(false);
+  const mainButton = useRef<HTMLButtonElement>(null);
   const { seats } = plan;
   const seatEveryone = () =>
     tellProblem(plan.seatEveryone(), seats.length, data.students.length, () => setSolving(true));
   const waiting = data.students.filter(({ id }) => !seats.includes(id));
   const isSeated = waiting.length < data.students.length;
-  return { rules, plan, waiting, isSeated, seatEveryone, isSolving, setSolving };
+  function stopSolving() {
+    setSolving(false);
+    // The message that opened the box is gone, and the keyboard needs somewhere to be.
+    mainButton.current?.focus();
+  }
+  return { rules, plan, waiting, isSeated, seatEveryone, isSolving, stopSolving, mainButton };
 }
 
 export function Planner({ page, address, ...data }: Props) {
   const seating = useSeating(data, page);
-  const { rules, plan, isSeated, seatEveryone, isSolving, setSolving } = seating;
+  const { rules, plan, isSeated, seatEveryone, isSolving, stopSolving } = seating;
   const tables = tablesWithNames(data, plan.seats);
 
   return (
@@ -56,7 +62,7 @@ export function Planner({ page, address, ...data }: Props) {
           rules={rules}
           seat={isSeated ? teacherTexts.again : teacherTexts.seat}
           onSeat={seatEveryone}
-          onClose={() => setSolving(false)}
+          onClose={stopSolving}
         />
       )}
       <Notifications visibleToasts={1} mobileOffset={{ bottom: ABOVE_THE_BUTTON }} />
@@ -72,8 +78,7 @@ type PanelProps = Pick<Props, "address"> & {
 
 /** Beside the drawing: how it went, and what the teacher can do. */
 function ClassPanel({ data, address, seating, tables }: PanelProps) {
-  const { rules, plan, waiting, isSeated, seatEveryone } = seating;
-  const mainButton = useRef<HTMLButtonElement>(null);
+  const { rules, plan, waiting, isSeated, seatEveryone, mainButton } = seating;
   const canPublish = isSeated && waiting.length === 0;
 
   function saveAgain() {

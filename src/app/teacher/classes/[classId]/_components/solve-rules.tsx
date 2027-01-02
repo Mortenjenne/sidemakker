@@ -6,7 +6,7 @@ import { teacherTexts } from "../../../../../texts/teacher";
 import { openAtOnce } from "../../../_lib/open-at-once";
 import { isStillIn } from "../_lib/focus";
 import { useCover } from "../_lib/use-cover";
-import type { useRules } from "../_lib/use-rules";
+import { tellInCorner, type useRules } from "../_lib/use-rules";
 import { InTheWay } from "./in-the-way";
 import styles from "./solve-rules.module.css";
 
@@ -80,8 +80,9 @@ function Shown({ rules: { nameOf, remove }, group, classSize, onGone }: ShownPro
 
   async function removeAndMoveOn(rule: Rule, button: Element) {
     setProblem(null);
-    // A message in the corner would be behind the dialog.
-    const isGone = await remove(rule, setProblem);
+    // A message in the corner would be behind the dialog, unless it was closed before the answer.
+    const tell = (why: string) => (button.isConnected ? setProblem(why) : tellInCorner(why));
+    const isGone = await remove(rule, tell);
     if (isGone && isStillIn(button)) onGone();
   }
 

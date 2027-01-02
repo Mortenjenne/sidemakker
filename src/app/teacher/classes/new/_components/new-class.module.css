@@ -90,27 +90,6 @@
   overflow-wrap: anywhere;
 }
 
-.choice {
-  min-block-size: var(--target-size);
-  max-inline-size: 100%;
-  padding-inline: var(--space-control);
-  border: 1px solid var(--line-control);
-  border-radius: var(--corner-control);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-note);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .choice:hover {
-    background: var(--surface-hover);
-  }
-}
-
 .count {
   font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;

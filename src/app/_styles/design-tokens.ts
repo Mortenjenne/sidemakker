@@ -51,6 +51,7 @@ export const designTokens = /* CSS */ `
   --space-s: 8px;
   --space-control: 12px;
   --space-m: 16px;
+  --space-button: 18px;
   --space-l: 24px;
   --space-xl: 32px;
   --corner-control: 6px;
@@ -62,6 +63,7 @@ export const designTokens = /* CSS */ `
   --target-size: 44px;
   --target-large: 52px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-press: 100ms;
   --motion-quick: 160ms;
 
   --lifted:

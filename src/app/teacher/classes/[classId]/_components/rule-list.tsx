@@ -1,4 +1,4 @@
-import { KINDS, type Rules, type StudentId } from "../../../../../seating/pairs";
+import type { StudentId } from "../../../../../seating/pairs";
 import type { Rule } from "../../../../../server/rules";
 import { teacherTexts } from "../../../../../texts/teacher";
 import { DeskIcon } from "../../../_components/desk-icon";
@@ -6,9 +6,6 @@ import list from "./class-list.module.css";
 import { namesIn } from "../_lib/why-not";
 
 const texts = teacherTexts.rules;
-
-export const listRules = (rules: Rules): Rule[] =>
-  KINDS.flatMap((kind) => rules[kind].map((pair): Rule => ({ kind, pair })));
 
 export type RuleListProps = {
   /** What a screen reader calls the list. */
@@ -32,7 +29,10 @@ export function RuleList({ label, rules, nameOf, onRemove }: RuleListProps) {
               className={list.icon}
               aria-label={texts.remove(...names)}
               title={texts.remove(...names)}
-              onClick={({ currentTarget }) => onRemove(rule, currentTarget)}
+              onClick={({ currentTarget, detail }) => {
+                // The second half of a double click can land on the rule that has moved up.
+                if (detail < 2) onRemove(rule, currentTarget);
+              }}
             >
               <DeskIcon name="remove" />
             </button>

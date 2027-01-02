@@ -33,7 +33,6 @@ export function usePlan(data: PlannerData, page: string) {
 
   /** Gives the reason when it can't be done. Then nobody is moved. */
   function seatEveryone(): Problem | null {
-    setPresses(presses + 1);
     const result = arrange({
       students: students.map(({ id }) => id),
       tables: tables.length,
@@ -41,6 +40,7 @@ export function usePlan(data: PlannerData, page: string) {
       previous: neighbours(plan.seats),
     });
     if (!result.ok) return result;
+    setPresses(presses + 1);
     const { seats } = result;
     newestSeats.current = seats;
     glide(() => change({ type: "seat everyone", seats }));

@@ -66,7 +66,7 @@ Decided on 2026-12-31:
 Recommended by Claude, and approved with the plan the same day:
 
 - **Pressing a class opens its seating plan.** Inside a class there are three tabs: Plan, Students and Rules. The plan belongs to a class, so it is a tab there and not a place of its own in the sidebar.
-- **Rules are on a tab of their own,** so they are never on the screen together with the plan when the class can see it. The box that explains why they can't be followed is covered for the same reason.
+- **Rules are on a tab of their own,** so they are never on the screen together with the plan by accident. Only the box that explains why they can't be followed shows some of them over the plan, and only after the teacher has pressed "Vis reglerne".
 - **On a phone** the sidebar is closed and opens over the page.
 
 ### Making a class

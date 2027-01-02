@@ -106,7 +106,7 @@ button {
   place-items: center;
   min-height: var(--target-large);
   padding: 12px 26px;
-  /* Seen only when the computer uses its own few colours. */
+  /* Seen only when the computer uses its own few colours, or is asked for more contrast. */
   border: 1px solid transparent;
   border-radius: var(--corner-button);
   background: var(--ink);
@@ -129,10 +129,13 @@ button {
 }
 .press.workspace-action {
   min-height: var(--target-size);
-  padding: var(--space-s) 18px;
+  padding: var(--space-s) var(--space-button);
   font-size: var(--text-note);
   line-height: 1.2;
   white-space: normal;
+  /* A long name inside is broken, instead of making the page wider. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .press.workspace-action.secondary {
   background: var(--button-quiet);
@@ -159,7 +162,7 @@ button {
   transform: scale(0.97);
   background-color: var(--button-down);
   /* Down at once, and a little softer on the way up. */
-  transition-duration: 100ms;
+  transition-duration: var(--motion-press);
 }
 @media (prefers-reduced-motion: reduce) {
   .press:active {
