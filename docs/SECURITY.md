@@ -30,8 +30,8 @@ What we protect: the names and seats of 13-16-year-olds, the teacher's rules (th
 - **Only what a screen needs is sent to the browser.** Anything handed to an interactive part of the page can be read there. The teacher's texts are in a file of their own, or the start page's scripts would tell a student that there are rules.
 - **Every class and device belongs to a teacher,** and every query for a class asks for the teacher in the same query. Somebody else's class looks exactly like one that doesn't exist. A class without an owner is shown to nobody.
 - **A test finds every address by itself** and asks it without a login, with an old key, with a made-up one and as a teacher who doesn't own the class.
-- **A class is deleted with one row.** Every table about classes points at `classes` with `on delete cascade`, and a new one must do the same. A test looks in every table, and fails when a new one is neither filled by the test nor listed as having nothing to do with classes.
-- **A removed student is deleted at once.** The page keeps what the undo needs, and sends it back if it is pressed. Only the published plan holds the name, until it is published again.
+- **A class is deleted with one row.** Every table about classes points at `classes` with `on delete cascade`, and a new one must do the same. A test looks in every table, and fails when a new one is neither filled by the test nor listed as having nothing to do with classes. The server checks the written name of the class too, not only the page.
+- **A removed student is deleted at once.** The page keeps what the undo needs, and sends it back if it is pressed. In the database, only the published plan then holds the name, until it is published again. The locked backups hold it until the oldest are removed ([SERVER.md](SERVER.md#when-a-class-is-deleted)).
 
 ## Class codes
 
@@ -56,7 +56,7 @@ Why it is our own: [ADR-0005](adr/0005-login-without-a-framework.md). What the t
 - **Between the password and the code** there is a third key, which is worth nothing but a try at the code. It lasts for ten minutes.
 - A login that never had a code opens nothing.
 - **The cookie is the safest kind unless `ALLOW_HTTP` is set,** which is only for your own computer.
-- After a wrong try, the email is kept for five minutes in a cookie that scripts can't read. It is never put in the address, because addresses end up in logs.
+- **The email is only there to log in with,** and for mail about a forgotten password one day. After a wrong try, it is kept for five minutes in a cookie that scripts can't read. It is never put in the address, because addresses end up in logs.
 
 **Codes from the phone**
 

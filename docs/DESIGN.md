@@ -53,6 +53,8 @@ Dropped by the user: the night sky.
 
 The user wants it better animated, with a jump more like the start of a battle royale game such as Fortnite. We take the feeling, not the look: no copied figures, vehicles, music or sounds, and no weapons or elimination.
 
+Proposed by Claude, and part of the tryout that the user judged as good:
+
 - **Helmets and flight suits.** Nobody is given a skin colour, hair or gender by chance. Students tell figures apart by name and colour.
 - **The parachutes** open one after another, and a counter shows how many are still in the air.
 - **The landing** stays slow and clear, two by two, because that is the moment everyone waits for.
@@ -84,7 +86,7 @@ Avoid all of these:
 
 ## Other apps, for reference only
 
-Looked at on 2026-12-30. Nothing here is to be copied. None of them reveals a plan seat by seat as a show, or stops tables from overlapping.
+Looked at on 2026-12-30. Nothing here is to be copied. None of the pages described revealing a plan seat by seat as a show, or stopping tables from overlapping.
 
 - **Strong:** [planning.wedding](https://planning.wedding/seating-chart/app) (the room fills the screen, walls have real measurements) and [Seating Plan](https://seatingplan.com/) (furniture of any shape, and the best of thousands of plans).
 - **What to avoid:** [Albert](https://www.albert.io/blog/seating-chart-generator/) and [Coddy](https://coddy.tech/tools/group-generator/seating-chart-maker) (a grid of boxes), and [AhaSlides](https://ahaslides.com/features/random-name-picker/) (real suspense, but a cartoon).

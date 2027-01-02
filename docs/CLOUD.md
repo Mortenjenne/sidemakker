@@ -36,5 +36,6 @@ Only the user can approve these first: the [Claude GitHub App](https://github.co
 ## Good to know
 
 - The agent uses the same limits as the rest of the user's Claude plan. Every run costs a little, also when it has nothing to do, so turn the schedule off when the tickets are merged.
+- Agents in the cloud can't move cards on the board. The user moves them, or asks an agent on their computer to do it.
 - The list of private words stays on the user's computer. Don't mention the school's name to the agent.
 - Plugins on a computer don't follow along to the cloud, so the skills are copied into the repository: from [Matt Pocock](../.claude/MATT-POCOCK-SKILLS.md), [Addy Osmani](https://github.com/addyosmani/agent-skills) and [Emil Kowalski](https://github.com/emilkowalski/skills). To update them, copy the new version and read what changed. Addy Osmani's plugin is switched off in `.claude/settings.json`, so they aren't loaded twice.

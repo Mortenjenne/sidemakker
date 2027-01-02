@@ -1,6 +1,6 @@
 # Sidemakker
 
-Seating plans for school classes: a teacher decides who sits where, and the class finds out. Danish words are the ones on the screen.
+Seating plans for school classes: a teacher decides who sits where, and the class finds out. Words in italics are the Danish ones on the screen.
 
 ## People
 
@@ -31,8 +31,8 @@ One place at a **Table**, for one **Student** or nobody. _Plads_.
 _Avoid_: chair, spot
 
 **Neighbours**:
-Two **Students** at the same **Table**. _Sidemakkere_.
-_Avoid_: partners, pair
+Two **Students** at the same **Table**. The seating code calls them a pair.
+_Avoid_: partners
 
 ## Plans
 
@@ -71,7 +71,7 @@ The page that shows a **Published Plan** to anyone with the **Class Code**.
 _Avoid_: public view, student view
 
 **Class Code**:
-The eight characters that open one **Class's** **Published Plan**, typed, as a link or as a QR code. _Klassekode_.
+The eight characters that open one **Class's** **Published Plan**, typed, as a link or as a QR code. _Klassens kode_.
 _Avoid_: password, PIN
 
 **Show**:

@@ -19,6 +19,8 @@ How the app is built, and the rules that new code follows. Security has [a file 
 | Own computer        | Node and pnpm installed directly, **no dev containers** (decided by the user) | Locked versions keep it the same everywhere                                                |
 | Code                | GitHub (**public**, decided by the user), pnpm, GitHub Actions                | Every change is tested and reviewed before it is merged                                    |
 
+The login uses `otpauth` for the codes and `uqr` for QR codes ([why](adr/0005-login-without-a-framework.md)).
+
 **Left out on purpose:** an ORM, a login service, a separate API, microservices, Redis, analytics, Tailwind, an animation package and a component library. A few teachers and their classes need none of them.
 
 ## How it fits together
@@ -40,7 +42,7 @@ Where things go:
 
 ## The database
 
-- **It is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once, all of it or none. Never change a file that has been merged: add a new one. It must also work with the version of the app before it.
+- **It is changed by numbered files** in `db/migrations`, run in order by `pnpm db:migrate`. Each is run once. All the missing ones are run together or not at all, and two runs never overlap. Never change a file that has been merged: add a new one. It must also work with the version of the app before it.
 - **The student page is one query.** Publishing stores the finished plan as one row, found by its class code.
 - **The planner opens with at most three queries,** sent at the same time.
 - **The number of queries is fixed.** It may not grow with the number of students, tables or classes.
@@ -54,6 +56,7 @@ Where things go:
 
 Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) under `/teacher/api`.
 
+- **When two people change the same plan at once,** the last one to save wins.
 - **Every change is safe to send twice,** so the teacher can try again after a lost answer. A new class code is asked for by naming the old one. If that is gone already, the answer is the code that the class has.
 - **A plan is one row per class, saved in one statement,** which refuses someone from another class, the same student twice and a wrong number of seats. Going back to one of the last five plans will need more rows.
 - **The server checks the rules too,** with the same code as the page, because the page can be older than a rule. The plan that is already saved may break a newer rule, and can be saved and published as it is.
@@ -71,7 +74,7 @@ Saving has [addresses of its own](adr/0004-saving-has-its-own-addresses.md) unde
 | Show          | 60 frames per second on the classroom's computer, never below 30. Lowers its own detail if the computer is slow                                                  |
 | Show download | Under 1.5 MB, fetched in advance so it starts at once                                                                                                            |
 
-**The goal of 0.2 seconds** also counts for the start page, the login page and the health check (decided by the user on 2027-01-01). The server measures itself after each new version and every night: three rounds, and again a minute later. A page that misses the goal both times opens one issue, which closes by itself when every page is fast enough. Numbers measured from GitHub include the network, so they are only a rough alarm.
+**The goal of 0.2 seconds** also counts for the start page, the login page and the health check (decided by the user on 2027-01-01). The server measures itself after each new version and every night: three rounds, and again a minute later. A page that misses the goal both times opens one issue, which closes by itself when every page is fast enough. Numbers measured from GitHub include the network, so they are only a rough alarm. Measure with more data than we expect to have.
 
 **What sets the limit is the processor, not the database.** One app can't use more than about one core, other apps share it, and a version that has just started is slower at first. So:
 
@@ -97,7 +100,7 @@ The login page still missed the goal in one round. The health check wasn't chang
 
 ## The show
 
-The biggest risk: the prototype ran at about 30 frames per second on the development computer, and **the classroom's computer isn't measured yet.** The tryout in `tryouts/parachute` has a button for it, and [its README](../tryouts/parachute/README.md) says how.
+The biggest risk: the prototype ran at about 30 frames per second on the development computer, and **the classroom's computer isn't measured yet.** The tryout in `tryouts/parachute` has a button for it, and [its README](../tryouts/parachute/README.md) says how. Write the numbers here: pictures per second on average, and in the slowest twentieth, for each of the three levels of detail.
 
 - **Everything alike is drawn in one go** (instancing). Only the bodies are drawn one by one. With 24 jumpers that is about 210 drawing calls and 600,000 triangles at the lowest level, and 710 calls and 1.6 million at the middle one, which also has shadows and glow.
 - **Watch the trees.** Leaves were three quarters of everything there was to draw, until each tree became a few flat bunches around a dark middle.

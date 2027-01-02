@@ -19,7 +19,7 @@ Two commands do the steps around the gate. They use the user's own `gh` login, s
 
 ### Ready to start
 
-Every issue uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It is ready when:
+Every ticket uses [the same card](../.github/ISSUE_TEMPLATE/ticket.md). It is ready when:
 
 - it goes through all layers, and someone can use the result the same day
 - it has at most three acceptance criteria, each answered with yes or no, and the verification covers what happens when something goes wrong
@@ -83,11 +83,12 @@ What runs is in `.github/workflows` and in `pnpm check`. New checks are added to
 - **Every commit, in seconds:** formatting, lint, types, which parts may know each other, everything the student page is made of, tests, and a search for passwords, keys and private words. `.private-words` never leaves the user's computer, so neither the cloud nor GitHub can search for those words. Nothing searches the text of issues.
 - **Pull request, at most 5 minutes, blocks main:** the same, and tests against a real Postgres, a build, journeys in Chrome in phone and computer size, a rehearsal of going live, going back and restoring a backup, CodeQL, and a check of new packages. Slower tests move to the night.
 - **The privacy test:** the teacher's rules are not in the student page or in the show's data.
+- **The size test:** the student page stays under its size limit, and so will the show.
 - **The speed test:** each screen is opened with 2 students and with 30, and must use the same number of database queries.
 - **After the merge:** the image that was tested goes live by itself and is measured. If it fails, the version before comes back: [SERVER.md](SERVER.md). Unfinished features are switched off with a flag.
 - **Every night:** the tests, those of the database and the browser journeys ten times over, and a check of all packages.
 
-Still to come, at night: Firefox and Safari's engine, screenshots compared with the approved ones, thousands of made-up classes, mutation testing of the seating logic, a whole school opening the student page at once, accessibility, an outside security scan, and restoring a backup. Before real names are used, a separate test site is added and every version goes there first.
+Still to come, at night: Firefox and Safari's engine, big-screen size, screenshots of every screen and fixed moments of the show compared with the approved ones, thousands of made-up classes, mutation testing of the seating logic, a whole school opening the student page at once, accessibility, an outside security scan, and restoring a backup. Before real names are used, a separate test site is added and every version goes there first.
 
 **What it can't check:** whether the show runs smoothly on the classroom's computer, and whether it is impressive. That takes people.
 

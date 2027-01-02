@@ -30,6 +30,8 @@ function filesIn(folder) {
 const textOf = (...path) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
 
 test("both agents have the same skills", () => {
+  for (const folder of [CLAUDE, CODEX]) assert.ok(readdirSync(folder).includes(MADE_FOR_EACH));
+  for (const name of ONLY_CLAUDE) assert.ok(skillsIn(CLAUDE).includes(name), `${name} is gone`);
   const claude = skillsIn(CLAUDE).filter((name) => !ONLY_CLAUDE.includes(name));
   assert.deepEqual(skillsIn(CODEX), claude);
 });

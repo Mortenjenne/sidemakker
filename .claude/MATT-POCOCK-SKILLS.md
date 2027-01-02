@@ -9,4 +9,4 @@ What is different here:
 
 The rest is unchanged. What we do in another way is written in `docs/agents/`, so his files can be replaced.
 
-**To update:** install the same names again with the newest commit in the address, for `claude-code` and `codex` and with `--copy`, and read what changed before you commit it.
+**To update:** install the same names again with the newest commit in the address, for `claude-code` and `codex` and with `--copy`, and read what changed before you commit it. Install `code-review` by itself with `--rename two-axis-review`.
