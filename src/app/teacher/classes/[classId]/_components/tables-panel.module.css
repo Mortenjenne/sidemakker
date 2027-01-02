@@ -223,7 +223,7 @@
     border-color: var(--ink);
   }
 
-  .bar button[aria-disabled="true"] {
+  .bar button[aria-disabled="true"]:is(:global(.press.workspace-action), :hover) {
     opacity: 1;
   }
 }

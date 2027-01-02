@@ -7,7 +7,7 @@ import type { Standing } from "../room/room";
 import { createClass, loadRoster } from "./classes";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
-import { loadPlanner, saveDraft, type Seats } from "./planner";
+import { loadPlanner, saveDraft, saveDraftIn, type Seats } from "./planner";
 import { loadPublishedPlan } from "./published-plan";
 import { publish } from "./publish";
 import { editTablesInRoom, moveTableInRoom } from "./room";
@@ -112,7 +112,7 @@ test("the confirmation is asked again if another window seats more students ther
   const finish = Promise.withResolvers<void>();
   const saving = sql.begin(async (tx) => {
     expect(
-      await saveDraft(tx, teacher, { classId: one, seats, locked: [], randomized: null, turn }),
+      await saveDraftIn(tx, teacher, { classId: one, seats, locked: [], randomized: null, turn }),
     ).toBe(true);
     saved.resolve();
     await finish.promise;

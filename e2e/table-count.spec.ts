@@ -59,6 +59,15 @@ test("removing a table names each affected class and keeps the published copy un
   await expect(dialog.getByText(/2 i Linde og 2 i Birk/)).toBeVisible();
   await dialog.getByRole("button", { name: "Annuller" }).click();
   await expect(table(page, 2)).toHaveAttribute("aria-pressed", "true");
+  // Escape only closes the question. Once more, and the table isn't chosen either.
+  await button(page, "Fjern").click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(table(page, 2)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(table(page, 2)).toHaveAttribute("aria-pressed", "false");
+  await table(page, 2).click();
   await button(page, "Fjern").click();
   await dialog.getByRole("button", { name: "Fjern" }).click();
   await expect(dialog).toBeHidden();

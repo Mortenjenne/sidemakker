@@ -4,6 +4,7 @@ import type { Room, Table } from "../room/room";
 import type { Rules, StudentId } from "../seating/pairs";
 import { classSummaries, type ClassSummary } from "./classes";
 import type { TeacherId } from "./login";
+import { lockRoom } from "./room";
 import { isNewest } from "./student-copy";
 
 export type Student = { id: StudentId; name: string };
@@ -139,23 +140,24 @@ export type NewPlan = {
  * the rule was made. The plan that was there before the rule may stay, and the teacher may break a
  * rule by hand.
  */
-export async function saveDraft(
-  sql: ISql,
+export const saveDraft = (sql: Sql, teacherId: TeacherId, plan: NewPlan): Promise<boolean> =>
+  sql.begin((tx) => saveDraftIn(tx, teacherId, plan));
+
+/** The same, as a part of something larger. */
+export async function saveDraftIn(
+  tx: ISql,
   teacherId: TeacherId,
   { classId, tableVersion = 0, seats, locked, randomized, turn }: NewPlan,
 ): Promise<boolean> {
-  const saved = await sql`
-    with own_room as materialized (
-      select rooms.tables from classes join rooms on rooms.id = classes.room_id
-      where classes.id = ${classId} and classes.teacher_id = ${teacherId}
-        and rooms.table_version = ${tableVersion}
-      for no key update of rooms
-    )
+  // A statement of its own. The next one then sees what was changed while this one waited, such as a
+  // student who was removed.
+  const room = await lockRoom(tx, teacherId, classId);
+  if (room?.tableVersion !== tableVersion || room.tables.length * 2 !== seats.length) return false;
+  const saved = await tx`
     insert into drafts (class_id, seats, locked, page, number)
     select classes.id, ${seats}::uuid[], ${locked}::uuid[], ${turn.page}::uuid, ${turn.number}
-    from classes cross join own_room
+    from classes
     where classes.id = ${classId} and classes.teacher_id = ${teacherId}
-      and jsonb_array_length(own_room.tables) * 2 = ${seats.length}
       and (
         select count(*) from students
         where class_id = classes.id and id = any(${seats}::uuid[])

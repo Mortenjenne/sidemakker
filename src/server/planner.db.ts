@@ -5,14 +5,16 @@ import { freshDatabase } from "../../scripts/fresh-database.mjs";
 import type { TeacherId } from "./login";
 import { newTeacher } from "./new-teacher";
 import { loadPlanner, saveDraft, type Seats } from "./planner";
+import { lockRoom } from "./room";
 
 let sql: postgres.Sql;
+let url: string;
 let queries = 0;
 let me: TeacherId;
 let colleague: TeacherId;
 
 beforeAll(async () => {
-  const url = await freshDatabase("sidemakker_planner_test");
+  url = await freshDatabase("sidemakker_planner_test");
   sql = postgres(url, { debug: () => void queries++, onnotice: () => {} });
   me = await newTeacher(sql, "laerer@example.com");
   colleague = await newTeacher(sql, "kollega@example.com");
@@ -66,6 +68,35 @@ test("a saved plan is read back exactly as it was, and the newest one wins", asy
   expect((await loadPlanner(sql, me, id))?.seats).toEqual(first);
   expect(await save(id, second)).toBe(true);
   expect((await loadPlanner(sql, me, id))?.seats).toEqual(second);
+});
+
+test("a plan that is saved while a student is being removed can't bring them back", async () => {
+  const { id, students } = await newClass(3);
+  const gone = students[1]!;
+  const seats = seat(students);
+  await save(id, seats);
+  const window = postgres(url, { max: 1, onnotice: () => {} });
+  const [{ pid }] = await window<[{ pid: number }]>`select pg_backend_pid() as pid`;
+  const isWaiting = async () =>
+    (await sql`select from pg_stat_activity where pid = ${pid} and wait_event_type = 'Lock'`)
+      .length === 1;
+  let saving: Promise<boolean> | undefined;
+  await sql.begin(async (tx) => {
+    // As when a student is removed: the class, its room, and then the student.
+    await tx`select from classes where id = ${id} for no key update`;
+    expect(await lockRoom(tx, me, id)).toBeDefined();
+    const turn = { page, number: ++number };
+    const plan = { classId: id, seats, locked: [gone], randomized: null, turn };
+    saving = saveDraft(window, me, plan);
+    await expect.poll(isWaiting).toBe(true);
+    await tx`delete from students where id = ${gone}`;
+    await tx`update drafts set seats = array_replace(seats, ${gone}::uuid, null)
+      where class_id = ${id}`;
+  });
+  expect(await saving).toBe(false);
+  await window.end();
+  const [draft] = await sql`select seats, locked from drafts where class_id = ${id}`;
+  expect(draft).toEqual({ seats: seats.with(1, null), locked: [] });
 });
 
 test("a plan that can't be right is refused, and the old one is kept", async () => {
